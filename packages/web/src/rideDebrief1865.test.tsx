@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { type Analysis, durabilityOf, rideFacts } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -90,8 +91,40 @@ describe("1865-S3 DebriefSection", () => {
         )
       : "";
     expect(html).toBe(
-      '<section class="ride-debrief" aria-labelledby="ride-debrief-title"><h3 id="ride-debrief-title">Debrief</h3><p>Good.</p><p><strong>Take away:</strong> Easy day.</p></section>',
+      '<section class="ride-debrief" aria-labelledby="ride-debrief-title"><h3 id="ride-debrief-title">Debrief</h3><h4>The Ride</h4><p>Good.</p><h4>Take away</h4><p>Easy day.</p></section>',
     );
+  });
+});
+
+describe("2152-S1 DebriefSection under four headings", () => {
+  const head =
+    '<section class="ride-debrief" aria-labelledby="ride-debrief-title"><h3 id="ride-debrief-title">Debrief</h3><h4>The Ride</h4><p>Good.</p>';
+  const html = (debrief: object) =>
+    mod
+      ? renderToStaticMarkup(
+          <mod.DebriefSection
+            debrief={{ summary: "Good.", takeaway: "Easy day.", ...debrief }}
+          />,
+        )
+      : "";
+  it("2152-S1 all four parts", () => {
+    expect(
+      html({ bests: "Best minute 145 W.", built: "Aerobic endurance." }),
+    ).toBe(
+      `${head}<h4>Your bests</h4><p>Best minute 145 W.</p><h4>What it built</h4><p>Aerobic endurance.</p><h4>Take away</h4><p>Easy day.</p></section>`,
+    );
+  });
+  it("2152-S1 a missing or blank part gets no heading", () => {
+    const two = `${head}<h4>Take away</h4><p>Easy day.</p></section>`;
+    expect(html({})).toBe(two);
+    expect(html({ bests: " ", built: "" })).toBe(two);
+  });
+  it("2152-S4 the query key is asked again", () => {
+    const src = readFileSync(
+      new URL("./RideDebrief.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(src).toContain('queryKey: ["rideDebrief", rideId, 2]');
   });
 });
 

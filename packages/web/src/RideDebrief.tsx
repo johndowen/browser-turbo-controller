@@ -15,6 +15,8 @@ import { debriefFacts } from "./debriefFacts.js";
 
 export interface Debrief {
   readonly summary: string;
+  readonly bests?: string;
+  readonly built?: string;
   readonly takeaway: string;
   readonly suggestedWorkoutIds?: readonly string[];
   readonly newWorkoutText?: string;
@@ -26,6 +28,8 @@ const soundDebrief = (v: unknown): Debrief | null => {
   if (!("takeaway" in v) || typeof v.takeaway !== "string") return null;
   return {
     summary: v.summary,
+    ...("bests" in v && typeof v.bests === "string" ? { bests: v.bests } : {}),
+    ...("built" in v && typeof v.built === "string" ? { built: v.built } : {}),
     takeaway: v.takeaway,
     ...("suggestedWorkoutIds" in v &&
     Array.isArray(v.suggestedWorkoutIds) &&
@@ -130,10 +134,22 @@ export function DebriefSection({ debrief }: { debrief: Debrief }) {
   return (
     <section className="ride-debrief" aria-labelledby="ride-debrief-title">
       <h3 id="ride-debrief-title">Debrief</h3>
+      <h4>The Ride</h4>
       <p>{debrief.summary}</p>
-      <p>
-        <strong>Take away:</strong> {debrief.takeaway}
-      </p>
+      {debrief.bests?.trim() ? (
+        <>
+          <h4>Your bests</h4>
+          <p>{debrief.bests}</p>
+        </>
+      ) : null}
+      {debrief.built?.trim() ? (
+        <>
+          <h4>What it built</h4>
+          <p>{debrief.built}</p>
+        </>
+      ) : null}
+      <h4>Take away</h4>
+      <p>{debrief.takeaway}</p>
     </section>
   );
 }
@@ -155,7 +171,7 @@ function DebriefQuery({
   );
   const ask = shouldAskDebrief({ rideId, switchOn: values?.rideDebrief });
   const query = useQuery({
-    queryKey: ["rideDebrief", rideId],
+    queryKey: ["rideDebrief", rideId, 2],
     staleTime: Number.POSITIVE_INFINITY,
     retry: false,
     enabled: token !== null && online && ask,

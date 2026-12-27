@@ -558,7 +558,7 @@ describe("2125-S2 the Debrief shows on a Ride opened from Fitness", () => {
   const render = (props: { rideId?: string; figuresId?: string }) => {
     const client = new QueryClient();
     client.setQueryData(SETTINGS_KEY, { rideDebrief: true });
-    client.setQueryData(["rideDebrief", "r1"], {
+    client.setQueryData(["rideDebrief", "r1", 2], {
       summary: "Steady.",
       takeaway: "Rest tomorrow.",
     });

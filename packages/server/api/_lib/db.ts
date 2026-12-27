@@ -687,8 +687,13 @@ export const neonRideDebriefDb = (
         await sql`insert into rider_ride_debriefs (user_id, ride_id, debrief, attempts, claimed_at)
         values (${userId}, ${rideId}, null, ${attempts + 1}, ${now})
         on conflict (user_id, ride_id)
-        do update set attempts = rider_ride_debriefs.attempts + 1, claimed_at = excluded.claimed_at
-        where rider_ride_debriefs.debrief is null
+        do update set attempts = case when rider_ride_debriefs.debrief is null
+            then rider_ride_debriefs.attempts + 1 else excluded.attempts end,
+          claimed_at = excluded.claimed_at,
+          debrief = null
+        where (rider_ride_debriefs.debrief is null
+            or rider_ride_debriefs.debrief->'bests' is null
+            or rider_ride_debriefs.debrief->'built' is null)
           and (rider_ride_debriefs.claimed_at is null
             or rider_ride_debriefs.claimed_at <= ${now - DEBRIEF_LEASE_MS})
         returning user_id`;
