@@ -11,6 +11,7 @@ import { accountBandsLoader, rideBestsLoader } from "./accountAnswers.js";
 import { useAccountAuth } from "./accountAuth.js";
 import { useAccountSettings } from "./accountSettings.js";
 import { fetchCalendarRange } from "./calendarRange.js";
+import { Button } from "./components.js";
 import { debriefFacts } from "./debriefFacts.js";
 
 export interface Debrief {
@@ -154,6 +155,32 @@ export function DebriefSection({ debrief }: { debrief: Debrief }) {
   );
 }
 
+export function DebriefStatus({
+  state,
+  onRetry,
+}: {
+  state: "writing" | "failed" | "offline";
+  onRetry?: () => void;
+}) {
+  return (
+    <section className="ride-debrief" aria-labelledby="ride-debrief-title">
+      <h3 id="ride-debrief-title">Debrief</h3>
+      {state === "failed" ? (
+        <>
+          <p role="alert">Your debrief could not be written.</p>
+          <Button onClick={onRetry}>Try again</Button>
+        </>
+      ) : (
+        <p role="status">
+          {state === "writing"
+            ? "Writing your debrief…"
+            : "Your debrief will be written when you are back online."}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function DebriefQuery({
   rideId,
   analysis,
@@ -192,7 +219,14 @@ function DebriefQuery({
       return found;
     },
   });
-  return ask && query.data ? <DebriefSection debrief={query.data} /> : null;
+  if (!ask) return null;
+  if (query.data) return <DebriefSection debrief={query.data} />;
+  if (query.isError)
+    return (
+      <DebriefStatus state="failed" onRetry={() => void query.refetch()} />
+    );
+  if (!online) return <DebriefStatus state="offline" />;
+  return <DebriefStatus state="writing" />;
 }
 
 export function RideDebriefPanel({
