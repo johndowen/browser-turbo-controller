@@ -13,7 +13,12 @@ const mod = await import("./rideDebrief.js");
 const auth: Auth = {
   verify: async (t) => (t === "t" ? { userId: "user_1" } : null),
 };
-const bare: unknown = { laps: [], ridden: null, planned: null };
+const bare: unknown = {
+  laps: [],
+  ridden: null,
+  planned: null,
+  chart: { time: [], power: [], heartRate: [], target: [] },
+};
 const isAnalysis = (v: unknown): v is Analysis =>
   typeof v === "object" && v !== null && "laps" in v;
 if (!isAnalysis(bare)) throw new Error("fixture");

@@ -113,11 +113,27 @@ export const isRideFacts = (value: unknown): value is RideFacts => {
       "fatigue",
       "form",
       "weakness",
+      "powerZoneSeconds",
+      "heartRateZoneSeconds",
+      "rideBests",
     ])
   )
     return false;
-  const { steps, newBests, weakness } = value;
+  const { steps, newBests, weakness, powerZoneSeconds, heartRateZoneSeconds } =
+    value;
+  const secondsOrNull = (v: unknown, n: number) =>
+    v === null || (Array.isArray(v) && v.length === n && v.every(num));
   return (
+    secondsOrNull(powerZoneSeconds, 7) &&
+    secondsOrNull(heartRateZoneSeconds, 5) &&
+    Array.isArray(value.rideBests) &&
+    value.rideBests.every(
+      (b) =>
+        isRecord(b) &&
+        sameKeys(b, ["label", "watts"]) &&
+        typeof b.label === "string" &&
+        num(b.watts),
+    ) &&
     ["durationSeconds", "load", "plannedLoad", "heartRateDriftPercent"].every(
       (k) => numOrNull(value[k]),
     ) &&
