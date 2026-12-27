@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "a71c3410510259bf4daa7824c55248c0b194cbae206bee7f1a85c6ae9a3f97dd";
+  "7c2f672bc5ed7ad15671138aa30fd9e36599d329cd8a29acae86f7d943cc05a4";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "ride-power-zones",
+    date: "2026-12-27",
+    kind: "feature",
+    text: "Each Ride's page now shows your time in each power zone, with its share of the Ride.",
+  },
   {
     id: "debrief-every-ride",
     date: "2026-12-27",

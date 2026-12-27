@@ -17,6 +17,7 @@ import {
   type RideBests,
   type RideSummary,
   type RideSyncState,
+  ZONES,
 } from "@turbo/core";
 import type { CalendarRange } from "./calendarRange.js";
 import { Button, EmptyState, StatPill } from "./components.js";
@@ -298,6 +299,42 @@ export function RideHistory({
   );
 }
 
+function PowerZones({ seconds }: { seconds: readonly number[] }) {
+  const total = seconds.reduce((sum, s) => sum + s, 0);
+  return (
+    <section>
+      <h3>Time in power zones</h3>
+      {total <= 0 ? (
+        <p>No power on this Ride, so no power zones.</p>
+      ) : (
+        <table aria-label="Time in power zones">
+          <thead>
+            <tr>
+              <th align="left">Zone</th>
+              <th align="left">Name</th>
+              <th>Time</th>
+              <th>Share</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ZONES.map((zone, i) => {
+              const s = seconds[i] ?? 0;
+              return (
+                <tr key={zone.id}>
+                  <td>{zone.id}</td>
+                  <td>{zone.name}</td>
+                  <td align="right">{formatDuration(s)}</td>
+                  <td align="right">{Math.round((s / total) * 100)}%</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
 export function AnalysisView({
   analysis: a,
   rideId,
@@ -437,6 +474,7 @@ export function AnalysisView({
           </table>
         </section>
       ) : null}
+      <PowerZones seconds={r?.zoneSeconds ?? []} />
     </section>
   );
 }
