@@ -214,6 +214,11 @@ export function CalendarView({
   const narrow = narrowProp ?? narrowMedia;
   const [open, setOpen] = useState<(OpenedRide & { id: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const listLoading = (
+    <p role="status" className="calendar-loading">
+      Loading your Rides…
+    </p>
+  );
   const listFailed = (
     <div role="alert">
       <p>The Calendar can't load right now.</p>
@@ -455,9 +460,7 @@ export function CalendarView({
         </>
       )}
       {mode === "list" && accountList === "loading" ? (
-        <p role="status" className="calendar-loading">
-          Loading your Rides…
-        </p>
+        listLoading
       ) : mode === "list" && accountList === "failed" ? (
         listFailed
       ) : mode === "list" ? (
@@ -525,9 +528,7 @@ export function CalendarView({
           ) : null}
           {peakLine}
           {(rides === null && !error) || accountList === "loading" ? (
-            <p role="status" className="calendar-loading">
-              Loading your Rides…
-            </p>
+            listLoading
           ) : accountList === "failed" ? (
             listFailed
           ) : (
