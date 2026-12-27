@@ -163,3 +163,35 @@ describe("listRides", () => {
     expect(list[0]!.powerGraph[0]).toMatchObject({ percentOfFtp: 50, zone: 0 });
   });
 });
+
+describe("2141-S1 the chart carries cadence", () => {
+  it("2141-S1 cadence lines up with power, null at the gaps", async () => {
+    const { store } = ride({ pause: true });
+    const a = analyseRide(await store.read("r1"));
+    expect(a.chart.cadence?.length).toBe(a.chart.power.length);
+    a.chart.power.forEach((p, i) => {
+      if (p === null) expect(a.chart.cadence?.[i]).toBeNull();
+    });
+    const t0 = 1_700_000_000_000;
+    const sample = (s: number, cadence: number) => ({
+      ts: t0 + s * 1000,
+      power: 150,
+      heartRate: 140,
+      cadence,
+      speed: null,
+      distance: null,
+    });
+    const outdoor = {
+      identity: "x",
+      startedAt: t0,
+      samples: [sample(0, 90), sample(1, 85), sample(6, 80)],
+      summary: {},
+      load: {},
+    };
+    const o = analyseRide([
+      JSON.stringify({ type: "outdoor-ride", ts: 1, ride: outdoor }),
+    ]);
+    expect(o.chart.cadence).toEqual([90, 85, null, 80]);
+    expect(o.chart.power.length).toBe(4);
+  });
+});

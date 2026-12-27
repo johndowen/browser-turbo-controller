@@ -323,3 +323,31 @@ test("2119-S1 outdoor and older Rides get their debrief, once per Ride", async (
   assert.deepEqual(answers, [ok, ok, ok, ok]);
   assert.deepEqual(written, [facts, facts]);
 });
+
+test("2141-S3 cadence facts are accepted and a wrong shape is refused", async () => {
+  const cadenceFacts = {
+    ...s1Facts,
+    averageCadenceRpm: 83,
+    bests: [
+      { duration: "5 seconds", watts: 170, newBest: false, cadenceRpm: 90 },
+      { duration: "1 minute", watts: 145, newBest: true, cadenceRpm: 85 },
+    ],
+  };
+  const good = setup();
+  assert.equal(
+    (await good.post({ rideId: "r1", facts: cadenceFacts })).status,
+    200,
+  );
+  assert.deepEqual(good.calls, [cadenceFacts]);
+  for (const bad of [
+    { ...cadenceFacts, averageCadenceRpm: "83" },
+    {
+      ...cadenceFacts,
+      bests: [{ ...cadenceFacts.bests[0], cadenceRpm: null }],
+    },
+  ]) {
+    const s = setup();
+    assert.equal((await s.post({ rideId: "r1", facts: bad })).status, 400);
+    assert.equal(s.calls.length, 0);
+  }
+});

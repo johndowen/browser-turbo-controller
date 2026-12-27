@@ -1,8 +1,9 @@
-import { type Analysis, rideFacts } from "@turbo/core";
+import { type Analysis, durabilityOf, rideFacts } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 const mod = await import("./RideDebrief.js").catch(() => undefined);
+const facter = await import("./debriefFacts.js").catch(() => undefined);
 
 const bare: unknown = {
   laps: [],
@@ -91,5 +92,63 @@ describe("1865-S3 DebriefSection", () => {
     expect(html).toBe(
       '<section class="ride-debrief" aria-labelledby="ride-debrief-title"><h3 id="ride-debrief-title">Debrief</h3><p>Good.</p><p><strong>Take away:</strong> Easy day.</p></section>',
     );
+  });
+});
+
+describe("2141-S4 the page's facts", () => {
+  const withPower = (
+    power: (number | null)[],
+    hr: (number | null)[],
+  ): Analysis => ({
+    ...bare,
+    ftp: 200,
+    startedAt: 1_700_000_000_000,
+    chart: {
+      time: power.map((_, i) => i),
+      power,
+      heartRate: hr,
+      target: power.map(() => null),
+    },
+  });
+  it("2141-S4 new bests follow the account list and drift is worked out", () => {
+    const power = [...Array(30).fill(170), ...Array(70).fill(120)];
+    const a = withPower(
+      power,
+      power.map(() => 150),
+    );
+    const known = facter?.debriefFacts?.({
+      analysis: a,
+      rideId: "r1",
+      thresholdHeartRate: 170,
+      accountRides: [],
+    });
+    expect(known?.bests?.map((b) => b.newBest)).toEqual([true, true]);
+    const unknown = facter?.debriefFacts?.({
+      analysis: a,
+      rideId: "r1",
+      thresholdHeartRate: 170,
+      accountRides: null,
+    });
+    expect(unknown?.bests?.map((b) => b.newBest)).toEqual([false, false]);
+    const long = withPower(
+      Array(2400).fill(140),
+      Array.from({ length: 2400 }, (_, i) => 130 + Math.floor(i / 120)),
+    );
+    const drift = facter?.debriefFacts?.({
+      analysis: long,
+      rideId: "r1",
+      thresholdHeartRate: 170,
+      accountRides: [],
+    });
+    const expected = durabilityOf(
+      long.chart.time.map((t, i) => ({
+        ts: t * 1000,
+        power: long.chart.power[i] ?? null,
+        heartRate: long.chart.heartRate[i] ?? null,
+      })),
+      200,
+    ).decoupling;
+    expect(expected).toBe(5.1);
+    expect(drift?.heartRateDriftPercent).toBe(expected);
   });
 });

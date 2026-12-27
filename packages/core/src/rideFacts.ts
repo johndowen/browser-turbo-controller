@@ -57,6 +57,7 @@ export interface RideFacts {
   readonly rideTimeSeconds?: number | undefined;
   readonly averagePowerWatts?: number | undefined;
   readonly averageHeartRateBpm?: number | undefined;
+  readonly averageCadenceRpm?: number | undefined;
   readonly heartRateDriftPercent?: number | undefined;
   readonly load?: number | undefined;
   readonly plannedLoad?: number | undefined;
@@ -67,6 +68,7 @@ export interface RideFacts {
         duration: string;
         watts: number;
         newBest: boolean;
+        cadenceRpm?: number;
       }[]
     | undefined;
   readonly rideType?: RideType | undefined;
@@ -188,6 +190,50 @@ function stepFacts(stepIndex: number, laps: readonly LapRow[]): RideFactsStep {
   });
 }
 
+const meanCadence = (values: readonly (number | null | undefined)[]) => {
+  const on = values.filter(
+    (v): v is number => typeof v === "number" && Number.isFinite(v) && v > 0,
+  );
+  return on.length === 0
+    ? undefined
+    : Math.round(on.reduce((a, b) => a + b, 0) / on.length);
+};
+
+function bestWindowCadence(
+  chart: Analysis["chart"],
+  seconds: number,
+): number | undefined {
+  const cadence = chart.cadence;
+  if (!cadence) return undefined;
+  let best: number | null = null;
+  let bestFrom = -1;
+  let start = 0;
+  let sum = 0;
+  let previous = Number.NEGATIVE_INFINITY;
+  const idx: number[] = [];
+  chart.power.forEach((power, i) => {
+    if (power === null) return;
+    const ts = (chart.time[i] ?? 0) * 1000;
+    const k = idx.length;
+    idx.push(i);
+    if (ts - previous > 1500) {
+      start = k;
+      sum = 0;
+    }
+    previous = ts;
+    sum += power;
+    if (k - start >= seconds) sum -= chart.power[idx[start++] ?? 0] ?? 0;
+    if (k - start + 1 === seconds && (best === null || sum / seconds > best)) {
+      best = sum / seconds;
+      bestFrom = start;
+    }
+  });
+  if (bestFrom < 0) return undefined;
+  return meanCadence(
+    idx.slice(bestFrom, bestFrom + seconds).map((i) => cadence[i]),
+  );
+}
+
 export function rideFacts(input: RideFactsInput): RideFacts {
   const { analysis, durability, newBests, day, weakness } = input;
   const thresholdHeartRate = input.thresholdHeartRate ?? null;
@@ -214,17 +260,25 @@ export function rideFacts(input: RideFactsInput): RideFacts {
   const hrSeconds = heartRateZoneSeconds(chart.heartRate, thresholdHeartRate);
   const typed = typeAndBuilt(analysis, hrSeconds);
   const ftp = analysis.ftp;
-  const bestFacts = bests.map((b) => ({
-    duration: b.label,
-    watts: b.watts,
-    newBest: newBests.some((n) => n.label === b.label),
-  }));
+  const bestFacts = bests.map((b) => {
+    const cadenceRpm = bestWindowCadence(
+      chart,
+      BEST_DURATIONS.find((d) => d.label === b.label)?.seconds ?? 0,
+    );
+    return {
+      duration: b.label,
+      watts: b.watts,
+      newBest: newBests.some((n) => n.label === b.label),
+      ...(cadenceRpm === undefined ? {} : { cadenceRpm }),
+    };
+  });
   return present({
     rideTimeSeconds: rounded(
       ridden?.durationSeconds ?? analysis.elapsedSeconds,
     ),
     averagePowerWatts: rounded(ridden?.averagePower),
     averageHeartRateBpm: rounded(analysis.averageHeartRate),
+    averageCadenceRpm: meanCadence(chart.cadence ?? []),
     heartRateDriftPercent: finite(durability?.decoupling)
       ? durability.decoupling
       : undefined,

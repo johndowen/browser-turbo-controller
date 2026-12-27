@@ -116,6 +116,7 @@ function chartOf(ride: OutdoorRide): ChartSeries {
   const power: (number | null)[] = [];
   const heartRate: (number | null)[] = [];
   const target: (number | null)[] = [];
+  const cadence: (number | null)[] = [];
   let previous: number | null = null;
   for (const s of ride.samples) {
     if (previous !== null && s.ts - previous > GAP_MS) {
@@ -123,14 +124,16 @@ function chartOf(ride: OutdoorRide): ChartSeries {
       power.push(null);
       heartRate.push(null);
       target.push(null);
+      cadence.push(null);
     }
     time.push((s.ts - ride.startedAt) / 1000);
     power.push(s.power);
     heartRate.push(s.heartRate);
     target.push(null);
+    cadence.push(s.cadence);
     previous = s.ts;
   }
-  return { time, power, heartRate, target };
+  return { time, power, heartRate, target, cadence };
 }
 
 export function analyseOutdoorRide(ride: OutdoorRide): Analysis {

@@ -258,6 +258,14 @@ async function backfillSummaries(
   return out;
 }
 
+const lacksCadence = (analysis: unknown): boolean =>
+  typeof analysis === "object" &&
+  analysis !== null &&
+  "chart" in analysis &&
+  typeof analysis.chart === "object" &&
+  analysis.chart !== null &&
+  !("cadence" in analysis.chart);
+
 export async function handleRideRecords(
   request: {
     method: string;
@@ -361,7 +369,7 @@ export async function handleRideRecords(
       const head = deps.results?.getAnalysis
         ? await deps.results.getAnalysis(userId, row.id)
         : null;
-      if (head?.analysis)
+      if (head?.analysis && !(head.hasPower && lacksCadence(head.analysis)))
         return {
           status: 200,
           body: { analysis: head.analysis, hasPower: head.hasPower },
@@ -387,6 +395,11 @@ export async function handleRideRecords(
         await deps.results.putAnalysis(userId, row.id, analysis);
       if (analysis && hasPower)
         return { status: 200, body: { analysis, hasPower: true } };
+      if (head?.analysis && head.hasPower)
+        return {
+          status: 200,
+          body: { analysis: head.analysis, hasPower: head.hasPower },
+        };
       const withSamples =
         head && deps.results
           ? await heldResult(deps.results, userId, row.id)
