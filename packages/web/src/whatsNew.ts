@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "7c2f672bc5ed7ad15671138aa30fd9e36599d329cd8a29acae86f7d943cc05a4";
+  "fe8046df4a002022619dcabddc7c2022137bfacf143b4346905a2788b0da8dc6";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "ride-heart-rate-zones",
+    date: "2026-12-27",
+    kind: "feature",
+    text: "Each Ride's page now shows how long you spent in each heart-rate zone.",
+  },
   {
     id: "ride-power-zones",
     date: "2026-12-27",

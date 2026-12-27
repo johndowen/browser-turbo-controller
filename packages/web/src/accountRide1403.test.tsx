@@ -8,7 +8,7 @@ import {
 } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { AnalysisView } from "./RideHistory.js";
+import { AnalysisView, HeartRateZonesSection } from "./RideHistory.js";
 import { waitingRidesFrom } from "./waitingRides.js";
 
 const store = new Map<string, string>();
@@ -484,5 +484,67 @@ describe("2121 Time in power zones", () => {
       expect(html).toContain("No power on this Ride, so no power zones.");
       expect(html).not.toContain('aria-label="Time in power zones"');
     }
+  });
+});
+
+const hrSection = (
+  heartRate: (number | null)[],
+  thresholdHeartRate: number | null,
+  eight = true,
+) => {
+  const base = analysis("HR");
+  const a: Analysis = eight
+    ? {
+        ...base,
+        chart: {
+          ...base.chart,
+          time: [0, 1, 2, 3, 4, 5, 6, 7],
+          power: Array(8).fill(null),
+          target: Array(8).fill(null),
+          heartRate,
+        },
+      }
+    : { ...base, chart: { ...base.chart, heartRate } };
+  return HeartRateZonesSection
+    ? renderToStaticMarkup(
+        <HeartRateZonesSection
+          analysis={a}
+          thresholdHeartRate={thresholdHeartRate}
+        />,
+      )
+    : "";
+};
+describe("2124 Time in heart-rate zones", () => {
+  it("2124-S2 the section lists seconds and share in each heart-rate zone", () => {
+    const html = hrSection([120, 150, 160, 170, 180, 190, null, 140], 180);
+    expect(html).toContain("<h3>Time in heart-rate zones</h3>");
+    expect(html).toContain('aria-label="Time in heart-rate zones"');
+    const rows = zoneRows(html);
+    expect(rows.map((r) => r[0])).toEqual(["Z1", "Z2", "Z3", "Z4", "Z5"]);
+    expect(rows[0]).toEqual(["Z1", "Active recovery", "2s", "29%"]);
+    expect(rows[2]).toEqual(["Z3", "Tempo", "0s", "0%"]);
+  });
+  it("2124-S3 a Ride with no heart rate or no threshold says so, and the Ride page shows the section", () => {
+    const none = hrSection([null, null], 180, false);
+    expect(none).toContain(
+      "No heart rate on this Ride, so no heart-rate zones.",
+    );
+    expect(none).not.toContain("<table");
+    const unset = hrSection([100, 110], null, false);
+    expect(unset).toContain(
+      "Set your threshold heart rate in Settings to see heart-rate zones.",
+    );
+    expect(unset).not.toContain("<table");
+    const page = renderToStaticMarkup(
+      <AnalysisView analysis={analysis("Outdoor")} onBack={() => {}} />,
+    );
+    const power = page.indexOf("<h3>Time in power zones</h3>");
+    const hr = page.indexOf("<h3>Time in heart-rate zones</h3>");
+    expect(power).toBeGreaterThan(-1);
+    expect(hr).toBeGreaterThan(power);
+    expect(page).toContain(
+      "Set your threshold heart rate in Settings to see heart-rate zones.",
+    );
+    expect(page).not.toContain('aria-label="Time in heart-rate zones"');
   });
 });

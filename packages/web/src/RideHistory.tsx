@@ -2,8 +2,11 @@
 // biome-ignore-all lint/complexity/useOptionalChain: existing explicit checks; separate cleanup
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
 // biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
+import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import uPlot from "uplot";
+import { useAccountAuth } from "./accountAuth.js";
+import { useAccountSettings } from "./accountSettings.js";
 import { energyText } from "./energySetting.js";
 import type { RideCommands, WaitingRides } from "./waitingRides.js";
 import "uplot/dist/uPlot.min.css";
@@ -11,6 +14,7 @@ import "./history.css";
 import {
   type Analysis,
   type HeartRateLapStats,
+  heartRateZoneSeconds,
   type Library,
   type NewBest,
   newBests,
@@ -299,6 +303,42 @@ export function RideHistory({
   );
 }
 
+function ZoneTable({
+  label,
+  seconds,
+}: {
+  label: string;
+  seconds: readonly number[];
+}) {
+  const total = seconds.reduce((sum, s) => sum + s, 0);
+  return (
+    <table aria-label={label}>
+      <thead>
+        <tr>
+          <th align="left">Zone</th>
+          <th align="left">Name</th>
+          <th>Time</th>
+          <th>Share</th>
+        </tr>
+      </thead>
+      <tbody>
+        {ZONES.map((zone, i) => {
+          if (i >= seconds.length) return null;
+          const s = seconds[i] ?? 0;
+          return (
+            <tr key={zone.id}>
+              <td>{zone.id}</td>
+              <td>{zone.name}</td>
+              <td align="right">{formatDuration(s)}</td>
+              <td align="right">{Math.round((s / total) * 100)}%</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
 function PowerZones({ seconds }: { seconds: readonly number[] }) {
   const total = seconds.reduce((sum, s) => sum + s, 0);
   return (
@@ -307,32 +347,59 @@ function PowerZones({ seconds }: { seconds: readonly number[] }) {
       {total <= 0 ? (
         <p>No power on this Ride, so no power zones.</p>
       ) : (
-        <table aria-label="Time in power zones">
-          <thead>
-            <tr>
-              <th align="left">Zone</th>
-              <th align="left">Name</th>
-              <th>Time</th>
-              <th>Share</th>
-            </tr>
-          </thead>
-          <tbody>
-            {ZONES.map((zone, i) => {
-              const s = seconds[i] ?? 0;
-              return (
-                <tr key={zone.id}>
-                  <td>{zone.id}</td>
-                  <td>{zone.name}</td>
-                  <td align="right">{formatDuration(s)}</td>
-                  <td align="right">{Math.round((s / total) * 100)}%</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <ZoneTable label="Time in power zones" seconds={seconds} />
       )}
     </section>
   );
+}
+
+export function HeartRateZonesSection({
+  analysis,
+  thresholdHeartRate,
+}: {
+  analysis: Analysis;
+  thresholdHeartRate: number | null;
+}) {
+  const heartRate = analysis.chart.heartRate;
+  const seconds = heartRateZoneSeconds(heartRate, thresholdHeartRate);
+  const hasHeartRate = heartRate.some((bpm) => bpm !== null);
+  let body: ReactNode;
+  if (!hasHeartRate) {
+    body = <p>No heart rate on this Ride, so no heart-rate zones.</p>;
+  } else if (seconds === null) {
+    body = (
+      <p>Set your threshold heart rate in Settings to see heart-rate zones.</p>
+    );
+  } else {
+    body = <ZoneTable label="Time in heart-rate zones" seconds={seconds} />;
+  }
+  return (
+    <section>
+      <h3>Time in heart-rate zones</h3>
+      {body}
+    </section>
+  );
+}
+
+function AccountHeartRateZones({ analysis }: { analysis: Analysis }) {
+  const { token } = useAccountAuth();
+  const values = useAccountSettings(token);
+  const value = values?.thresholdHeartRate;
+  return (
+    <HeartRateZonesSection
+      analysis={analysis}
+      thresholdHeartRate={typeof value === "number" ? value : null}
+    />
+  );
+}
+
+function RideHeartRateZones({ analysis }: { analysis: Analysis }) {
+  const client = useContext(QueryClientContext);
+  if (!client)
+    return (
+      <HeartRateZonesSection analysis={analysis} thresholdHeartRate={null} />
+    );
+  return <AccountHeartRateZones analysis={analysis} />;
 }
 
 export function AnalysisView({
@@ -475,6 +542,7 @@ export function AnalysisView({
         </section>
       ) : null}
       <PowerZones seconds={r?.zoneSeconds ?? []} />
+      <RideHeartRateZones analysis={a} />
     </section>
   );
 }

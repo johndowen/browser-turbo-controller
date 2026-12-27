@@ -413,6 +413,7 @@ export {
   type HeartRateTarget,
   heartRateTargetText,
   heartRateZoneOfBpm,
+  heartRateZoneSeconds,
   type ParseResult,
   type Plan,
   type PlannedStep,
