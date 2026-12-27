@@ -24,6 +24,7 @@ export const fitFile = (
   serial: number,
   seconds: number,
   start: number = START,
+  heartRate = 130,
 ): Buffer => {
   const body: number[] = [];
   body.push(0x40, 0, 0, 0, 0, 3, 0, 1, 0x00, 3, 4, 0x8c, 4, 4, 0x86);
@@ -49,7 +50,13 @@ export const fitFile = (
     0x84,
   );
   for (let t = 0; t < seconds; t++)
-    body.push(1, ...le(start + t, 4), 130, ...le(t * 500, 4), ...le(200, 2));
+    body.push(
+      1,
+      ...le(start + t, 4),
+      heartRate,
+      ...le(t * 500, 4),
+      ...le(200, 2),
+    );
   const header = [
     14,
     0x20,

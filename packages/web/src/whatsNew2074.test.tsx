@@ -106,12 +106,12 @@ describe("2077 What's new lists everything", () => {
   });
   it("2077-S4 the list starts with the What's new in Settings item", () => {
     expect(WHATS_NEW[0]).toEqual({
-      id: "debrief-on-fitness-ride",
+      id: "ride-bests",
       date: "2026-12-27",
       kind: "feature",
-      text: "A Ride opened from Fitness now shows its Debrief too.",
+      text: "Each Ride's page now shows the bests set on that Ride.",
     });
-    expect(WHATS_NEW.length).toBe(97);
+    expect(WHATS_NEW.length).toBe(98);
   });
   it("2077-S6 each group is newest first and Got it saves the newest item", () => {
     const J = [

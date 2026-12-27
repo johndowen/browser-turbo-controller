@@ -5,6 +5,7 @@
 import { QueryClientContext } from "@tanstack/react-query";
 import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import uPlot from "uplot";
+import { rideBestsLoader } from "./accountAnswers.js";
 import { useAccountAuth } from "./accountAuth.js";
 import { useAccountSettings } from "./accountSettings.js";
 import { energyText } from "./energySetting.js";
@@ -13,6 +14,7 @@ import "uplot/dist/uPlot.min.css";
 import "./history.css";
 import {
   type Analysis,
+  BEST_DURATIONS,
   type HeartRateLapStats,
   heartRateZoneSeconds,
   type Library,
@@ -21,6 +23,7 @@ import {
   type RideBests,
   type RideSummary,
   type RideSyncState,
+  rideBests,
   ZONES,
 } from "@turbo/core";
 import type { CalendarRange } from "./calendarRange.js";
@@ -402,6 +405,115 @@ function RideHeartRateZones({ analysis }: { analysis: Analysis }) {
   return <AccountHeartRateZones analysis={analysis} />;
 }
 
+export function RideBestsSection({
+  analysis,
+  rideId,
+  accountRides,
+}: {
+  analysis: Analysis;
+  rideId?: string | undefined;
+  accountRides: readonly RideBests[] | null;
+}) {
+  const { time, power } = analysis.chart;
+  const samples = time.flatMap((t, i) => {
+    const w = power[i];
+    return w === null || w === undefined ? [] : [{ ts: t * 1000, power: w }];
+  });
+  const hasPower = samples.length > 0;
+  const bests = rideBests(samples);
+  const marked = new Set(
+    hasPower && accountRides
+      ? newBests(accountRides, {
+          id: rideId ?? "",
+          startedAt: analysis.startedAt,
+          bests,
+          outdoor: false,
+        }).map((b) => b.label)
+      : [],
+  );
+  return (
+    <section>
+      <h3>Bests on this Ride</h3>
+      {hasPower ? (
+        <table aria-label="Bests on this Ride">
+          <thead>
+            <tr>
+              <th align="left">Duration</th>
+              <th>Power</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {BEST_DURATIONS.map(({ label }, k) => {
+              const w = bests[k];
+              return (
+                <tr key={label}>
+                  <td>{label}</td>
+                  <td align="right">
+                    {w === null || w === undefined
+                      ? "-"
+                      : `${Math.round(w)}\u00a0W`}
+                  </td>
+                  <td>{marked.has(label) ? "New best" : ""}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      ) : (
+        <p>No power on this Ride, so no bests.</p>
+      )}
+    </section>
+  );
+}
+
+function AccountRideBests({
+  analysis,
+  rideId,
+}: {
+  analysis: Analysis;
+  rideId?: string | undefined;
+}) {
+  const client = useContext(QueryClientContext);
+  const { token } = useAccountAuth();
+  const [all, setAll] = useState<readonly RideBests[] | null>(null);
+  useEffect(() => {
+    if (!client || !token) return;
+    let live = true;
+    rideBestsLoader(client, token)().then(
+      (v) => {
+        if (live) setAll(v);
+      },
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [client, token]);
+  return (
+    <RideBestsSection analysis={analysis} rideId={rideId} accountRides={all} />
+  );
+}
+
+function RideBestsOnPage({
+  analysis,
+  rideId,
+}: {
+  analysis: Analysis;
+  rideId?: string | undefined;
+}) {
+  const client = useContext(QueryClientContext);
+  if (!client)
+    return (
+      <RideBestsSection
+        analysis={analysis}
+        rideId={rideId}
+        accountRides={null}
+      />
+    );
+  return <AccountRideBests analysis={analysis} rideId={rideId} />;
+}
+
 export function AnalysisView({
   analysis: a,
   rideId,
@@ -545,6 +657,7 @@ export function AnalysisView({
       ) : null}
       <PowerZones seconds={r?.zoneSeconds ?? []} />
       <RideHeartRateZones analysis={a} />
+      <RideBestsOnPage analysis={a} rideId={driftRideId} />
     </section>
   );
 }
