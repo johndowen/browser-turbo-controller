@@ -5,8 +5,8 @@ import type {
   PowerSlice,
   RideSummary,
 } from "@turbo/core";
-import { localDay } from "@turbo/core";
-import { useEffect } from "react";
+import { importedServerId, localDay } from "@turbo/core";
+import { useEffect, useState } from "react";
 
 export interface AccountWeek {
   readonly weekStart: string;
@@ -126,29 +126,103 @@ export async function fetchCalendarRange(
   };
 }
 
+export type CalendarListShown =
+  | "ready"
+  | "loading"
+  | "failed"
+  | "offline"
+  | "device";
+
+export function calendarListShown(q: {
+  online: boolean;
+  auth: "unknown" | "in" | "out";
+  status: "pending" | "success" | "error";
+  loadedThisOpening: boolean;
+  holdsJustFinished: boolean;
+}): CalendarListShown {
+  if (q.auth === "out") return "device";
+  if (!q.online) return "offline";
+  if (q.holdsJustFinished && q.status !== "pending") return "ready";
+  if (q.loadedThisOpening && q.status === "success") return "ready";
+  if (q.loadedThisOpening && q.status === "error") return "failed";
+  return "loading";
+}
+
 export function useCalendarRange(
   token: (() => Promise<string | null>) | null,
   from: string,
   to: string,
   refreshKey?: unknown,
-): CalendarRange | undefined {
+  justFinishedId?: string,
+  auth: "unknown" | "in" | "out" = "unknown",
+  online = true,
+): {
+  range: CalendarRange | undefined;
+  shown: CalendarListShown;
+  retry: () => void;
+} {
   const client = useQueryClient();
+  const [opening, setOpening] = useState<"no" | "failed" | "ok">("no");
+  const [attempt, setAttempt] = useState(0);
+  const queryKey = ["calendar", from, to];
+  const queryFn = async () => {
+    const t = await token?.();
+    if (!t) throw new Error("Sign in required.");
+    return fetchCalendarRange(fetch, t, from, to);
+  };
+  const signedIn = token !== null;
   // biome-ignore lint/correctness/useExhaustiveDependencies: a Ride upload or delete refreshes the answer
   useEffect(() => {
+    if (!signedIn) return;
+    let live = true;
     void client
       .cancelQueries({ queryKey: ["calendar"] })
-      .then(() => client.invalidateQueries({ queryKey: ["calendar"] }));
-  }, [client, refreshKey]);
+      .then(() =>
+        client.fetchQuery({ queryKey, queryFn, retry: false, staleTime: 0 }),
+      )
+      .then(
+        () => {
+          if (live) setOpening("ok");
+        },
+        () => {
+          if (live) setOpening("failed");
+        },
+      );
+    return () => {
+      live = false;
+    };
+  }, [client, refreshKey, attempt, signedIn]);
   const query = useQuery({
-    queryKey: ["calendar", from, to],
-    enabled: token !== null,
-    queryFn: async () => {
-      const t = await token?.();
-      if (!t) throw new Error("Sign in required.");
-      return fetchCalendarRange(fetch, t, from, to);
-    },
+    queryKey,
+    enabled: signedIn && opening === "ok",
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+    queryFn,
   });
-  return query.data;
+  const wire =
+    justFinishedId === undefined ? null : importedServerId(justFinishedId);
+  const shown = calendarListShown({
+    online,
+    auth,
+    status: query.status,
+    loadedThisOpening: opening !== "no",
+    holdsJustFinished:
+      justFinishedId !== undefined &&
+      (query.data?.rides.some(
+        (r) => r.id === justFinishedId || r.id === wire,
+      ) ??
+        false),
+  });
+  const range =
+    shown === "ready" || shown === "offline" ? query.data : undefined;
+  return {
+    range,
+    shown,
+    retry: () => {
+      setOpening("no");
+      setAttempt((n) => n + 1);
+    },
+  };
 }
 
 const DAY_MS = 86_400_000;

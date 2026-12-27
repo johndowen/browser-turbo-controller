@@ -202,6 +202,13 @@ async function run(name, scenario, width, base, problems) {
         start.api.records.rides.rides =
           start.api.records.rides.rides.filter(keep);
       }
+      if (
+        req.method() === "GET" &&
+        ["rideBests", "bands", "durability"].some((k) =>
+          url.searchParams.has(k),
+        )
+      )
+        return r.fulfill({ json: { rides: [] } });
       return r.fulfill({ json: start.api.records.rides });
     });
     await context.route("**/api/records-plans**", async (r) => {

@@ -415,3 +415,83 @@ test("2104-S4 a Calendar that can't load says Ride saved, and Try again opens it
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.getByText("Just finished")).toBeVisible();
 });
+
+const rideRow = (id: string, name: string, startedAt: number) => ({
+  id,
+  startedAt,
+  durationSeconds: 1800,
+  load: 40,
+  source: "power",
+  name,
+  lines: ["{}"],
+});
+
+const openingSetUp = async (page: import("@playwright/test").Page) => {
+  const startedAt = Date.parse("2026-11-11T09:00:00Z");
+  const store = await fakeAccount(page, {
+    rides: [rideRow("a", "Alpha ride", startedAt)],
+  });
+  await page.clock.install({ time: new Date("2026-11-11T10:00:00Z") });
+  await completeSetup(page);
+  await page.getByRole("button", { name: "Calendar" }).first().click();
+  const card = page
+    .locator(".calendar-day .card--select")
+    .filter({ hasText: "Alpha ride" });
+  await expect(card).toHaveCount(1);
+  return { store, card, startedAt };
+};
+
+test("2109-S2 reopening the Calendar waits for the account's list, in Weeks and List", async ({
+  page,
+}) => {
+  const { store, card, startedAt } = await openingSetUp(page);
+  send(
+    store,
+    "PUT",
+    "/api/records-rides",
+    rideRow("b", "Bravo ride", startedAt + 60_000),
+  );
+  await page.getByRole("button", { name: "Workouts" }).first().click();
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/calendar**", async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.getByRole("button", { name: "Calendar" }).first().click();
+  await expect(page.getByText("Loading your Rides…")).toBeVisible();
+  await expect(card).toHaveCount(0);
+  await page.getByRole("button", { name: "List", exact: true }).click();
+  await expect(page.getByText("Loading your Rides…")).toBeVisible();
+  await expect(page.getByText("Alpha ride")).toHaveCount(0);
+  release();
+  await expect(page.getByText("Alpha ride").first()).toBeVisible();
+  await expect(page.getByText("Bravo ride").first()).toBeVisible();
+});
+
+test("2109-S3 a Calendar that can't load says so once, and Try again shows the list", async ({
+  page,
+}) => {
+  const { card } = await openingSetUp(page);
+  await page.getByRole("button", { name: "Workouts" }).first().click();
+  await expect(page.getByRole("heading", { name: "Workouts" })).toBeVisible();
+  let failing = true;
+  let requests = 0;
+  await page.route("**/api/calendar**", async (route) => {
+    if (!failing) return route.fallback();
+    requests += 1;
+    return route.fulfill({ status: 503, body: "{}" });
+  });
+  await page.getByRole("button", { name: "Calendar" }).first().click();
+  const alert = page
+    .getByRole("alert")
+    .filter({ hasText: "The Calendar can't load right now." });
+  await expect(alert).toBeVisible();
+  await expect(alert.getByRole("button", { name: "Try again" })).toBeVisible();
+  expect(requests).toBe(1);
+  failing = false;
+  await alert.getByRole("button", { name: "Try again" }).click();
+  await expect(card).toHaveCount(1);
+});

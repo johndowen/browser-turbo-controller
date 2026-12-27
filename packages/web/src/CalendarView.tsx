@@ -28,7 +28,7 @@ import {
 import { riderSettings } from "./accountSettings.js";
 import { CalendarSync, calendarSyncState } from "./CalendarSync.js";
 import { EmptyCalendar } from "./calendarGuide.js";
-import type { CalendarRange } from "./calendarRange.js";
+import type { CalendarListShown, CalendarRange } from "./calendarRange.js";
 import { DayMenu } from "./DayMenu.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
 import { FtpTestMark } from "./FtpTestMark.js";
@@ -83,6 +83,8 @@ export function CalendarView({
   today: todayProp,
   initialRides,
   accountRange,
+  accountList,
+  onRetryList,
   waitingIds,
   waitingDeletions,
   syncStates,
@@ -120,6 +122,8 @@ export function CalendarView({
   today?: string | undefined;
   initialRides?: RideSummary[] | undefined;
   accountRange?: CalendarRange | undefined;
+  accountList?: CalendarListShown | undefined;
+  onRetryList?: (() => void) | undefined;
   waitingIds?: ReadonlySet<string> | undefined;
   waitingDeletions?: number | undefined;
   syncStates?: ReadonlyMap<string, RideSyncState> | undefined;
@@ -210,6 +214,17 @@ export function CalendarView({
   const narrow = narrowProp ?? narrowMedia;
   const [open, setOpen] = useState<(OpenedRide & { id: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const listLoading = (
+    <p role="status" className="calendar-loading">
+      Loading your Rides…
+    </p>
+  );
+  const listFailed = (
+    <div role="alert">
+      <p>The Calendar can't load right now.</p>
+      <Button onClick={() => onRetryList?.()}>Try again</Button>
+    </div>
+  );
   const [retryPlan, setRetryPlan] = useState<(() => void) | null>(null);
   const failedPlanDate = useRef<string | null>(null);
   const clearPlanFailure = (date: string) => {
@@ -444,7 +459,11 @@ export function CalendarView({
           />
         </>
       )}
-      {mode === "list" ? (
+      {mode === "list" && accountList === "loading" ? (
+        listLoading
+      ) : mode === "list" && accountList === "failed" ? (
+        listFailed
+      ) : mode === "list" ? (
         <RideHistory
           waiting={waiting}
           commands={commands}
@@ -508,10 +527,10 @@ export function CalendarView({
             />
           ) : null}
           {peakLine}
-          {rides === null && !error ? (
-            <p role="status" className="calendar-loading">
-              Loading your Rides…
-            </p>
+          {(rides === null && !error) || accountList === "loading" ? (
+            listLoading
+          ) : accountList === "failed" ? (
+            listFailed
           ) : (
             <WeeksScroller
               weeks={weeks}
