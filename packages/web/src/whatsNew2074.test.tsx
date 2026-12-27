@@ -106,10 +106,10 @@ describe("2077 What's new lists everything", () => {
   });
   it("2077-S4 the list starts with the What's new in Settings item", () => {
     expect(WHATS_NEW[0]).toEqual({
-      id: "day-sync-results-fit",
+      id: "day-sync-menu-fits",
       date: "2026-12-27",
       kind: "fix",
-      text: "On a phone, a Calendar day's Sync this day results now fit inside the week, and the menu stays open after the no-FTP question.",
+      text: "On a phone, a Calendar day's Sync this day results now fit inside the week, and the menu stays open after the FTP question.",
     });
     expect(WHATS_NEW.length).toBe(93);
   });

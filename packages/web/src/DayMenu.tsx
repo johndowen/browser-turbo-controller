@@ -156,6 +156,11 @@ export function DayMenu({
       ref={details}
       open={open}
       onToggle={(e) => setOpen(e.currentTarget.open)}
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !asking && details.current?.open) {
+          details.current.open = false;
+        }
+      }}
     >
       <summary aria-label={`Menu for ${label}`}>⋯</summary>
       <div className="day-menu__panel">
