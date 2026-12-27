@@ -292,3 +292,18 @@ test("2125-S1 the system message says one Ride, not one indoor Ride", async (t) 
   );
   assert.ok(!first?.content.includes("indoor"));
 });
+
+test("2139-S4 the system message tells the model to say nothing the JSON does not give", async (t) => {
+  t.mock.method(console, "log", () => {});
+  const { ai, calls } = fakeAi(() => answer(GOOD));
+  await model?.workersAiDebriefWriter(ai)(facts);
+  const content = calls[0]?.inputs.messages[0]?.content ?? "";
+  assert.ok(
+    content.startsWith(
+      "You are a cycling coach writing a short debrief of one Ride.",
+    ),
+  );
+  assert.ok(
+    content.includes("Say nothing about anything the JSON does not give."),
+  );
+});

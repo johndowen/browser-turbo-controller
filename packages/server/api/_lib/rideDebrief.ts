@@ -1,8 +1,11 @@
 import {
+  BEST_DURATIONS,
+  FITNESS_AREAS,
   parseWorkout,
   type RideFacts,
   STARTER_WORKOUTS,
   triesLeft,
+  ZONES,
 } from "@turbo/core";
 import type { Auth } from "./auth.js";
 import type { RideRecordsDb } from "./rideRecords.js";
@@ -79,11 +82,9 @@ const sameKeys = (o: Record<string, unknown>, keys: readonly string[]) => {
   const own = Object.keys(o);
   return own.length === keys.length && keys.every((k) => own.includes(k));
 };
-const numOrNull = (v: unknown) =>
-  v === null || (typeof v === "number" && Number.isFinite(v));
 const num = (v: unknown) => typeof v === "number" && Number.isFinite(v);
 
-const STEP_NULLABLE = [
+const STEP_NUMBERS = [
   "seconds",
   "targetWatts",
   "averageWatts",
@@ -92,63 +93,96 @@ const STEP_NULLABLE = [
   "averageHeartRate",
   "secondsOnHeartRateTarget",
 ] as const;
+const onlyKeys = (o: Record<string, unknown>, keys: readonly string[]) =>
+  Object.keys(o).every((k) => keys.includes(k));
 const isStep = (v: unknown): boolean =>
   isRecord(v) &&
-  sameKeys(v, ["step", "skipped", ...STEP_NULLABLE]) &&
+  onlyKeys(v, ["step", "skipped", ...STEP_NUMBERS]) &&
   num(v.step) &&
   typeof v.skipped === "boolean" &&
-  STEP_NULLABLE.every((k) => numOrNull(v[k]));
+  STEP_NUMBERS.every((k) => v[k] === undefined || num(v[k]));
+
+const isZoneList = (v: unknown, n: number): boolean =>
+  Array.isArray(v) &&
+  v.length <= n &&
+  v.every(
+    (z) =>
+      isRecord(z) &&
+      sameKeys(z, ["zone", "name", "seconds", "percent"]) &&
+      typeof z.zone === "string" &&
+      ZONES.slice(0, n).some((k) => k.id === z.zone && k.name === z.name) &&
+      num(z.seconds) &&
+      num(z.percent),
+  );
+
+const NUMBER_FACTS = [
+  "rideTimeSeconds",
+  "averagePowerWatts",
+  "averageHeartRateBpm",
+  "heartRateDriftPercent",
+  "load",
+  "plannedLoad",
+  "fitness",
+  "fatigue",
+  "form",
+] as const;
+const FACT_KEYS = [
+  ...NUMBER_FACTS,
+  "powerZones",
+  "heartRateZones",
+  "bests",
+  "rideType",
+  "built",
+  "zone2Watts",
+  "steps",
+  "weakness",
+];
+const RIDE_TYPES: readonly string[] = [
+  "easy riding with repeated hard efforts",
+  "hard efforts",
+  "threshold",
+  "tempo",
+  "endurance",
+  "recovery",
+  "mixed",
+];
 
 export const isRideFacts = (value: unknown): value is RideFacts => {
   if (!isRecord(value)) return false;
-  if (
-    !sameKeys(value, [
-      "durationSeconds",
-      "load",
-      "plannedLoad",
-      "steps",
-      "heartRateDriftPercent",
-      "newBests",
-      "fitness",
-      "fatigue",
-      "form",
-      "weakness",
-      "powerZoneSeconds",
-      "heartRateZoneSeconds",
-      "rideBests",
-    ])
-  )
+  if (!onlyKeys(value, FACT_KEYS)) return false;
+  if (Object.values(value).some((v) => v === null || v === undefined))
     return false;
-  const { steps, newBests, weakness, powerZoneSeconds, heartRateZoneSeconds } =
+  const { powerZones, heartRateZones, bests, rideType, built, zone2Watts } =
     value;
-  const secondsOrNull = (v: unknown, n: number) =>
-    v === null || (Array.isArray(v) && v.length === n && v.every(num));
+  const { steps, weakness } = value;
   return (
-    secondsOrNull(powerZoneSeconds, 7) &&
-    secondsOrNull(heartRateZoneSeconds, 5) &&
-    Array.isArray(value.rideBests) &&
-    value.rideBests.every(
-      (b) =>
-        isRecord(b) &&
-        sameKeys(b, ["label", "watts"]) &&
-        typeof b.label === "string" &&
-        num(b.watts),
-    ) &&
-    ["durationSeconds", "load", "plannedLoad", "heartRateDriftPercent"].every(
-      (k) => numOrNull(value[k]),
-    ) &&
-    ["fitness", "fatigue", "form"].every((k) => numOrNull(value[k])) &&
-    Array.isArray(steps) &&
-    steps.every(isStep) &&
-    Array.isArray(newBests) &&
-    newBests.every(
-      (b) =>
-        isRecord(b) &&
-        sameKeys(b, ["label", "watts"]) &&
-        typeof b.label === "string" &&
-        num(b.watts),
-    ) &&
-    (weakness === null ||
+    NUMBER_FACTS.every((k) => value[k] === undefined || num(value[k])) &&
+    (powerZones === undefined || isZoneList(powerZones, 7)) &&
+    (heartRateZones === undefined || isZoneList(heartRateZones, 5)) &&
+    (bests === undefined ||
+      (Array.isArray(bests) &&
+        bests.every(
+          (b) =>
+            isRecord(b) &&
+            sameKeys(b, ["duration", "watts", "newBest"]) &&
+            BEST_DURATIONS.some((d) => d.label === b.duration) &&
+            num(b.watts) &&
+            typeof b.newBest === "boolean",
+        ))) &&
+    (rideType === undefined ||
+      (typeof rideType === "string" && RIDE_TYPES.includes(rideType))) &&
+    (built === undefined ||
+      (Array.isArray(built) &&
+        built.every(
+          (b) => typeof b === "string" && FITNESS_AREAS.some((a) => a === b),
+        ))) &&
+    (zone2Watts === undefined ||
+      (isRecord(zone2Watts) &&
+        sameKeys(zone2Watts, ["from", "to"]) &&
+        num(zone2Watts.from) &&
+        num(zone2Watts.to))) &&
+    (steps === undefined || (Array.isArray(steps) && steps.every(isStep))) &&
+    (weakness === undefined ||
       (isRecord(weakness) &&
         sameKeys(weakness, ["seconds", "zone"]) &&
         num(weakness.seconds) &&

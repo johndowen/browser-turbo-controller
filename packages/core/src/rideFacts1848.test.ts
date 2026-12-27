@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import type { Analysis } from "./index.js";
+import {
+  type Analysis,
+  calculate,
+  heartRateZoneOfBpm,
+  ZONES,
+} from "./index.js";
 
 const facts = await import("./rideFacts.js").catch(() => undefined);
 
@@ -113,173 +118,146 @@ const input = {
   },
 };
 
-const step = (n: number, o: Record<string, unknown>) => ({
-  step: n,
-  skipped: false,
-  seconds: 0,
-  targetWatts: null,
-  averageWatts: null,
-  heldPercent: null,
-  targetHeartRate: null,
-  averageHeartRate: null,
-  secondsOnHeartRateTarget: null,
-  ...o,
-});
+const base = {
+  durability: null,
+  newBests: [],
+  day: null,
+  weakness: null,
+};
 
-it("1848-S1 builds the facts from allow-listed numbers", () => {
-  expect(facts?.rideFacts?.(input)).toEqual({
-    durationSeconds: 1200,
-    load: 25,
-    plannedLoad: 22,
-    steps: [
-      step(1, {
-        seconds: 300,
-        targetWatts: 150,
-        averageWatts: 150,
-        heldPercent: 100,
-        averageHeartRate: 129,
-      }),
-      step(2, {
-        seconds: 600,
-        targetWatts: 250,
-        averageWatts: 248,
-        heldPercent: 99,
-        averageHeartRate: 162,
-      }),
-      step(3, {
-        seconds: 300,
-        targetWatts: 181,
-        averageWatts: 180,
-        heldPercent: 100,
-        targetHeartRate: 150,
-        averageHeartRate: 150,
-        secondsOnHeartRateTarget: 241,
-      }),
-      step(4, { skipped: true }),
-    ],
-    heartRateDriftPercent: 3.4,
-    newBests: [{ label: "5 minutes", watts: 262 }],
-    fitness: 42,
-    fatigue: 55,
-    form: -13,
-    weakness: { seconds: 300, zone: "Z5" },
-    powerZoneSeconds: null,
-    heartRateZoneSeconds: null,
-    rideBests: [],
-  });
-});
-
-it("1848-S2 holds only the listed keys and no name, label, place or time", () => {
-  const result = facts?.rideFacts?.(input);
-  expect(Object.keys(result ?? {})).toEqual([
-    "durationSeconds",
-    "load",
-    "plannedLoad",
-    "steps",
-    "heartRateDriftPercent",
-    "newBests",
-    "fitness",
-    "fatigue",
-    "form",
-    "weakness",
-    "powerZoneSeconds",
-    "heartRateZoneSeconds",
-    "rideBests",
-  ]);
-  expect(Object.keys(result?.steps[0] ?? {})).toEqual([
-    "step",
-    "skipped",
-    "seconds",
-    "targetWatts",
-    "averageWatts",
-    "heldPercent",
-    "targetHeartRate",
-    "averageHeartRate",
-    "secondsOnHeartRateTarget",
-  ]);
-  expect(JSON.stringify(result)).not.toMatch(
-    /Sam|Tuesday|Warm up|Hold 150|lat|example\.com|1766000000000/,
-  );
-});
-
-it("1848-S3 gives null for what is missing", () => {
-  const bare: Analysis = {
-    ...analysis,
-    planned: null,
-    loadDifference: null,
-    laps: [],
-  };
-  expect(
-    facts?.rideFacts?.({
-      analysis: bare,
-      durability: null,
-      newBests: [],
-      day: null,
-      weakness: null,
-    }),
-  ).toEqual({
-    durationSeconds: 1200,
-    load: 25,
-    plannedLoad: null,
-    steps: [],
-    heartRateDriftPercent: null,
-    newBests: [],
-    fitness: null,
-    fatigue: null,
-    form: null,
-    weakness: null,
-    powerZoneSeconds: null,
-    heartRateZoneSeconds: null,
-    rideBests: [],
-  });
-});
-
-it("2131-S1 carries zone seconds and the bests the Ride set", () => {
-  const hr = [
-    ...Array(10).fill(120),
-    ...Array(5).fill(170),
-    ...Array(55).fill(150),
-  ];
-  const power = [
-    ...Array(10).fill(100),
-    ...Array(5).fill(300),
-    ...Array(55).fill(200),
-  ];
-  const ridden = {
-    durationSeconds: 70,
-    averagePower: 200,
-    normalizedPower: 200,
-    variability: 1,
-    intensityFactor: 1,
-    load: 1,
-    workKj: 14,
-    workAboveFtpKj: 0,
-    zoneSeconds: [60, 120, 30, 0, 0, 0, 0],
-  };
+const withChart = (power: (number | null)[], hr: (number | null)[] = []) => {
+  const watts = power.map((p) => p ?? 0);
   const ride: Analysis = {
     ...analysis,
-    ridden,
+    ftp: 200,
+    planned: null,
+    laps: [],
+    ridden: calculate(watts, 200),
     chart: {
-      ...analysis.chart,
       time: power.map((_, i) => i),
       power,
-      heartRate: hr,
+      heartRate: power.map((_, i) => hr[i] ?? null),
       target: power.map(() => null),
     },
   };
-  const base = {
-    analysis: ride,
+  return ride;
+};
+
+it("2139-S1 builds the named facts with zones, bests, type and what it built", () => {
+  const power = [...Array(30).fill(170), ...Array(70).fill(120)];
+  const ride = withChart(
+    power,
+    power.map(() => 150),
+  );
+  const ridden = ride.ridden;
+  const got = facts?.rideFacts?.({
+    analysis: { ...ride, averageHeartRate: 150 },
     durability: null,
-    newBests: [],
+    newBests: [{ label: "1 minute", watts: 145 }],
     day: null,
     weakness: null,
-  };
-  const got = facts?.rideFacts?.({ ...base, thresholdHeartRate: 180 });
-  expect(got?.powerZoneSeconds).toEqual([60, 120, 30, 0, 0, 0, 0]);
-  expect(got?.heartRateZoneSeconds).toEqual([10, 55, 0, 5, 0]);
-  expect(got?.rideBests).toEqual([
-    { label: "5 seconds", watts: 300 },
-    { label: "1 minute", watts: 208 },
+    thresholdHeartRate: 170,
+  });
+  expect(Object.keys(got ?? {})).toEqual([
+    "rideTimeSeconds",
+    "averagePowerWatts",
+    "averageHeartRateBpm",
+    "load",
+    "powerZones",
+    "heartRateZones",
+    "bests",
+    "rideType",
+    "built",
+    "zone2Watts",
   ]);
-  expect(facts?.rideFacts?.(base)?.heartRateZoneSeconds).toBeNull();
+  expect(got?.rideTimeSeconds).toBe(100);
+  expect(got?.averagePowerWatts).toBe(135);
+  expect(got?.averageHeartRateBpm).toBe(150);
+  expect(got?.load).toBe(Math.round(ridden?.load ?? NaN));
+  expect(got?.powerZones).toHaveLength(7);
+  expect(got?.powerZones?.map((z) => z.zone)).toEqual(ZONES.map((z) => z.id));
+  expect(got?.powerZones?.[1]).toEqual({
+    zone: "Z2",
+    name: "Endurance",
+    seconds: 70,
+    percent: 70,
+  });
+  expect(got?.powerZones?.[2]).toEqual({
+    zone: "Z3",
+    name: "Tempo",
+    seconds: 30,
+    percent: 30,
+  });
+  for (const i of [0, 3, 4, 5, 6])
+    expect(got?.powerZones?.[i]).toMatchObject({ seconds: 0, percent: 0 });
+  expect(got?.heartRateZones).toHaveLength(5);
+  const hz = (heartRateZoneOfBpm(150, 170) ?? 0) - 1;
+  got?.heartRateZones?.forEach((z, i) => {
+    expect(z.name).toBe(ZONES[i]?.name);
+    expect(z.seconds).toBe(i === hz ? 100 : 0);
+    expect(z.percent).toBe(i === hz ? 100 : 0);
+  });
+  expect(got?.bests).toEqual([
+    { duration: "5 seconds", watts: 170, newBest: false },
+    { duration: "1 minute", watts: 145, newBest: true },
+  ]);
+  expect(got?.rideType).toBe("tempo");
+  expect(got?.built).toEqual(["aerobic endurance", "muscular endurance"]);
+  expect(got?.zone2Watts).toEqual({ from: 112, to: 150 });
+});
+
+const share = (zones: Record<number, number>, zeros = 0) => {
+  const watts = [105, 130, 160, 190, 220, 260, 320];
+  return [
+    ...Array(zeros).fill(0),
+    ...Object.entries(zones).flatMap(([z, n]) =>
+      Array(n).fill(watts[Number(z) - 1]),
+    ),
+  ];
+};
+
+it("2139-S2 names the type of Ride from the pedalling seconds", () => {
+  const typeOf = (zones: Record<number, number>, zeros = 0) =>
+    facts?.rideFacts?.({
+      ...base,
+      analysis: withChart(share(zones, zeros)),
+    })?.rideType;
+  expect(typeOf({ 5: 10, 1: 30, 2: 60 })).toBe(
+    "easy riding with repeated hard efforts",
+  );
+  expect(typeOf({ 6: 10, 3: 90 })).toBe("hard efforts");
+  expect(typeOf({ 4: 20, 2: 80 })).toBe("threshold");
+  expect(typeOf({ 3: 50, 2: 50 })).toBe("tempo");
+  expect(typeOf({ 2: 60, 1: 40 })).toBe("endurance");
+  expect(typeOf({ 1: 70, 2: 30 })).toBe("recovery");
+  expect(typeOf({ 1: 50, 2: 40, 3: 10 })).toBe("mixed");
+  expect(typeOf({ 2: 50 }, 50)).toBe("endurance");
+
+  const hrOnly = withChart(Array(60).fill(null), Array(60).fill(100));
+  const byHeart = facts?.rideFacts?.({
+    ...base,
+    analysis: { ...hrOnly, ridden: null },
+    thresholdHeartRate: 170,
+  });
+  expect(byHeart?.rideType).toBe("recovery");
+  expect(byHeart?.built).toEqual(["recovery"]);
+
+  const none = facts?.rideFacts?.({
+    ...base,
+    analysis: withChart(Array(60).fill(null)),
+  });
+  for (const key of [
+    "rideType",
+    "built",
+    "powerZones",
+    "heartRateZones",
+    "bests",
+  ])
+    expect(none).not.toHaveProperty(key);
+
+  const text = JSON.stringify(facts?.rideFacts?.(input));
+  expect(text).not.toMatch(
+    /Sam|Tuesday|Warm up|Hold 150|lat|example\.com|1766000000000/,
+  );
+  expect(text).not.toContain("null");
 });

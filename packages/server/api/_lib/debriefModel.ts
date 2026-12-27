@@ -16,6 +16,7 @@ export interface DebriefAi {
 const SYSTEM = [
   "You are a cycling coach writing a short debrief of one Ride.",
   "Use only the numbers in the user's JSON. Do not invent any.",
+  "Say nothing about anything the JSON does not give.",
   'Answer as JSON: "summary" (at most 600 characters), "takeaway" (at most 300 characters) and "suggestedWorkoutIds" (an array, empty when none fits).',
 ].join(" ");
 

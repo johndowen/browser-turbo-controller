@@ -14,7 +14,7 @@ const file = (name: string, buffer: Buffer) => ({
   buffer,
 });
 
-const ZONE_KEYS = ["powerZoneSeconds", "heartRateZoneSeconds", "rideBests"];
+const ZONE_KEYS = ["powerZones", "bests", "rideType"];
 
 const routeDebrief = (page: Page) =>
   page.route("**/api/coach-debrief", async (route) => {
