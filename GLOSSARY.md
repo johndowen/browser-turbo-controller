@@ -30,7 +30,7 @@ _Avoid_: HR mode, heart-rate ERG, HR lock
 
 **Zone**:
 One of seven power bands (Coggan model) defined as a percentage of the Rider's FTP, each with a fixed colour used in both the Workout editor and Analysis. Unqualified, Zone always means a power Zone.
-_Avoid_: Level, band, power zone
+_Avoid_: Level, band
 
 **Heart-rate Zone**:
 One of five fixed heart-rate bands defined as a percentage of the Rider's Threshold Heart Rate (Friel): Z1 below 81%, Z2 81–89%, Z3 90–93%, Z4 94–99%, Z5 100% and above. A Heart-rate Step may target Z1 to Z4, never Z5.

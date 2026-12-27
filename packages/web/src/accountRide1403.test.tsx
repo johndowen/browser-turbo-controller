@@ -425,3 +425,64 @@ it("2081-S4 the Ride page tells an account Ride why there is nothing to measure"
   );
   expect(third).not.toContain("Nothing to measure");
 });
+
+const zonesPage = (zoneSeconds: readonly number[] | null) =>
+  renderToStaticMarkup(
+    <AnalysisView
+      analysis={{
+        ...analysis("Zones"),
+        ridden:
+          zoneSeconds === null
+            ? null
+            : {
+                durationSeconds: 8,
+                averagePower: 100,
+                normalizedPower: 100,
+                variability: 1,
+                intensityFactor: 0.5,
+                load: 10,
+                workKj: 1,
+                workAboveFtpKj: 0,
+                zoneSeconds,
+              },
+      }}
+      onBack={() => undefined}
+    />,
+  );
+const zoneRows = (html: string) =>
+  [...html.matchAll(/<tr[^>]*>(.*?)<\/tr>/g)]
+    .map((m) =>
+      [...(m[1] ?? "").matchAll(/<t[dh][^>]*>(.*?)<\/t[dh]>/g)].map(
+        (c) => c[1],
+      ),
+    )
+    .filter((r) => /^Z\d$/.test(r[0] ?? ""));
+describe("2121 Time in power zones", () => {
+  it("2121-S1 the Ride page lists seconds and share in each power zone", () => {
+    const html = zonesPage([2, 2, 1, 1, 1, 1, 1]);
+    expect(html).toContain("<h3>Time in power zones</h3>");
+    expect(html).toContain('aria-label="Time in power zones"');
+    expect(html).toContain("<th");
+    const rows = zoneRows(html);
+    expect(rows).toHaveLength(7);
+    expect(rows.map((r) => r[0])).toEqual([
+      "Z1",
+      "Z2",
+      "Z3",
+      "Z4",
+      "Z5",
+      "Z6",
+      "Z7",
+    ]);
+    expect(rows[0]).toEqual(["Z1", "Active recovery", "2s", "22%"]);
+    expect(rows[2]).toEqual(["Z3", "Tempo", "1s", "11%"]);
+  });
+  it("2121-S2 a Ride with no power says so and shows no zone table", () => {
+    for (const z of [null, [0, 0, 0, 0, 0, 0, 0]]) {
+      const html = zonesPage(z);
+      expect(html).toContain("<h3>Time in power zones</h3>");
+      expect(html).toContain("No power on this Ride, so no power zones.");
+      expect(html).not.toContain('aria-label="Time in power zones"');
+    }
+  });
+});

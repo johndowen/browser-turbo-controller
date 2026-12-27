@@ -239,7 +239,9 @@ test("1007-S4 a Ride card in a narrow desktop day column shows the Load source a
   await expect(card).not.toContainText("Load source");
   const tag = card.getByText("power", { exact: true });
   await expect(tag).toHaveCount(1);
-  expect(await tag.evaluate((el) => el.getClientRects().length)).toBe(1);
+  await expect
+    .poll(() => tag.evaluate((el) => el.getClientRects().length))
+    .toBe(1);
   const same = await card.evaluate((el) => {
     const t = Array.from(el.querySelectorAll("*")).find(
       (e) => e.textContent === "power",
