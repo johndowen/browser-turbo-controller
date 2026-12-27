@@ -452,17 +452,19 @@ const postRide = (
       write,
     },
   );
-const oldRow = () =>
-  mod.memoryRideDebriefDb({
-    "user_1\nr1": {
-      debrief: { summary: "Old.", takeaway: "Old." },
-      attempts: 3,
-    },
+const oldRow = async () => {
+  const db = mod.memoryRideDebriefDb();
+  for (let i = 0; i < 3; i++) await db.claim("user_1", "r1", i, i * 1_000_000);
+  await db.finish("user_1", "r1", 2_000_000, {
+    summary: "Old.",
+    takeaway: "Old.",
   });
+  return db;
+};
 
 test("2152-S2 a debrief written before the four parts is written again once", async () => {
   let calls = 0;
-  const db = oldRow();
+  const db = await oldRow();
   const write = async () => {
     calls++;
     return FOUR;
@@ -484,7 +486,7 @@ test("2152-S2 a debrief written before the four parts is written again once", as
 
 test("2152-S2 a failing writer never brings the old debrief back", async () => {
   let calls = 0;
-  const db = oldRow();
+  const db = await oldRow();
   const write = async () => {
     calls++;
     throw new Error("down");
