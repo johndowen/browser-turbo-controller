@@ -23,7 +23,14 @@ const routeDebrief = (page: Page) =>
     if (!facts || !ZONE_KEYS.every((k) => k in facts))
       return route.fulfill({ status: 400, json: { error: "facts" } });
     return route.fulfill({
-      json: { debrief: { summary: "Steady.", takeaway: "Rest tomorrow." } },
+      json: {
+        debrief: {
+          summary: "Steady.",
+          bests: "No new bests.",
+          built: "Easy miles.",
+          takeaway: "Rest tomorrow.",
+        },
+      },
     });
   });
 
@@ -353,3 +360,30 @@ test("2131-S5 an imported outdoor Ride's page shows the Debrief", async ({
   await page.getByRole("menuitem", { name: "Open", exact: true }).click();
   await expect(page.getByText("Steady.")).toBeVisible();
 });
+
+for (const width of [390, 1280]) {
+  test(`2152-S5 a Ride's page shows the Debrief under four headings at ${width}`, async ({
+    page,
+  }) => {
+    const s = await setUp(page, true);
+    await page.setViewportSize({ width, height: 800 });
+    await importFiles(s, [file(A, fitFile(4501, 1300))]);
+    await s.day
+      .locator(".ride-card-title")
+      .filter({ hasNotText: "Seed ride" })
+      .first()
+      .click();
+    await page.getByRole("menuitem", { name: "Open", exact: true }).click();
+    await expect(page.getByText("Steady.")).toBeVisible();
+    await expect(
+      page.locator(".ride-debrief").getByRole("heading", { level: 4 }),
+    ).toHaveText(["The Ride", "Your bests", "What it built", "Take away"]);
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth >
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(false);
+  });
+}
