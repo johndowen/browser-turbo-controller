@@ -90,3 +90,19 @@ it("2113-S4 the day menu panel wraps long text and both menus share useDismiss",
   expect(src("RideMenu.tsx")).toContain("useDismiss(");
   expect(src("RideMenu.tsx")).not.toContain('addEventListener("pointerdown"');
 });
+
+it("2115-S1 on a phone the day menu panel sits in the week flow, not floating past it", () => {
+  const css = src("calendar.css");
+  const media = css.slice(
+    css.indexOf("@media (max-width: 800px) {\n  .day-menu {"),
+  );
+  expect(css).toContain("@media (max-width: 800px) {\n  .day-menu {");
+  const panel = media.slice(media.indexOf(".day-menu__panel {"));
+  const rule = panel.slice(0, panel.indexOf("}"));
+  expect(rule).toContain("position: static");
+  expect(rule).toContain("max-width: 100%");
+});
+
+it("2115-S2 the no-FTP question does not let a click outside close the day menu", () => {
+  expect(src("DayMenu.tsx")).toContain("useDismiss(open && !asking, [details]");
+});

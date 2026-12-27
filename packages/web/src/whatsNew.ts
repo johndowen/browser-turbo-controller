@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "0d1d8963247f25f07de774965bc55e6b722644f1613ebac6f8995e18089ae598";
+  "33fddf427c7b91d5a435bbf2f569e31898380f42c228c395fd1f50f28648473e";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "day-sync-menu-fits",
+    date: "2026-12-27",
+    kind: "fix",
+    text: "On a phone, a Calendar day's Sync this day results now fit inside the week, and the menu stays open after the FTP question.",
+  },
   {
     id: "day-import-results",
     date: "2026-12-27",

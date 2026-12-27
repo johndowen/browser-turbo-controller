@@ -106,12 +106,12 @@ describe("2077 What's new lists everything", () => {
   });
   it("2077-S4 the list starts with the What's new in Settings item", () => {
     expect(WHATS_NEW[0]).toEqual({
-      id: "day-import-results",
+      id: "day-sync-menu-fits",
       date: "2026-12-27",
       kind: "fix",
-      text: "Importing FIT files from a Calendar day's menu now closes the menu and lists the results in the day, with long file names wrapped on a phone.",
+      text: "On a phone, a Calendar day's Sync this day results now fit inside the week, and the menu stays open after the FTP question.",
     });
-    expect(WHATS_NEW.length).toBe(92);
+    expect(WHATS_NEW.length).toBe(93);
   });
   it("2077-S6 each group is newest first and Got it saves the newest item", () => {
     const J = [
