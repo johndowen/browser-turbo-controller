@@ -58,6 +58,7 @@ export interface ChartSeries {
   readonly power: readonly (number | null)[];
   readonly heartRate: readonly (number | null)[];
   readonly target: readonly (number | null)[];
+  readonly cadence?: readonly (number | null)[];
 }
 
 export interface Analysis {
@@ -247,6 +248,7 @@ function chartOf(state: RideState, startedAt: number): ChartSeries {
   const power: (number | null)[] = [];
   const heartRate: (number | null)[] = [];
   const target: (number | null)[] = [];
+  const cadence: (number | null)[] = [];
   let previous: number | null = null;
   for (const s of state.samples) {
     if (previous !== null && s.ts - previous > 1500) {
@@ -254,14 +256,16 @@ function chartOf(state: RideState, startedAt: number): ChartSeries {
       power.push(null);
       heartRate.push(null);
       target.push(null);
+      cadence.push(null);
     }
     time.push((s.ts - startedAt) / 1000);
     power.push(s.power);
     heartRate.push(s.heartRate);
     target.push(s.target);
+    cadence.push(s.cadence);
     previous = s.ts;
   }
-  return { time, power, heartRate, target };
+  return { time, power, heartRate, target, cadence };
 }
 
 export function analyseRide(lines: readonly string[]): Analysis {

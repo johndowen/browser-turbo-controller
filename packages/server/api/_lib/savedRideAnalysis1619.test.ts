@@ -194,3 +194,34 @@ test("1665-S2 the stored analysis of a Ride without power is the first open's", 
   assert.equal(got?.hasPower, false);
   assert.deepEqual(JSON.parse(JSON.stringify(got?.analysis)), a.body.analysis);
 });
+
+test("2141-S5 a stored analysis with power and no cadence is rebuilt once from the lines", async () => {
+  const w = world();
+  const lines = await rode("r1", 20);
+  await w.save(lines);
+  const held = await w.results.getAnalysis?.("u1", "r1");
+  const old = analyseRide(lines);
+  const { cadence: _dropped, ...chart } = old.chart;
+  await w.results.putAnalysis?.("u1", "r1", { ...old, chart });
+  assert.equal(
+    (await w.results.getAnalysis?.("u1", "r1"))?.hasPower,
+    held?.hasPower,
+  );
+  const first = await w.open();
+  const expected = JSON.parse(JSON.stringify(analyseRide(lines)));
+  assert.deepEqual(first.body, { analysis: expected, hasPower: true });
+  const stored = await w.results.getAnalysis?.("u1", "r1");
+  assert.deepEqual(JSON.parse(JSON.stringify(stored?.analysis)), expected);
+  const second = await w.open();
+  assert.equal(has(second.rows, "lines"), 0);
+});
+
+test("2141-S5 a stored analysis of a Ride without power is served as it is", async () => {
+  const w = await noPowerWorld();
+  const first = await w.open("hr");
+  const a = await w.open("hr");
+  assert.deepEqual(a.body, first.body);
+  assert.equal(a.body.hasPower, false);
+  assert.equal(has(a.rows, "lines"), 0);
+  assert.equal(has(a.rows, "samples"), 0);
+});

@@ -3,15 +3,12 @@ import {
   QueryClientContext,
   useQuery,
 } from "@tanstack/react-query";
-import {
-  type Analysis,
-  type RideFacts,
-  rideFacts,
-  type SaveAnswer,
-} from "@turbo/core";
+import type { Analysis, RideBests, RideFacts, SaveAnswer } from "@turbo/core";
 import { useContext, useSyncExternalStore } from "react";
+import { rideBestsLoader } from "./accountAnswers.js";
 import { useAccountAuth } from "./accountAuth.js";
 import { useAccountSettings } from "./accountSettings.js";
+import { debriefFacts } from "./debriefFacts.js";
 
 export interface Debrief {
   readonly summary: string;
@@ -99,6 +96,7 @@ function DebriefQuery({
   rideId: string;
   analysis: Analysis;
 }) {
+  const client = useContext(QueryClientContext);
   const { token } = useAccountAuth();
   const values = useAccountSettings(token);
   const online = useSyncExternalStore(
@@ -115,16 +113,19 @@ function DebriefQuery({
     queryFn: async () => {
       const t = await token?.();
       if (!t) throw new Error("Sign in required.");
+      let accountRides: readonly RideBests[] | null = null;
+      try {
+        if (client && token)
+          accountRides = await rideBestsLoader(client, token)();
+      } catch {}
       const found = await askDebrief(
         fetch,
         t,
         rideId,
-        rideFacts({
+        debriefFacts({
           analysis,
-          durability: null,
-          newBests: [],
-          day: null,
-          weakness: null,
+          rideId,
+          accountRides,
           thresholdHeartRate:
             typeof values?.thresholdHeartRate === "number"
               ? values.thresholdHeartRate

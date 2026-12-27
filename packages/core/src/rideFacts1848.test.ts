@@ -261,3 +261,38 @@ it("2139-S2 names the type of Ride from the pedalling seconds", () => {
   );
   expect(text).not.toContain("null");
 });
+
+it("2141-S2 cadence is averaged and given with each best", () => {
+  const power = [...Array(30).fill(170), ...Array(70).fill(120)];
+  const ride = withChart(
+    power,
+    power.map(() => 150),
+  );
+  const input = {
+    durability: null,
+    newBests: [{ label: "1 minute", watts: 145 }],
+    day: null,
+    weakness: null,
+    thresholdHeartRate: 170,
+  };
+  const withCadence = (cadence?: (number | null)[]) => ({
+    ...ride,
+    averageHeartRate: 150,
+    chart: { ...ride.chart, ...(cadence ? { cadence } : {}) },
+  });
+  const got = facts?.rideFacts?.({
+    ...input,
+    analysis: withCadence(power.map((_, i) => (i < 30 ? 90 : 80))),
+  });
+  expect(got?.averageCadenceRpm).toBe(83);
+  expect(got?.bests).toEqual([
+    { duration: "5 seconds", watts: 170, newBest: false, cadenceRpm: 90 },
+    { duration: "1 minute", watts: 145, newBest: true, cadenceRpm: 85 },
+  ]);
+  for (const c of [undefined, power.map(() => null), power.map(() => 0)]) {
+    const none = facts?.rideFacts?.({ ...input, analysis: withCadence(c) });
+    expect(none).toBeDefined();
+    expect(none && "averageCadenceRpm" in none).toBe(false);
+    expect(none?.bests?.some((b) => "cadenceRpm" in b)).toBe(false);
+  }
+});

@@ -119,6 +119,7 @@ const NUMBER_FACTS = [
   "rideTimeSeconds",
   "averagePowerWatts",
   "averageHeartRateBpm",
+  "averageCadenceRpm",
   "heartRateDriftPercent",
   "load",
   "plannedLoad",
@@ -164,7 +165,14 @@ export const isRideFacts = (value: unknown): value is RideFacts => {
         bests.every(
           (b) =>
             isRecord(b) &&
-            sameKeys(b, ["duration", "watts", "newBest"]) &&
+            onlyKeys(b, ["duration", "watts", "newBest", "cadenceRpm"]) &&
+            sameKeys(b, [
+              "duration",
+              "watts",
+              "newBest",
+              ...(b.cadenceRpm === undefined ? [] : ["cadenceRpm"]),
+            ]) &&
+            (b.cadenceRpm === undefined || num(b.cadenceRpm)) &&
             BEST_DURATIONS.some((d) => d.label === b.duration) &&
             num(b.watts) &&
             typeof b.newBest === "boolean",
