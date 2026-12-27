@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "1d9caeeaf5564638f1d0c49d673f11094c0e737d3c11cb513f5fbf94f111fa2e";
+  "60423e69f7d37da0573b849f1f7e0fc459d832d2a6e2c94918a121c99352fe16";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "calendar-online-list",
+    date: "2026-12-26",
+    kind: "feature",
+    text: "Online, the Calendar waits for your account's list and says so if it can't load, with Try again.",
+  },
   {
     id: "finish-not-saved-yet",
     date: "2026-12-26",

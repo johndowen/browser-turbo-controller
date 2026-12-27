@@ -135,3 +135,33 @@ it("1091-S4 the Calendar without an account range still shows this device's Ride
   expect(html).toContain("Kept Spin");
   expect(html).not.toContain("Waiting to upload");
 });
+
+it("2109-S1 calendarListShown answers each combination", () => {
+  const q = (
+    online: boolean,
+    auth: "unknown" | "in" | "out",
+    status: "pending" | "success" | "error",
+    loadedThisOpening: boolean,
+    holdsJustFinished: boolean,
+  ) =>
+    mod?.calendarListShown?.({
+      online,
+      auth,
+      status,
+      loadedThisOpening,
+      holdsJustFinished,
+    });
+  expect(q(true, "in", "success", false, false)).toBe("loading");
+  expect(q(true, "in", "success", false, true)).toBe("ready");
+  expect(q(true, "unknown", "success", false, true)).toBe("ready");
+  expect(q(true, "in", "success", true, false)).toBe("ready");
+  expect(q(true, "in", "pending", false, false)).toBe("loading");
+  expect(q(true, "unknown", "pending", false, false)).toBe("loading");
+  expect(q(true, "in", "error", true, false)).toBe("failed");
+  expect(q(true, "in", "error", true, true)).toBe("ready");
+  expect(q(true, "in", "error", false, false)).toBe("loading");
+  expect(q(false, "in", "success", false, false)).toBe("offline");
+  expect(q(false, "unknown", "pending", false, false)).toBe("offline");
+  expect(q(true, "out", "pending", false, false)).toBe("device");
+  expect(q(false, "out", "pending", false, false)).toBe("device");
+});
