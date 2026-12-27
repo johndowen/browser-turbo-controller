@@ -14,8 +14,13 @@ const file = (name: string, buffer: Buffer) => ({
   buffer,
 });
 
-const setUp = async (page: Page) => {
+const setUp = async (page: Page, freshAnswers = false) => {
+  if (freshAnswers)
+    await page.addInitScript(() => {
+      indexedDB.deleteDatabase("browser-turbo-controller-answers");
+    });
   await fakeAccount(page, {
+    settings: { thresholdHeartRate: 170 },
     rides: [
       {
         id: "seed",
@@ -173,3 +178,40 @@ test("2115-S1 on a phone the sync results fit inside the week and the menu stays
   }
   expect(await layoutFaults(page)).toEqual([]);
 });
+
+for (const width of [390, 1280]) {
+  for (const hasHr of [true, false]) {
+    test(`2127-S4 an imported Ride's page shows its zones and bests at ${width} ${hasHr ? "with" : "without"} heart rate`, async ({
+      page,
+    }) => {
+      const fit = hasHr ? fitFile(4401, 1300) : fitFile(4402, 1300, START, 255);
+      const s = await setUp(page, true);
+      await page.setViewportSize({ width, height: 800 });
+      await importFiles(s, [file(A, fit)]);
+      await s.day
+        .locator(".ride-card-title")
+        .filter({ hasNotText: "Seed ride" })
+        .first()
+        .click();
+      await page.getByRole("menuitem", { name: "Open", exact: true }).click();
+      await expect(
+        page.getByRole("table", { name: "Time in power zones" }),
+      ).toBeVisible();
+      const bests = page.getByRole("table", { name: "Bests on this Ride" });
+      await expect(
+        bests.getByRole("row", { name: /20 minutes/ }),
+      ).toContainText("200\u00a0W");
+      const hrTable = page.getByRole("table", {
+        name: "Time in heart-rate zones",
+      });
+      if (hasHr) await expect(hrTable).toBeVisible();
+      else {
+        await expect(
+          page.getByText("No heart rate on this Ride, so no heart-rate zones."),
+        ).toBeVisible();
+        await expect(hrTable).toHaveCount(0);
+      }
+      expect(await layoutFaults(page)).toEqual([]);
+    });
+  }
+}

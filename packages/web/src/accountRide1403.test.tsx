@@ -597,15 +597,9 @@ const bestsPage = (
   a: Analysis,
   accountRides: Parameters<typeof RideBestsSection>[0]["accountRides"],
 ) =>
-  RideBestsSection
-    ? renderToStaticMarkup(
-        <RideBestsSection
-          analysis={a}
-          rideId="r1"
-          accountRides={accountRides}
-        />,
-      )
-    : "";
+  renderToStaticMarkup(
+    <RideBestsSection analysis={a} rideId="r1" accountRides={accountRides} />,
+  );
 const withPower: Analysis = { ...analysis("Bests"), chart: bestsChart };
 const acct = [
   { id: "r0", startedAt: 0, bests: [250, 400, null, null], outdoor: false },
