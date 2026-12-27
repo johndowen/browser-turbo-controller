@@ -209,6 +209,8 @@ test("2141-S5 a stored analysis with power and no cadence is rebuilt once from t
   );
   const first = await w.open();
   const expected = JSON.parse(JSON.stringify(analyseRide(lines)));
+  assert.ok(Array.isArray(expected.chart.cadence));
+  assert.ok(Array.isArray(first.body.analysis?.chart?.cadence));
   assert.deepEqual(first.body, { analysis: expected, hasPower: true });
   const stored = await w.results.getAnalysis?.("u1", "r1");
   assert.deepEqual(JSON.parse(JSON.stringify(stored?.analysis)), expected);
