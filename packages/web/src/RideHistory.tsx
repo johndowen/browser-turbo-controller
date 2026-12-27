@@ -363,18 +363,20 @@ export function HeartRateZonesSection({
   const heartRate = analysis.chart.heartRate;
   const seconds = heartRateZoneSeconds(heartRate, thresholdHeartRate);
   const hasHeartRate = heartRate.some((bpm) => bpm !== null);
+  let body: ReactNode;
+  if (!hasHeartRate) {
+    body = <p>No heart rate on this Ride, so no heart-rate zones.</p>;
+  } else if (seconds === null) {
+    body = (
+      <p>Set your threshold heart rate in Settings to see heart-rate zones.</p>
+    );
+  } else {
+    body = <ZoneTable label="Time in heart-rate zones" seconds={seconds} />;
+  }
   return (
     <section>
       <h3>Time in heart-rate zones</h3>
-      {!hasHeartRate ? (
-        <p>No heart rate on this Ride, so no heart-rate zones.</p>
-      ) : seconds === null ? (
-        <p>
-          Set your threshold heart rate in Settings to see heart-rate zones.
-        </p>
-      ) : (
-        <ZoneTable label="Time in heart-rate zones" seconds={seconds} />
-      )}
+      {body}
     </section>
   );
 }
