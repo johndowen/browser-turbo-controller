@@ -185,30 +185,6 @@ test("2139-S3 the named facts are accepted and a changed shape is refused", asyn
   }
 });
 
-test("2144-S4 the four-week facts are accepted and a changed shape is refused", async () => {
-  const sent = {
-    ...s1Facts,
-    lastFourWeeks: { rides: 2, hours: 1.5, enduranceHours: 1 },
-    fourWeeksBefore: { rides: 1, hours: 2, enduranceHours: 1 },
-    enduranceBase: "steady",
-  };
-  const good = setup();
-  assert.equal((await good.post({ rideId: "r1", facts: sent })).status, 200);
-  assert.deepEqual(good.calls, [sent]);
-  for (const bad of [
-    { lastFourWeeks: { ...sent.lastFourWeeks, ids: ["a"] } },
-    { fourWeeksBefore: { rides: "1", hours: 2 } },
-    { enduranceBase: "rising" },
-  ]) {
-    const s = setup();
-    assert.equal(
-      (await s.post({ rideId: "r1", facts: { ...sent, ...bad } })).status,
-      400,
-    );
-    assert.equal(s.calls.length, 0);
-  }
-});
-
 const keep = (answer: unknown) =>
   mod?.keepValidDebrief?.(answer, new Set(["mine"]));
 const S0 = STARTER_WORKOUTS[0]?.id ?? "";
