@@ -113,26 +113,31 @@ for (const size of SIZES) {
           const r = el.getBoundingClientRect();
           return { left: r.left, right: r.right, top: r.top };
         });
-    const outer = await card.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      const s = getComputedStyle(el);
-      return {
-        left:
-          r.left + parseFloat(s.paddingLeft) + parseFloat(s.borderLeftWidth),
-        right:
-          r.right - parseFloat(s.paddingRight) - parseFloat(s.borderRightWidth),
-      };
-    });
+    const outerBox = () =>
+      card.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const s = getComputedStyle(el);
+        return {
+          left:
+            r.left + parseFloat(s.paddingLeft) + parseFloat(s.borderLeftWidth),
+          right:
+            r.right -
+            parseFloat(s.paddingRight) -
+            parseFloat(s.borderRightWidth),
+        };
+      });
     for (const sel of ["svg:not(.icon)", ".card__facts"]) {
       await expect
-        .poll(async () => Math.abs((await box(sel)).left - outer.left), {
-          message: `${sel} left`,
-        })
-        .toBeLessThan(2);
-      await expect
-        .poll(async () => Math.abs((await box(sel)).right - outer.right), {
-          message: `${sel} right`,
-        })
+        .poll(
+          async () => {
+            const [outer, inner] = await Promise.all([outerBox(), box(sel)]);
+            return Math.max(
+              Math.abs(inner.left - outer.left),
+              Math.abs(inner.right - outer.right),
+            );
+          },
+          { message: `${sel} spans the card's inner width` },
+        )
         .toBeLessThan(2);
     }
     const title = await box("b");
