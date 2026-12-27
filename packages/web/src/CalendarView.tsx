@@ -2,6 +2,7 @@
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
 // biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
 import {
+  type FileImport,
   type FitnessDay,
   fitnessStart,
   importedServerId,
@@ -29,7 +30,7 @@ import { riderSettings } from "./accountSettings.js";
 import { CalendarSync, calendarSyncState } from "./CalendarSync.js";
 import { EmptyCalendar } from "./calendarGuide.js";
 import type { CalendarListShown, CalendarRange } from "./calendarRange.js";
-import { DayMenu } from "./DayMenu.js";
+import { DayMenu, ImportResults } from "./DayMenu.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
 import { FtpTestMark } from "./FtpTestMark.js";
 import { dayLabel, formatDuration, weekRangeLabel } from "./format.js";
@@ -234,6 +235,9 @@ export function CalendarView({
     setRetryPlan(null);
   };
   const [version, setVersion] = useState(0);
+  const [importResults, setImportResults] = useState<
+    ReadonlyMap<string, FileImport[]>
+  >(new Map());
   const [placing, setPlacing] = useState(false);
   const ftp = riderSettings(library, {}).ftp;
   const [mode, setMode] = useState<"weeks" | "list">(
@@ -641,9 +645,20 @@ export function CalendarView({
                               commands={commands}
                               library={library}
                               onImported={() => setVersion((v) => v + 1)}
+                              onResult={(r) =>
+                                setImportResults((m) =>
+                                  new Map(m).set(d.date, r),
+                                )
+                              }
                               onError={(m) => setError(m)}
                             />
                           </div>
+                          {importResults.get(d.date) ? (
+                            <ImportResults
+                              label={dayLabel(d.date)}
+                              result={importResults.get(d.date) ?? []}
+                            />
+                          ) : null}
                           <FtpTestMark date={d.date} />
                           {d.status === "not ridden" ? (
                             <NotRiddenCard name={d.plan?.name ?? ""} />

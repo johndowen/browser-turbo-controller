@@ -6,6 +6,7 @@ import { Button } from "./components.js";
 import { importResultText } from "./dayImportFit.js";
 import { askFtpFirst, type DaySyncLine, syncDay } from "./daySync.js";
 import { NoFtpDialog } from "./SyncIntervals.js";
+import { useDismiss } from "./useDismiss.js";
 import type { RideCommands } from "./waitingRides.js";
 
 export type DaySyncState =
@@ -71,6 +72,7 @@ export function DayMenu({
   commands,
   library,
   onImported,
+  onResult,
   onError,
   canSync = false,
   onOpenConnections,
@@ -82,6 +84,7 @@ export function DayMenu({
   commands: RideCommands;
   library: Library;
   onImported: () => void;
+  onResult: (result: FileImport[]) => void;
   onError: (message: string) => void;
   canSync?: boolean;
   onOpenConnections?: (() => void) | undefined;
@@ -89,7 +92,9 @@ export function DayMenu({
   const [sync, setSync] = useState<DaySyncState>({ phase: "idle" });
   const [asking, setAsking] = useState(false);
   const rider = useRiderSettings(library);
-  const [result, setResult] = useState<FileImport[] | null>(null);
+  const [open, setOpen] = useState(false);
+  const details = useRef<HTMLDetailsElement>(null);
+  useDismiss(open, [details], () => setOpen(false));
   const input = useRef<HTMLInputElement>(null);
 
   const pick = async (files: FileList | null) => {
@@ -101,7 +106,8 @@ export function DayMenu({
           bytes: new Uint8Array(await f.arrayBuffer()),
         })),
       );
-      setResult(
+      setOpen(false);
+      onResult(
         await commands.importFit(read, {
           ftp: rider.ftp,
           thresholdHeartRate: rider.thresholdHeartRate,
@@ -145,7 +151,12 @@ export function DayMenu({
   };
 
   return (
-    <details className="day-menu">
+    <details
+      className="day-menu"
+      ref={details}
+      open={open}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
+    >
       <summary aria-label={`Menu for ${label}`}>⋯</summary>
       <div className="day-menu__panel">
         {canPlan ? (
@@ -186,22 +197,32 @@ export function DayMenu({
           ref={input}
           type="file"
           accept=".fit"
+          multiple
           hidden
           onChange={(e) => void pick(e.target.files)}
         />
-        {result ? (
-          <ul aria-label={`Import results for ${label}`}>
-            {result.map((r) => (
-              <li
-                key={r.name}
-                role={r.status === "failed" ? "alert" : undefined}
-              >
-                <b>{r.name}</b>: {importResultText(r)}
-              </li>
-            ))}
-          </ul>
-        ) : null}
       </div>
     </details>
+  );
+}
+
+export function ImportResults({
+  label,
+  result,
+}: {
+  label: string;
+  result: readonly FileImport[];
+}) {
+  return (
+    <ul
+      className="day-import-results"
+      aria-label={`Import results for ${label}`}
+    >
+      {result.map((r) => (
+        <li key={r.name} role={r.status === "failed" ? "alert" : undefined}>
+          <b>{r.name}</b>: {importResultText(r)}
+        </li>
+      ))}
+    </ul>
   );
 }
