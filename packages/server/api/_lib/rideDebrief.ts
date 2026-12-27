@@ -13,6 +13,8 @@ import type { SettingsDb } from "./settings.js";
 
 export interface Debrief {
   readonly summary: string;
+  readonly bests?: string;
+  readonly built?: string;
   readonly takeaway: string;
   readonly suggestedWorkoutIds?: readonly string[];
   readonly newWorkoutText?: string;
@@ -217,6 +219,7 @@ export const isRideFacts = (value: unknown): value is RideFacts => {
 
 const MAX_SUMMARY = 600;
 const MAX_TAKEAWAY = 300;
+const MAX_PART = 300;
 export const keepValidDebrief = (
   answer: unknown,
   knownIds: ReadonlySet<string>,
@@ -231,6 +234,11 @@ export const keepValidDebrief = (
     takeaway.length > MAX_TAKEAWAY
   )
     return null;
+  const extra = (v: unknown) => (typeof v === "string" ? v.trim() : undefined);
+  const bests = extra(answer.bests);
+  const built = extra(answer.built);
+  if ((bests?.length ?? 0) > MAX_PART || (built?.length ?? 0) > MAX_PART)
+    return null;
   const starter = new Set(STARTER_WORKOUTS.map((w) => w.id));
   const suggested = Array.isArray(answer.suggestedWorkoutIds)
     ? answer.suggestedWorkoutIds.filter(
@@ -243,6 +251,8 @@ export const keepValidDebrief = (
     typeof text === "string" && text.trim() !== "" && parseWorkout(text).ok;
   return {
     summary,
+    ...(bests ? { bests } : {}),
+    ...(built ? { built } : {}),
     takeaway,
     ...(suggested ? { suggestedWorkoutIds: suggested } : {}),
     ...(rideable ? { newWorkoutText: text } : {}),
