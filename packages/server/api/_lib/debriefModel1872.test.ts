@@ -273,3 +273,17 @@ test("1872-S4 the AI binding and the owner rule are recorded", () => {
     readFileSync(new URL("docs/owner-rules.md", root), "utf8").includes(NAME),
   );
 });
+
+test("2125-S1 the system message says one Ride, not one indoor Ride", async (t) => {
+  t.mock.method(console, "log", () => {});
+  const { ai, calls } = fakeAi(() => answer(GOOD));
+  await model?.workersAiDebriefWriter(ai)(facts);
+  const first = calls[0]?.inputs.messages[0];
+  assert.equal(first?.role, "system");
+  assert.ok(
+    first?.content.startsWith(
+      "You are a cycling coach writing a short debrief of one Ride.",
+    ),
+  );
+  assert.ok(!first?.content.includes("indoor"));
+});

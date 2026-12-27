@@ -489,7 +489,9 @@ export function AnalysisView({
           hasHeartRate={a.averageHeartRate !== null}
         />
       ) : null}
-      {rideId ? <RideDebriefPanel rideId={rideId} analysis={a} /> : null}
+      {driftRideId ? (
+        <RideDebriefPanel rideId={driftRideId} analysis={a} />
+      ) : null}
       {a.gaps.length > 0 ? (
         <p>
           Gaps, not counted in the averages:{" "}

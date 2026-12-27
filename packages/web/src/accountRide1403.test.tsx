@@ -8,6 +8,7 @@ import {
 } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { SETTINGS_KEY } from "./accountSettings.js";
 import { AnalysisView, HeartRateZonesSection } from "./RideHistory.js";
 import { waitingRidesFrom } from "./waitingRides.js";
 
@@ -546,5 +547,34 @@ describe("2124 Time in heart-rate zones", () => {
       "Set your threshold heart rate in Settings to see heart-rate zones.",
     );
     expect(page).not.toContain('aria-label="Time in heart-rate zones"');
+  });
+});
+
+describe("2125-S2 the Debrief shows on a Ride opened from Fitness", () => {
+  const render = (props: { rideId?: string; figuresId?: string }) => {
+    const client = new QueryClient();
+    client.setQueryData(SETTINGS_KEY, { rideDebrief: true });
+    client.setQueryData(["rideDebrief", "r1"], {
+      summary: "Steady.",
+      takeaway: "Rest tomorrow.",
+    });
+    return renderToStaticMarkup(
+      <QueryClientProvider client={client}>
+        <AnalysisView
+          analysis={analysis("Debrief")}
+          onBack={() => {}}
+          {...props}
+        />
+      </QueryClientProvider>,
+    );
+  };
+  const title = '<h3 id="ride-debrief-title">Debrief</h3>';
+  it("2125-S2 figuresId alone and rideId alone each show it once", () => {
+    for (const props of [{ figuresId: "r1" }, { rideId: "r1" }]) {
+      const html = render(props);
+      expect(html).toContain(title);
+      expect(html).toContain("Steady.");
+      expect(html.split(title).length).toBe(2);
+    }
   });
 });
