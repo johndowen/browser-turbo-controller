@@ -131,3 +131,45 @@ test("2113-S3 clicking the day name or pressing Escape closes the day menu", asy
   await page.keyboard.press("Escape");
   await expect(s.menu).not.toHaveAttribute("open", "");
 });
+
+test("2115-S1 on a phone the sync results fit inside the week and the menu stays open", async ({
+  page,
+}) => {
+  const s = await setUp(page);
+  await s.summary.click();
+  await s.day.getByRole("button", { name: "Sync this day" }).click();
+  await expect(s.menu).toHaveAttribute("open", "");
+  await expect(
+    s.menu.getByText(
+      "No service is connected, so only your devices were synced.",
+    ),
+  ).toBeVisible();
+  await expect(
+    s.menu.getByRole("button", { name: "Open Connections" }),
+  ).toBeVisible();
+  const week = s.day.locator(
+    "xpath=ancestor::*[contains(@class,'calendar-week')][1]",
+  );
+  const wb = await week.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { l: r.left, r: r.right, t: r.top, b: r.bottom };
+  });
+  const panel = await s.menu.locator(".day-menu__panel").evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { l: r.left, r: r.right, t: r.top, b: r.bottom };
+  });
+  expect(panel.l).toBeGreaterThanOrEqual(wb.l);
+  expect(panel.r).toBeLessThanOrEqual(wb.r);
+  expect(panel.t).toBeGreaterThanOrEqual(wb.t);
+  expect(panel.b).toBeLessThanOrEqual(wb.b);
+  for (const b of await s.menu.locator(".day-menu__panel button").all()) {
+    const r = await b.evaluate((el) => {
+      const x = el.getBoundingClientRect();
+      return { l: x.left, r: x.right, b: x.bottom };
+    });
+    expect(r.l).toBeGreaterThanOrEqual(wb.l);
+    expect(r.r).toBeLessThanOrEqual(wb.r);
+    expect(r.b).toBeLessThanOrEqual(wb.b);
+  }
+  expect(await layoutFaults(page)).toEqual([]);
+});

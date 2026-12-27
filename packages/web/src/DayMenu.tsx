@@ -94,7 +94,7 @@ export function DayMenu({
   const rider = useRiderSettings(library);
   const [open, setOpen] = useState(false);
   const details = useRef<HTMLDetailsElement>(null);
-  useDismiss(open, [details], () => setOpen(false));
+  useDismiss(open && !asking, [details], () => setOpen(false));
   const input = useRef<HTMLInputElement>(null);
 
   const pick = async (files: FileList | null) => {

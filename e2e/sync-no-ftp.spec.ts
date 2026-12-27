@@ -105,3 +105,40 @@ test("with an FTP set, Sync runs with no window", async ({ page }) => {
   await expect(page.getByText("Sync complete")).toBeVisible();
   await expect(windowOf(page)).toHaveCount(0);
 });
+
+test("2115-S2 the day menu stays open after the no-FTP question and lists the results", async ({
+  page,
+}) => {
+  await fakeAccount(page, {
+    rides: [
+      {
+        id: "seed",
+        startedAt: Date.parse("2026-11-01T06:00:00Z"),
+        durationSeconds: 1800,
+        load: 40,
+        source: "power",
+        name: "Seed ride",
+        lines: ["{}"],
+      },
+    ],
+  });
+  await page.clock.install({ time: new Date("2026-11-01T12:00:00Z") });
+  const requests: string[] = [];
+  await openCalendar(page, null, requests);
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  const day = page
+    .locator(".calendar-day")
+    .filter({ has: page.getByText("Seed ride") });
+  const summary = day.locator('summary[aria-label^="Menu for "]');
+  const label = (await summary.getAttribute("aria-label"))?.slice(9) ?? "";
+  await summary.click();
+  await day.getByRole("button", { name: "Sync this day" }).click();
+  await windowOf(page)
+    .getByRole("button", { name: "I do not know my FTP" })
+    .click();
+  await expect(windowOf(page)).toHaveCount(0);
+  await expect(day.locator("details.day-menu")).toHaveAttribute("open", "");
+  await expect(
+    day.getByRole("list", { name: `Sync results for ${label}` }),
+  ).toBeVisible();
+});

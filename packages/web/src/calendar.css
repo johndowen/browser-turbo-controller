@@ -161,6 +161,20 @@
   border: 1px solid var(--color-track);
   border-radius: var(--radius-2, 8px);
 }
+@media (max-width: 800px) {
+  .day-menu {
+    align-self: stretch;
+    align-items: stretch;
+  }
+  .day-menu > summary {
+    align-self: flex-end;
+  }
+  .day-menu__panel {
+    position: static;
+    width: auto;
+    max-width: 100%;
+  }
+}
 .calendar-sync-panel .filter-bar {
   flex-wrap: nowrap;
   gap: var(--space-1);
