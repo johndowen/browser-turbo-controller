@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "33fddf427c7b91d5a435bbf2f569e31898380f42c228c395fd1f50f28648473e";
+  "a71c3410510259bf4daa7824c55248c0b194cbae206bee7f1a85c6ae9a3f97dd";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "debrief-every-ride",
+    date: "2026-12-27",
+    kind: "feature",
+    text: "With the debrief on, every Ride now gets its debrief, outdoor, imported and older Rides included.",
+  },
   {
     id: "day-sync-menu-fits",
     date: "2026-12-27",
