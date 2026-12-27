@@ -16,6 +16,8 @@ export interface OutdoorSample {
   readonly cadence: number | null;
   readonly speed: number | null;
   readonly distance: number | null;
+  readonly lat?: number;
+  readonly lng?: number;
 }
 
 export interface OutdoorSummary {
@@ -51,6 +53,7 @@ interface RawRecord {
   readonly cadence: number | null;
   readonly speed: number | null;
   readonly distance: number | null;
+  readonly pos: { readonly lat: number; readonly lng: number } | null;
 }
 
 interface Decoded {
@@ -103,6 +106,17 @@ function readUnsigned(
     value = value * 256 + b;
   }
   return value === 256 ** size - 1 ? null : value;
+}
+
+function readSemicircles(
+  bytes: Uint8Array,
+  at: number,
+  littleEndian: boolean,
+): number | null {
+  const view = new DataView(bytes.buffer, bytes.byteOffset + at, 4);
+  const raw = view.getInt32(0, littleEndian);
+  if (raw === 0x7fffffff) return null;
+  return Math.round(((raw * 180) / 2 ** 31) * 1e6) / 1e6;
 }
 
 function decode(bytes: Uint8Array): Decoded {
@@ -188,7 +202,18 @@ function decode(bytes: Uint8Array): Decoded {
     need(size);
     const values = new Map<number, number | null>();
     let offset = at;
+    let lat: number | null = null;
+    let lng: number | null = null;
     for (const f of def.fields) {
+      if (
+        def.globalNum === RECORD &&
+        f.size === 4 &&
+        (f.num === 0 || f.num === 1)
+      ) {
+        const deg = readSemicircles(bytes, offset, def.littleEndian);
+        if (f.num === 0) lat = deg;
+        else lng = deg;
+      }
       if (f.size === 1 || f.size === 2 || f.size === 4)
         values.set(
           f.num,
@@ -221,6 +246,7 @@ function decode(bytes: Uint8Array): Decoded {
         cadence: values.get(4) ?? null,
         speed: speed === null ? null : speed / 1000,
         distance: distance === null ? null : distance / 100,
+        pos: lat !== null && lng !== null ? { lat, lng } : null,
       });
     }
   }
@@ -243,6 +269,7 @@ function toSamples(records: readonly RawRecord[]): OutdoorSample[] {
     cadence: r.cadence,
     speed: r.speed,
     distance,
+    ...(r.pos ? { lat: r.pos.lat, lng: r.pos.lng } : {}),
   });
   sorted.forEach((r, i) => {
     const previous = sorted[i - 1];

@@ -1,7 +1,7 @@
 // biome-ignore-all lint/suspicious/noFocusedTests: false positive: `fit` is the FIT file test helper, not a focused test
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 import { describe, expect, it } from "vitest";
-import { importFit } from "./index.js";
+import { importFit, importFitFiles, memoryRideFileStore } from "./index.js";
 
 const FIT_EPOCH_MS = Date.UTC(1989, 11, 31);
 const START = Math.round((Date.UTC(2026, 10, 1, 8) - FIT_EPOCH_MS) / 1000);
@@ -30,6 +30,7 @@ interface Rec {
   cadence?: number;
   speed?: number;
   distance?: number;
+  pos?: readonly [lat: number, lng: number] | null;
 }
 interface Opts {
   serial?: number | null;
@@ -47,7 +48,7 @@ function fit({ serial = 12345, created = START, records }: Opts): Uint8Array {
     0,
     20,
     0,
-    6,
+    8,
     253,
     4,
     0x86,
@@ -66,6 +67,12 @@ function fit({ serial = 12345, created = START, records }: Opts): Uint8Array {
     7,
     2,
     0x84,
+    0,
+    4,
+    0x85,
+    1,
+    4,
+    0x85,
   );
   for (const r of records) {
     body.push(1, ...le(START + r.t, 4), r.hr ?? 0xff, r.cadence ?? 0xff);
@@ -75,6 +82,12 @@ function fit({ serial = 12345, created = START, records }: Opts): Uint8Array {
     body.push(
       ...le(r.speed === undefined ? 0xffff : r.speed * 1000, 2),
       ...le(r.power ?? 0xffff, 2),
+    );
+    const semi = (deg: number) =>
+      le(Math.round((deg * 2 ** 31) / 180) >>> 0, 4);
+    body.push(
+      ...(r.pos ? semi(r.pos[0]) : le(0x7fffffff, 4)),
+      ...(r.pos ? semi(r.pos[1]) : le(0x7fffffff, 4)),
     );
   }
   const header = [
@@ -296,5 +309,100 @@ describe("importFit identity", () => {
     ).not.toBe(
       identity({ serial: null, created: START + 5, records: records() }),
     );
+  });
+});
+
+describe("importFit route", () => {
+  const A: [number, number] = [51.5, -0.1];
+  const B: [number, number] = [51.50001, -0.10002];
+  const C: [number, number] = [51.50002, -0.10004];
+  const P = [A, B, C];
+  const at = (p: [number, number]) => ({ lat: p[0], lng: p[1] });
+  const hasPos = (s: object | undefined) =>
+    Object.keys(s ?? {}).some((k) => k === "lat" || k === "lng");
+  const routeFit = () =>
+    fit({
+      records: P.map((pos, t) => ({
+        t,
+        power: 100,
+        hr: 120,
+        cadence: 80,
+        speed: 5,
+        distance: t * 5,
+        pos,
+      })),
+    });
+
+  it("2135-S1 each sample carries its position in degrees to 6 decimals", () => {
+    const samples = imported(routeFit()).samples;
+    expect(samples.map((s) => [s.lat, s.lng])).toEqual(P);
+    expect(samples[1]).toMatchObject({
+      power: 100,
+      heartRate: 120,
+      cadence: 80,
+      speed: 5,
+      distance: 5,
+    });
+  });
+
+  it("2135-S2 records without a position leave gaps; no position at all adds no keys; smart-recording fills copy the earlier position", () => {
+    const gap = imported(
+      fit({
+        records: [0, 1, 2, 3, 4].map((t) => ({
+          t,
+          power: 100,
+          pos: t === 1 || t === 2 ? null : (P[t % 3] ?? A),
+        })),
+      }),
+    ).samples;
+    expect(hasPos(gap[1])).toBe(false);
+    expect(hasPos(gap[2])).toBe(false);
+    expect(gap[0]).toMatchObject(at(A));
+    expect(gap[3]).toMatchObject(at(A));
+    expect(gap[4]).toMatchObject(at(B));
+
+    const none = imported(
+      fit({ records: ride(3, () => ({ power: 100 })) }),
+    ).samples;
+    for (const s of none)
+      expect(Object.keys(s)).toEqual([
+        "ts",
+        "power",
+        "heartRate",
+        "cadence",
+        "speed",
+        "distance",
+      ]);
+
+    const filled = imported(
+      fit({
+        records: [
+          { t: 0, power: 100, pos: A },
+          { t: 3, power: 100, pos: C },
+        ],
+      }),
+    ).samples;
+    expect(filled).toHaveLength(4);
+    for (const i of [1, 2]) expect(filled[i]).toMatchObject(at(A));
+  });
+
+  it("2135-S3 the route travels in the stored outdoor-ride line", async () => {
+    const store = memoryRideFileStore();
+    const results = await importFitFiles(
+      [{ name: "route.fit", bytes: routeFit() }],
+      THRESHOLDS,
+      store,
+    );
+    expect(results).toEqual([{ name: "route.fit", status: "imported" }]);
+    const [id, ...others] = await store.ids();
+    expect(others).toHaveLength(0);
+    expect(id?.startsWith("outdoor:")).toBe(true);
+    const lines = (await store.read(id ?? "")).filter(
+      (l) => JSON.parse(l).type === "outdoor-ride",
+    );
+    expect(lines).toHaveLength(1);
+    const stored: { lat?: number; lng?: number }[] = JSON.parse(lines.join(""))
+      .ride.samples;
+    expect(stored.map((s) => [s.lat, s.lng])).toEqual(P);
   });
 });
