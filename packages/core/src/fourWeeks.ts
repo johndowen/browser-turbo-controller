@@ -24,6 +24,12 @@ export interface FourWeeksCompared {
 
 const hoursOf = (seconds: number) => Math.round((seconds / 3600) * 100) / 100;
 
+const trendOf = (last: number, before: number): EnduranceBase => {
+  if (last > before * 1.1) return "growing";
+  if (last < before * 0.9) return "falling";
+  return "steady";
+};
+
 export function fourWeeksCompared(
   rides: readonly FourWeekRide[],
   ride: { readonly id: string; readonly startedAt: number },
@@ -34,38 +40,39 @@ export function fourWeeksCompared(
     return null;
   const hasFtp = typeof ftp === "number" && Number.isFinite(ftp) && ftp > 0;
   const total = (from: number, to: number) => {
-    let count = 0;
+    let rideCount = 0;
     let seconds = 0;
-    let endurance = 0;
+    let enduranceSeconds = 0;
     for (const r of others) {
       if (!(r.startedAt > from && r.startedAt <= to)) continue;
-      count += 1;
+      rideCount += 1;
       seconds += r.durationSeconds;
       if (hasFtp && r.powerBands)
         for (const [watts, s] of Object.entries(r.powerBands))
-          if (Number(watts) < ftp * 0.75) endurance += s;
+          if (Number(watts) < ftp * 0.75) enduranceSeconds += s;
     }
-    return {
-      rides: count,
+    const totals: FourWeekTotals = {
+      rides: rideCount,
       hours: hoursOf(seconds),
-      raw: endurance,
-      ...(hasFtp ? { enduranceHours: hoursOf(endurance) } : {}),
+      ...(hasFtp ? { enduranceHours: hoursOf(enduranceSeconds) } : {}),
     };
+    return { totals, enduranceSeconds };
   };
-  const a = total(ride.startedAt - FOUR_WEEKS, ride.startedAt);
-  const b = total(ride.startedAt - 2 * FOUR_WEEKS, ride.startedAt - FOUR_WEEKS);
-  const strip = ({ raw: _raw, ...rest }: typeof a): FourWeekTotals => rest;
-  let enduranceBase: EnduranceBase | undefined;
-  if (hasFtp)
-    enduranceBase =
-      a.raw > b.raw * 1.1
-        ? "growing"
-        : a.raw < b.raw * 0.9
-          ? "falling"
-          : "steady";
+  const last = total(ride.startedAt - FOUR_WEEKS, ride.startedAt);
+  const before = total(
+    ride.startedAt - 2 * FOUR_WEEKS,
+    ride.startedAt - FOUR_WEEKS,
+  );
   return {
-    last: strip(a),
-    before: strip(b),
-    ...(enduranceBase ? { enduranceBase } : {}),
+    last: last.totals,
+    before: before.totals,
+    ...(hasFtp
+      ? {
+          enduranceBase: trendOf(
+            last.enduranceSeconds,
+            before.enduranceSeconds,
+          ),
+        }
+      : {}),
   };
 }
