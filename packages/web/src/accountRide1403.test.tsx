@@ -9,7 +9,11 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { SETTINGS_KEY } from "./accountSettings.js";
-import { AnalysisView, HeartRateZonesSection } from "./RideHistory.js";
+import {
+  AnalysisView,
+  HeartRateZonesSection,
+  RideBestsSection,
+} from "./RideHistory.js";
 import { waitingRidesFrom } from "./waitingRides.js";
 
 const store = new Map<string, string>();
@@ -576,5 +580,68 @@ describe("2125-S2 the Debrief shows on a Ride opened from Fitness", () => {
       expect(html).toContain("Steady.");
       expect(html.split(title).length).toBe(2);
     }
+  });
+});
+
+const bestsChart = {
+  time: Array.from({ length: 70 }, (_, i) => i),
+  power: [
+    ...Array(10).fill(100),
+    ...Array(5).fill(300),
+    ...Array(55).fill(200),
+  ],
+  heartRate: Array(70).fill(null),
+  target: Array(70).fill(null),
+};
+const bestsPage = (
+  a: Analysis,
+  accountRides: Parameters<typeof RideBestsSection>[0]["accountRides"],
+) =>
+  RideBestsSection
+    ? renderToStaticMarkup(
+        <RideBestsSection
+          analysis={a}
+          rideId="r1"
+          accountRides={accountRides}
+        />,
+      )
+    : "";
+const withPower: Analysis = { ...analysis("Bests"), chart: bestsChart };
+const acct = [
+  { id: "r0", startedAt: 0, bests: [250, 400, null, null], outdoor: false },
+  { id: "r1", startedAt: 1, bests: [300, 208.33, null, null], outdoor: false },
+  { id: "r2", startedAt: 2, bests: [500, 100, null, null], outdoor: false },
+];
+describe("2127 Bests on this Ride", () => {
+  it("2127-S1 the Ride page lists each best and marks a new best", () => {
+    const html = bestsPage(withPower, acct);
+    expect(html).toContain("<h3>Bests on this Ride</h3>");
+    expect(html).toContain('aria-label="Bests on this Ride"');
+    const body = html.slice(html.indexOf("<tbody>"));
+    const rows = [...body.matchAll(/<tr>(.*?)<\/tr>/g)].map((m) =>
+      [...(m[1] ?? "").matchAll(/<td[^>]*>(.*?)<\/td>/g)].map((c) => c[1]),
+    );
+    expect(rows).toEqual([
+      ["5 seconds", "300\u00a0W", "New best"],
+      ["1 minute", "208\u00a0W", ""],
+      ["5 minutes", "-", ""],
+      ["20 minutes", "-", ""],
+    ]);
+  });
+  it("2127-S2 no power says so, and no account list marks nothing", () => {
+    const none = bestsPage(analysis("Bests"), null);
+    expect(none).toContain("<h3>Bests on this Ride</h3>");
+    expect(none).toContain("No power on this Ride, so no bests.");
+    expect(none).not.toContain("<table");
+    expect(bestsPage(withPower, null)).not.toContain("New best");
+  });
+  it("2127-S3 the Ride page shows bests after heart-rate zones", () => {
+    const page = renderToStaticMarkup(
+      <AnalysisView analysis={analysis("Outdoor")} onBack={() => {}} />,
+    );
+    const hr = page.indexOf("<h3>Time in heart-rate zones</h3>");
+    const bests = page.indexOf("<h3>Bests on this Ride</h3>");
+    expect(hr).toBeGreaterThanOrEqual(0);
+    expect(bests).toBeGreaterThan(hr);
   });
 });
