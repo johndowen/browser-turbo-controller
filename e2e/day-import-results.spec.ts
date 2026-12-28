@@ -2,6 +2,11 @@ import { expect, type Page, test } from "@playwright/test";
 import { fitFile, START } from "./fitFixture";
 import { completeSetup, fakeAccount, layoutFaults } from "./helpers";
 
+const openFromCard = async (page: Page) => {
+  if ((page.viewportSize()?.width ?? 1280) <= 480) return;
+  await page.getByRole("menuitem", { name: "Open", exact: true }).click();
+};
+
 const A =
   "2026-12-24-071500-ELEMNT ROAM 9B68-94-0 morning ride with a long name.fit";
 const B =
@@ -214,7 +219,7 @@ for (const width of [390, 1280]) {
         .filter({ hasNotText: "Seed ride" })
         .first()
         .click();
-      await page.getByRole("menuitem", { name: "Open", exact: true }).click();
+      await openFromCard(page);
       await expect(
         page.getByRole("table", { name: "Time in power zones" }),
       ).toBeVisible();
@@ -325,7 +330,7 @@ for (const width of [390, 1280]) {
         .filter({ hasText: new RegExp(`^\\s*${r.name}`) })
         .first()
         .click();
-      await page.getByRole("menuitem", { name: "Open", exact: true }).click();
+      await openFromCard(page);
       await expect(
         page.getByRole("table", { name: "Time in power zones" }),
       ).toBeVisible();
@@ -357,7 +362,7 @@ test("2131-S5 an imported outdoor Ride's page shows the Debrief", async ({
     .filter({ hasNotText: "Seed ride" })
     .first()
     .click();
-  await page.getByRole("menuitem", { name: "Open", exact: true }).click();
+  await openFromCard(page);
   await expect(page.getByText("Steady.")).toBeVisible();
 });
 
@@ -373,7 +378,7 @@ for (const width of [390, 1280]) {
       .filter({ hasNotText: "Seed ride" })
       .first()
       .click();
-    await page.getByRole("menuitem", { name: "Open", exact: true }).click();
+    await openFromCard(page);
     await expect(page.getByText("Steady.")).toBeVisible();
     await expect(
       page.locator(".ride-debrief").getByRole("heading", { level: 4 }),
@@ -400,7 +405,7 @@ for (const width of [390, 1280]) {
       .filter({ hasNotText: "Seed ride" })
       .first()
       .click();
-    await page.getByRole("menuitem", { name: "Open", exact: true }).click();
+    await openFromCard(page);
     const button = page.getByRole("button", { name: "Turn on AI debrief" });
     await expect(button).toBeVisible();
     await expect(
@@ -461,7 +466,7 @@ test("2154-S3 the Ride's page says writing, failed and then shows the debrief af
     .filter({ hasNotText: "Seed ride" })
     .first()
     .click();
-  await page.getByRole("menuitem", { name: "Open", exact: true }).click();
+  await openFromCard(page);
   await expect(page.getByText("Writing your debrief…")).toBeVisible();
   release();
   await expect(

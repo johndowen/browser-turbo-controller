@@ -13,6 +13,10 @@
   --menu-clearance: 6rem;
   --sidebar-width: 220px;
 
+  --space-phone-card: 20px;
+  --space-phone-gap: 28px;
+  --text-phone-title: 1.5rem;
+  --text-phone-figure: 1.625rem;
   --text-xs: 0.75rem;
   --text-sm: 0.8125rem;
   --text-md: 1rem;

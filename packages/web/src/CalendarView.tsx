@@ -705,57 +705,117 @@ export function CalendarView({
                                 }
                                 actions={actions}
                                 message={message}
-                                card={(openMenu) => (
-                                  <Card compact onSelect={openMenu}>
-                                    <span className="ride-card-title">
-                                      <b>{r.name}</b>
-                                      {percentText(d) ? (
-                                        <span className="calendar-achieved">
-                                          {percentText(d)}
-                                        </span>
-                                      ) : null}
-                                      {r.outdoor ? <Chip>Outdoor</Chip> : null}
-                                      {r.id === justFinishedId ? (
-                                        <span data-just-finished>
-                                          <Chip>Just finished</Chip>
-                                        </span>
-                                      ) : null}
-                                      {syncDot(r.id)}
-                                    </span>
-                                    <PowerGraph ride={r} />
-                                    <dl className="card__facts">
-                                      <dt>Time</dt>
-                                      <dd>
-                                        {formatDuration(r.durationSeconds)}
-                                      </dd>
-                                      <dt>Distance</dt>
-                                      <dd>{km(r.distanceMeters)}</dd>
-                                      <dt>Avg power</dt>
-                                      <dd>
-                                        {r.averagePower === null
-                                          ? "–"
-                                          : `${num(r.averagePower)} W`}
-                                      </dd>
-                                      <dt>Avg HR</dt>
-                                      <dd>
-                                        {r.averageHeartRate === null
-                                          ? "–"
-                                          : `${num(r.averageHeartRate)} bpm`}
-                                      </dd>
-                                      <dt>Load</dt>
-                                      <dd>
-                                        {r.loadSource === "none"
-                                          ? "–"
-                                          : num(r.load)}
-                                        {r.loadSource === "none" ? null : (
-                                          <span className="ride-load-tag">
-                                            {loadTag(r.loadSource)}
+                                card={(openMenu) =>
+                                  narrow ? (
+                                    <Card
+                                      className="calendar-phone-ride"
+                                      onSelect={() => void show(r.id)}
+                                    >
+                                      <span className="ride-card-when">
+                                        {`${dayLabel(d.date)} · ${new Date(r.startedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
+                                      </span>
+                                      <span className="ride-card-title">
+                                        <b>{r.name}</b>
+                                        {percentText(d) ? (
+                                          <span className="calendar-achieved">
+                                            {percentText(d)}
                                           </span>
+                                        ) : null}
+                                        {r.id === justFinishedId ? (
+                                          <span data-just-finished>
+                                            <Chip>Just finished</Chip>
+                                          </span>
+                                        ) : null}
+                                        {syncDot(r.id)}
+                                      </span>
+                                      <PowerGraph ride={r} />
+                                      <dl className="card__facts ride-card-numbers">
+                                        {r.outdoor ? (
+                                          <div>
+                                            <dt>Distance</dt>
+                                            <dd>{km(r.distanceMeters)}</dd>
+                                          </div>
+                                        ) : null}
+                                        <div>
+                                          <dt>Time</dt>
+                                          <dd>
+                                            {formatDuration(r.durationSeconds)}
+                                          </dd>
+                                        </div>
+                                        {r.outdoor ? null : (
+                                          <div>
+                                            <dt>Avg power</dt>
+                                            <dd>
+                                              {r.averagePower === null
+                                                ? "–"
+                                                : `${num(r.averagePower)} W`}
+                                            </dd>
+                                          </div>
                                         )}
-                                      </dd>
-                                    </dl>
-                                  </Card>
-                                )}
+                                        <div>
+                                          <dt>Load</dt>
+                                          <dd>
+                                            {r.loadSource === "none"
+                                              ? "–"
+                                              : num(r.load)}
+                                          </dd>
+                                        </div>
+                                      </dl>
+                                    </Card>
+                                  ) : (
+                                    <Card compact onSelect={openMenu}>
+                                      <span className="ride-card-title">
+                                        <b>{r.name}</b>
+                                        {percentText(d) ? (
+                                          <span className="calendar-achieved">
+                                            {percentText(d)}
+                                          </span>
+                                        ) : null}
+                                        {r.outdoor ? (
+                                          <Chip>Outdoor</Chip>
+                                        ) : null}
+                                        {r.id === justFinishedId ? (
+                                          <span data-just-finished>
+                                            <Chip>Just finished</Chip>
+                                          </span>
+                                        ) : null}
+                                        {syncDot(r.id)}
+                                      </span>
+                                      <PowerGraph ride={r} />
+                                      <dl className="card__facts">
+                                        <dt>Time</dt>
+                                        <dd>
+                                          {formatDuration(r.durationSeconds)}
+                                        </dd>
+                                        <dt>Distance</dt>
+                                        <dd>{km(r.distanceMeters)}</dd>
+                                        <dt>Avg power</dt>
+                                        <dd>
+                                          {r.averagePower === null
+                                            ? "–"
+                                            : `${num(r.averagePower)} W`}
+                                        </dd>
+                                        <dt>Avg HR</dt>
+                                        <dd>
+                                          {r.averageHeartRate === null
+                                            ? "–"
+                                            : `${num(r.averageHeartRate)} bpm`}
+                                        </dd>
+                                        <dt>Load</dt>
+                                        <dd>
+                                          {r.loadSource === "none"
+                                            ? "–"
+                                            : num(r.load)}
+                                          {r.loadSource === "none" ? null : (
+                                            <span className="ride-load-tag">
+                                              {loadTag(r.loadSource)}
+                                            </span>
+                                          )}
+                                        </dd>
+                                      </dl>
+                                    </Card>
+                                  )
+                                }
                               />
                             );
                           })}
