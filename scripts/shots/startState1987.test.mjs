@@ -104,3 +104,13 @@ test("2105-S3 the screenshot walk routes the Calendar, the Ride answers, deletes
   ])
     assert.ok(walk.includes(part), part);
 });
+
+test("2171-S1 the fixture's saved Ride carries a cadence list as long as its power list", () => {
+  const fixture = JSON.parse(
+    readFileSync(new URL("./fixture.json", import.meta.url), "utf8"),
+  );
+  const chart = fixture.savedRide.analysis.chart;
+  assert.equal(chart.power.length, 1800);
+  assert.ok(Array.isArray(chart.cadence));
+  assert.equal(chart.cadence.length, chart.power.length);
+});
