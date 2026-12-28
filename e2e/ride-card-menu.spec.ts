@@ -92,6 +92,20 @@ const openCalendar = async (
   await expect(
     page.getByRole("button", { name: "Actions for Sweet" }),
   ).toHaveCount(2);
+  if (size.width < 600) {
+    const phoneCard = page
+      .locator(".calendar-day .calendar-phone-ride")
+      .first();
+    await expect(phoneCard).toHaveCSS("padding-left", "20px");
+    await expect(phoneCard.locator("svg.calendar-graph")).toHaveCSS(
+      "height",
+      "150px",
+    );
+    await expect(phoneCard.locator(".ride-card-numbers dd").first()).toHaveCSS(
+      "font-size",
+      "26px",
+    );
+  }
 };
 
 const PHONE = { width: 390, height: 800 };
