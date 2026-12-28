@@ -577,7 +577,7 @@ describe("2125-S2 the Debrief shows on a Ride opened from Fitness", () => {
     for (const props of [{ figuresId: "r1" }, { rideId: "r1" }]) {
       const html = render(props);
       expect(html).toContain(title);
-      expect(html).toContain("Steady.");
+      expect(html).toContain("1 minute.");
       expect(html.split(title).length).toBe(2);
     }
   });

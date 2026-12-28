@@ -170,3 +170,8 @@
   margin: 0 0 var(--space-2);
   overflow-wrap: anywhere;
 }
+
+.ride-debrief p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

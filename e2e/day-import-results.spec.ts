@@ -337,7 +337,9 @@ for (const width of [390, 1280]) {
       await expect(
         page.getByRole("table", { name: "Bests on this Ride" }),
       ).toBeVisible();
-      await expect(page.getByText("Steady.")).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "Take away" }),
+      ).toBeVisible();
       const hrTable = page.getByRole("table", {
         name: "Time in heart-rate zones",
       });
@@ -363,40 +365,17 @@ test("2131-S5 an imported outdoor Ride's page shows the Debrief", async ({
     .first()
     .click();
   await openFromCard(page);
-  await expect(page.getByText("Steady.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Take away" })).toBeVisible();
 });
 
 for (const width of [390, 1280]) {
-  test(`2152-S5 a Ride's page shows the Debrief under four headings at ${width}`, async ({
+  test(`2175-S6 a Ride's page shows the written debrief under four headings with no AI call at ${width}`, async ({
     page,
   }) => {
-    const s = await setUp(page, true);
-    await page.setViewportSize({ width, height: 800 });
-    await importFiles(s, [file(A, fitFile(4501, 1300))]);
-    await s.day
-      .locator(".ride-card-title")
-      .filter({ hasNotText: "Seed ride" })
-      .first()
-      .click();
-    await openFromCard(page);
-    await expect(page.getByText("Steady.")).toBeVisible();
-    await expect(
-      page.locator(".ride-debrief").getByRole("heading", { level: 4 }),
-    ).toHaveText(["The Ride", "Your bests", "What it built", "Take away"]);
-    expect(
-      await page.evaluate(
-        () =>
-          document.documentElement.scrollWidth >
-          document.documentElement.clientWidth,
-      ),
-    ).toBe(false);
-  });
-}
-
-for (const width of [390, 1280]) {
-  test(`2156-S4 with the debrief off a Ride's page offers Turn on AI debrief at ${width}`, async ({
-    page,
-  }) => {
+    let calls = 0;
+    page.on("request", (r) => {
+      if (r.url().includes("/api/coach-debrief")) calls += 1;
+    });
     const s = await setUp(page, true, false);
     await page.setViewportSize({ width, height: 800 });
     await importFiles(s, [file(A, fitFile(4501, 1300))]);
@@ -406,13 +385,9 @@ for (const width of [390, 1280]) {
       .first()
       .click();
     await openFromCard(page);
-    const button = page.getByRole("button", { name: "Turn on AI debrief" });
-    await expect(button).toBeVisible();
     await expect(
-      page
-        .locator(".ride-debrief")
-        .getByText("Ride numbers only: no location, name or email."),
-    ).toBeVisible();
+      page.locator(".ride-debrief").getByRole("heading", { level: 4 }),
+    ).toHaveText(["The Ride", "Your bests", "What it built", "Take away"]);
     expect(
       await page.evaluate(
         () =>
@@ -420,60 +395,6 @@ for (const width of [390, 1280]) {
           document.documentElement.clientWidth,
       ),
     ).toBe(false);
-    await button.click();
-    await expect(page.getByText("Steady.")).toBeVisible();
-    await expect(
-      page.locator(".ride-debrief").getByRole("heading", { level: 4 }),
-    ).toHaveText(["The Ride", "Your bests", "What it built", "Take away"]);
-    await page.getByRole("button", { name: "Settings" }).first().click();
-    const section = page
-      .locator("details")
-      .filter({ has: page.getByRole("heading", { name: "AI debrief" }) });
-    await section.locator("summary").click();
-    await expect(
-      section.getByRole("switch", { name: "After-Ride debrief" }),
-    ).toBeChecked();
+    expect(calls).toBe(0);
   });
 }
-
-test("2154-S3 the Ride's page says writing, failed and then shows the debrief after Try again", async ({
-  page,
-}) => {
-  let answer: "fail" | "ok" = "fail";
-  let release: () => void = () => undefined;
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const s = await setUp(page, true);
-  await page.route("**/api/coach-debrief", async (route) => {
-    await gate;
-    if (answer === "fail")
-      return route.fulfill({ status: 500, json: { error: "x" } });
-    return route.fulfill({
-      json: {
-        debrief: {
-          summary: "Steady.",
-          bests: "No new bests.",
-          built: "Easy miles.",
-          takeaway: "Rest tomorrow.",
-        },
-      },
-    });
-  });
-  await importFiles(s, [file(A, fitFile(4501, 1300))]);
-  await s.day
-    .locator(".ride-card-title")
-    .filter({ hasNotText: "Seed ride" })
-    .first()
-    .click();
-  await openFromCard(page);
-  await expect(page.getByText("Writing your debrief…")).toBeVisible();
-  release();
-  await expect(
-    page.getByText("Your debrief could not be written."),
-  ).toBeVisible();
-  answer = "ok";
-  await page.getByRole("button", { name: "Try again" }).click();
-  await expect(page.getByText("Steady.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Take away" })).toBeVisible();
-});
