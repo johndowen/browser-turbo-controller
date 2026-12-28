@@ -17,7 +17,6 @@ import {
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 import { Button, Section } from "./components.js";
 import { useBack } from "./confirm.js";
-import { DebriefSwitch, rideDebriefSave } from "./DebriefSwitch.js";
 import {
   crashReportsEnabled,
   reportSpotifyRefusal,
@@ -207,9 +206,7 @@ export function SettingsScreen({
   loadAccount = loadAuth,
   account: accountRider,
   fitnessToday = null,
-  signedIn = false,
 }: {
-  signedIn?: boolean;
   fitnessToday?: number | null;
   library: Library;
   commands: RideCommands | null;
@@ -386,14 +383,6 @@ export function SettingsScreen({
             </Section>
           </>
         )}
-        {signedIn ? (
-          <Section title="AI debrief">
-            <DebriefSwitch
-              on={accountRider?.values?.rideDebrief === true}
-              onSave={rideDebriefSave(accountRider)}
-            />
-          </Section>
-        ) : null}
         <Section title="Data">
           {commands ? (
             <ImportFit

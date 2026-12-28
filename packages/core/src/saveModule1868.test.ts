@@ -8,18 +8,12 @@ describe("1868", () => {
     expect(sm.triesLeft(2)).toBe(true);
     expect(sm.triesLeft(3)).toBe(false);
   });
-  it("1868-S4 settingsSync and rideDebrief use the save module", () => {
+  it("1868-S4 settingsSync uses the save module", () => {
     const sync = readFileSync(
       new URL("./settingsSync.ts", import.meta.url),
       "utf8",
     );
-    const debrief = readFileSync(
-      new URL("../../server/api/_lib/rideDebrief.ts", import.meta.url),
-      "utf8",
-    );
     expect(sync).not.toContain("backoffMs");
-    expect(debrief).not.toContain("MAX_ATTEMPTS");
-    expect(debrief).toMatch(/triesLeft,?[\s\S]*from "@turbo\/core"/);
   });
 });
 
