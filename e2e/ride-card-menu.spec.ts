@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { completeSetup, mainMenu } from "./helpers";
+import { completeSetup, layoutFaults, mainMenu } from "./helpers";
 
 const RIDE_LINES = (start: number) => [
   {
@@ -262,4 +262,82 @@ test("1007-S4 a Ride card in a narrow desktop day column shows the Load source a
     );
   });
   expect(same).toBe(true);
+});
+
+const PHONE = { width: 390, height: 800 };
+
+test("2160-S3 the phone Ride card is large, with its numbers and 28px between cards", async ({
+  page,
+}) => {
+  await openCalendar(page, PHONE);
+  const card = page.locator(".calendar-day .calendar-phone-ride").first();
+  const css = (sel: string, prop: string) =>
+    card
+      .locator(sel)
+      .first()
+      .evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
+  const own = (prop: string) =>
+    card.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
+  expect(await own("border-top-width")).toBe("0px");
+  expect(await own("padding-left")).toBe("20px");
+  expect(await own("padding-right")).toBe("20px");
+  expect(await css(".ride-card-title b", "font-size")).toBe("24px");
+  expect((await card.locator("svg.calendar-graph").boundingBox())?.height).toBe(
+    150,
+  );
+  for (const dd of await card.locator(".ride-card-numbers dd").all()) {
+    expect(await dd.evaluate((e) => getComputedStyle(e).fontSize)).toBe("26px");
+    expect(await dd.evaluate((e) => getComputedStyle(e).fontWeight)).toBe(
+      "600",
+    );
+  }
+  for (const [theme, colour] of [
+    ["dark", "rgb(154, 161, 180)"],
+    ["light", "rgb(84, 93, 112)"],
+  ] as const) {
+    await page.evaluate(
+      (t) => document.documentElement.setAttribute("data-theme", t),
+      theme,
+    );
+    for (const dt of await card.locator(".ride-card-numbers dt").all()) {
+      expect(await dt.evaluate((e) => getComputedStyle(e).fontSize)).toBe(
+        "14px",
+      );
+      expect(await dt.evaluate((e) => getComputedStyle(e).color)).toBe(colour);
+    }
+  }
+  const hosts = page.locator(".calendar-day .ride-menu-host");
+  const a = await hosts.nth(0).boundingBox();
+  const b = await hosts.nth(1).boundingBox();
+  if (!a || !b) throw new Error("no Ride boxes");
+  expect(b.y - (a.y + a.height)).toBe(28);
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+  expect(await layoutFaults(page)).toEqual([]);
+});
+
+test("2160-S4 tapping the phone Ride card opens the Ride; the menu button still opens the menu", async ({
+  page,
+}) => {
+  await openCalendar(page, PHONE);
+  const menu = page.getByRole("menu", { name: "Actions for Sweet" });
+  await expect(menu).toHaveCount(0);
+  await page.locator(".calendar-day .calendar-phone-ride").first().click();
+  await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
+  await expect(menu).toHaveCount(0);
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.getByRole("button", { name: "Actions for Sweet" }).first().click();
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "Open",
+    "Ride today",
+    "Download .fit",
+    "Upload to intervals.icu",
+    "Strava upload page",
+    "Delete…",
+  ]);
 });
