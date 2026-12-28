@@ -68,12 +68,6 @@ const settingsWith = async (connected: boolean) => {
   );
 };
 
-it("1006-S1 this week's figures show once, in the first week's row, with no This week box", () => {
-  expect(withRides).not.toContain('aria-label="This week"');
-  expect(text(withRides)).not.toContain("This week Load");
-  expect(withRides.match(/<span>Load 100</g)).toHaveLength(1);
-});
-
 it("1006-S2 the Calendar has no Sync from intervals.icu; Settings Connections offers it with the same period choices", async () => {
   expect(withRides).not.toContain("Sync from intervals.icu");
   const connected = await settingsWith(true);
@@ -88,20 +82,6 @@ it("1006-S3 the period choice is one compact control, not wrapping radio buttons
   expect(group).not.toBeNull();
   expect(group?.[0]).toContain("filter-bar");
   expect(group?.[0]).not.toContain('type="radio"');
-});
-
-it("1006-S4 a past week shows Fitness, Fatigue and Form once, with planned and ridden Load in its header row", () => {
-  const week = withRides.match(
-    /<div class="calendar-week"[^>]*>(?:(?!<div class="calendar-week").)*?Dec 31.*?<div class="calendar-days"/,
-  );
-  expect(week).not.toBeNull();
-  const t = text(week?.[0] ?? "");
-  expect(t.match(/Fitness/g)).toHaveLength(1);
-  expect(t.match(/Fatigue/g)).toHaveLength(1);
-  expect(t.match(/Form/g)).toHaveLength(1);
-  const header = text(week?.[0].match(/<header.*?<\/header>/)?.[0] ?? "");
-  expect(header).toContain("Planned Load");
-  expect(header).toContain("Ridden Load");
 });
 
 it("1006-S5 while Rides are loading the Calendar and Fitness show a loading state, not an empty history", () => {

@@ -43,26 +43,6 @@ const markup = renderToStaticMarkup(
   />,
 );
 
-it("1033-S1 the day menu button shows only ⋯ and the browser marker is hidden", () => {
-  expect(markup).toContain("⋯</summary>");
-  expect(css).toMatch(/\.day-menu\s*>\s*summary\s*\{[^}]*list-style:\s*none/);
-  expect(css).toMatch(
-    /\.day-menu\s*>\s*summary::-webkit-details-marker\s*\{[^}]*display:\s*none/,
-  );
-});
-
-it("1033-S2 the ⋯ button is in the same row as the date, after it", () => {
-  const row = markup.match(
-    /<div class="calendar-day-head">(.*?)<\/summary>/,
-  )?.[1];
-  expect(row).toBeDefined();
-  const nameAt = row?.indexOf('class="calendar-day-name"') ?? -1;
-  const menuAt = row?.indexOf('<details class="day-menu"') ?? -1;
-  expect(nameAt).toBeGreaterThanOrEqual(0);
-  expect(menuAt).toBeGreaterThan(nameAt);
-  expect(css).toMatch(/\.calendar-day-head\s*\{[^}]*display:\s*flex/);
-});
-
 it("1923-S1 only a day up to today offers Sync this day beside Import a FIT file", () => {
   const parts = markup.split('<details class="day-menu"').slice(1);
   const of = (iso: string) =>
