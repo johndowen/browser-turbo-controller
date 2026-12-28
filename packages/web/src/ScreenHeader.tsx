@@ -37,26 +37,29 @@ export function HeaderAction({
 export function ScreenHeader({
   title,
   action,
+  account = true,
 }: {
   title: string;
   action?: ReactNode;
+  account?: boolean;
 }) {
-  const account = useContext(AccountContext);
-  const label =
-    account.who === null ? "Signed out" : `Signed in as ${account.who}`;
+  const who = useContext(AccountContext);
+  const label = who.who === null ? "Signed out" : `Signed in as ${who.who}`;
   return (
     <header className="screen-header">
       <h2 className="screen-header__title">{title}</h2>
       {action}
-      <Button
-        compact
-        className={`screen-header__icon screen-header__account${account.who === null ? "" : " screen-header__account--in"}`}
-        aria-label={label}
-        title={label}
-        onClick={account.open}
-      >
-        <Icon name="user" />
-      </Button>
+      {account ? (
+        <Button
+          compact
+          className={`screen-header__icon screen-header__account${who.who === null ? "" : " screen-header__account--in"}`}
+          aria-label={label}
+          title={label}
+          onClick={who.open}
+        >
+          <Icon name="user" />
+        </Button>
+      ) : null}
     </header>
   );
 }

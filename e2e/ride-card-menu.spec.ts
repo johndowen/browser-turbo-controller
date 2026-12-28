@@ -171,3 +171,49 @@ test("2160-S4 tapping the phone Ride card opens the Ride; the menu button still 
     "Delete…",
   ]);
 });
+
+test("2182-S3 the phone Calendar is calm, edge to edge, labels above numbers", async ({
+  page,
+}) => {
+  await openCalendar(page, PHONE);
+  await expect(page.locator(".screen-header__account")).toHaveCount(0);
+  await expect(page.locator(".plan-calendar")).toBeHidden();
+  await expect(page.locator(".calendar-week-total")).toHaveCount(0);
+  await expect(page.locator(".calendar-week-line").first()).toBeVisible();
+  expect(
+    await page
+      .locator(".calendar-week")
+      .first()
+      .evaluate((e) => getComputedStyle(e).borderTopWidth),
+  ).toBe("0px");
+  const card = page.locator(".calendar-day .calendar-phone-ride").first();
+  const box = await card.boundingBox();
+  const client = await page.evaluate(
+    () => document.documentElement.clientWidth,
+  );
+  if (!box) throw new Error("no card");
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x).toBeLessThanOrEqual(1);
+  expect(box.x + box.width).toBeGreaterThanOrEqual(client - 1);
+  expect(box.x + box.width).toBeLessThanOrEqual(client);
+  const row = card.locator("div").filter({ hasText: "Time" }).first();
+  const dt = await row.locator("dt", { hasText: "Time" }).boundingBox();
+  const dd = await row.locator("dd").boundingBox();
+  if (!dt || !dd) throw new Error("no Time row");
+  expect(dt.y + dt.height).toBeLessThanOrEqual(dd.y);
+  await page
+    .locator('header.screen-header summary[aria-label="More actions"]')
+    .click();
+  await page.getByRole("button", { name: "Plan a Workout" }).click();
+  await expect(page.locator(".plan-calendar")).toBeVisible();
+  await page.locator(".plan-calendar__toggle").click();
+  await expect(page.locator(".plan-calendar")).toBeHidden();
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+  expect(await layoutFaults(page)).toEqual([]);
+});

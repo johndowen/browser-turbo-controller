@@ -54,3 +54,10 @@ export function dateLabel(key: string): string {
     year: "numeric",
   });
 }
+
+export function cardRideName(name: string): string {
+  return name.replace(
+    /^(Outdoor Ride|Indoor Ride|Ride) \d{4}-\d{2}-\d{2}$/,
+    "$1",
+  );
+}

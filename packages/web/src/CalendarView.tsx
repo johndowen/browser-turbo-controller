@@ -33,7 +33,12 @@ import type { CalendarListShown, CalendarRange } from "./calendarRange.js";
 import { DayMenu, ImportResults } from "./DayMenu.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
 import { FtpTestMark } from "./FtpTestMark.js";
-import { dayLabel, formatDuration, weekRangeLabel } from "./format.js";
+import {
+  cardRideName,
+  dayLabel,
+  formatDuration,
+  weekRangeLabel,
+} from "./format.js";
 import { readGoal } from "./ftpGoal.js";
 import { GoalWeekLabel } from "./GoalWeekLabel.js";
 import { OutdoorRidePanel } from "./OutdoorRidePanel.js";
@@ -52,7 +57,7 @@ import {
   retryWaitingRides,
   WAITING_SENT_WORDS,
 } from "./ridesSync.js";
-import { SyncDot } from "./SyncDot.js";
+import { SyncDot, syncChipText } from "./SyncDot.js";
 import { shownError } from "./storage.js";
 import { getSyncStatuses, subscribeSyncStatus, syncNow } from "./syncStatus.js";
 import { TodaySuggestions } from "./TodaySuggestions.js";
@@ -185,6 +190,12 @@ export function CalendarView({
     if (isWaiting(id)) return { kind: "waiting" };
     if (accountIds.has(wire(id))) return { kind: "saved" };
     return null;
+  };
+  const phoneStateWords = (id: string) => {
+    const state = syncStateOf(id);
+    return state && (state.kind === "waiting" || state.kind === "refused")
+      ? ` · ${syncChipText(state)}`
+      : "";
   };
   const syncDot = (id: string) => {
     const state = syncStateOf(id);
@@ -423,6 +434,7 @@ export function CalendarView({
         <>
           <ScreenHeader
             title="Calendar"
+            account={!narrow}
             action={
               <CalendarMenu menuRef={menuRef}>
                 <CalendarSync
@@ -593,34 +605,65 @@ export function CalendarView({
                     : undefined;
                 const shownProjected = accountProjected ?? planProjected;
                 return (
-                  <div className="calendar-week" key={w.weekStart}>
-                    <header className="calendar-week-total">
-                      <b>{weekRangeLabel(w.weekStart, w.days[6]!.date)}</b>
-                      <span>{formatDuration(shownDuration)}</span>
-                      <span>
-                        {shownRideCount > 0 && shownDistance === 0
-                          ? "–"
-                          : km(shownDistance)}
-                      </span>
-                      {pending ? null : (
-                        <span>Load {Math.round(shownLoad)}</span>
-                      )}
-                      {!pending && shownPlan && shownPlan.plannedLoad > 0 ? (
-                        <WeekPlanLoads week={shownPlan} />
-                      ) : null}
-                      <GoalWeekLabel weekStart={w.weekStart} />
-                      <WeekFitnessValues fitness={shownFitness} />
-                      {shownProjected && !pending ? (
+                  <div
+                    className={
+                      narrow
+                        ? "calendar-week calendar-week--phone"
+                        : "calendar-week"
+                    }
+                    key={w.weekStart}
+                  >
+                    {narrow ? (
+                      <p className="calendar-week-line">
+                        <b>
+                          {weekRangeLabel(
+                            w.weekStart,
+                            w.days[6]?.date ?? w.weekStart,
+                          )}
+                        </b>
+                        <span>{formatDuration(shownDuration)}</span>
                         <span>
-                          <i className="plan-projected">
-                            {`Projected by ${projectedDayLabel(w.days[6]?.date ?? w.weekStart)} · `}
-                          </i>
-                          Fitness {oneDecimal(shownProjected.fitness)} · Fatigue{" "}
-                          {oneDecimal(shownProjected.fatigue)} · Form{" "}
-                          {signed(shownProjected.form)}
+                          {shownRideCount > 0 && shownDistance === 0
+                            ? "–"
+                            : km(shownDistance)}
                         </span>
-                      ) : null}
-                    </header>
+                        {pending ? null : (
+                          <span>Load {Math.round(shownLoad)}</span>
+                        )}
+                        {!pending && shownPlan && shownPlan.plannedLoad > 0 ? (
+                          <WeekPlanLoads week={shownPlan} />
+                        ) : null}
+                        <GoalWeekLabel weekStart={w.weekStart} />
+                      </p>
+                    ) : (
+                      <header className="calendar-week-total">
+                        <b>{weekRangeLabel(w.weekStart, w.days[6]!.date)}</b>
+                        <span>{formatDuration(shownDuration)}</span>
+                        <span>
+                          {shownRideCount > 0 && shownDistance === 0
+                            ? "–"
+                            : km(shownDistance)}
+                        </span>
+                        {pending ? null : (
+                          <span>Load {Math.round(shownLoad)}</span>
+                        )}
+                        {!pending && shownPlan && shownPlan.plannedLoad > 0 ? (
+                          <WeekPlanLoads week={shownPlan} />
+                        ) : null}
+                        <GoalWeekLabel weekStart={w.weekStart} />
+                        <WeekFitnessValues fitness={shownFitness} />
+                        {shownProjected && !pending ? (
+                          <span>
+                            <i className="plan-projected">
+                              {`Projected by ${projectedDayLabel(w.days[6]?.date ?? w.weekStart)} · `}
+                            </i>
+                            Fitness {oneDecimal(shownProjected.fitness)} ·
+                            Fatigue {oneDecimal(shownProjected.fatigue)} · Form{" "}
+                            {signed(shownProjected.form)}
+                          </span>
+                        ) : null}
+                      </header>
+                    )}
                     {w.rideCount === 0 ? (
                       <p className="calendar-empty">No Rides this week.</p>
                     ) : null}
@@ -723,10 +766,10 @@ export function CalendarView({
                                       onSelect={() => void show(r.id)}
                                     >
                                       <span className="ride-card-when">
-                                        {`${dayLabel(d.date)} · ${new Date(r.startedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`}
+                                        {`${dayLabel(d.date)} · ${new Date(r.startedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${phoneStateWords(r.id)}`}
                                       </span>
                                       <span className="ride-card-title">
-                                        <b>{r.name}</b>
+                                        <b>{cardRideName(r.name)}</b>
                                         {percentText(d) ? (
                                           <span className="calendar-achieved">
                                             {percentText(d)}
@@ -737,7 +780,6 @@ export function CalendarView({
                                             <Chip>Just finished</Chip>
                                           </span>
                                         ) : null}
-                                        {syncDot(r.id)}
                                       </span>
                                       <PowerGraph ride={r} />
                                       <dl className="card__facts ride-card-numbers">

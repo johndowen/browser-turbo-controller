@@ -248,7 +248,12 @@ export function PlanningCalendar({
     </>
   );
   return (
-    <section className="plan-calendar" aria-label="Plan ahead" ref={sectionRef}>
+    <section
+      className="plan-calendar"
+      aria-label="Plan ahead"
+      ref={sectionRef}
+      hidden={!open}
+    >
       <h3 className="plan-calendar__heading">
         <Button
           className="plan-calendar__toggle"
