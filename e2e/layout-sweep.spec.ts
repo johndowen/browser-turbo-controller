@@ -89,7 +89,13 @@ test("the New Workout start-point choice, Help and the Calendar with Plan ahead 
   await page.evaluate(() => window.scrollTo(0, 1000));
   expect(await layoutFaults(page), "Calendar, scrolled back").toEqual([]);
   await page.evaluate(() => window.scrollTo(0, 0));
-  await page.getByRole("button", { name: "Plan ahead" }).click();
+  await page
+    .locator('header.screen-header summary[aria-label="More actions"]')
+    .click();
+  await page
+    .locator("details")
+    .getByRole("button", { name: "Plan a Workout" })
+    .click();
   expect(await layoutFaults(page), "Calendar, Plan ahead open").toEqual([]);
   await page.locator(".plan-add").first().click();
   expect(await layoutFaults(page), "Calendar, day picker open").toEqual([]);
