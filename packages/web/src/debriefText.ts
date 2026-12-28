@@ -88,6 +88,12 @@ function zoneSentences(zones: readonly RideFactsZone[], hard: boolean) {
   return out;
 }
 
+function loadPhrase(facts: RideFacts): string | undefined {
+  if (facts.load === undefined) return undefined;
+  if (facts.plannedLoad === undefined) return `load ${facts.load}`;
+  return `load ${facts.load} of ${facts.plannedLoad} planned`;
+}
+
 export function writeDebrief(facts: RideFacts): Debrief | null {
   const type = facts.rideType ? TYPES[facts.rideType] : undefined;
   const numbers = [
@@ -97,11 +103,7 @@ export function writeDebrief(facts: RideFacts): Debrief | null {
     facts.averagePowerWatts !== undefined
       ? `${facts.averagePowerWatts} W average`
       : undefined,
-    facts.load !== undefined
-      ? facts.plannedLoad !== undefined
-        ? `load ${facts.load} of ${facts.plannedLoad} planned`
-        : `load ${facts.load}`
-      : undefined,
+    loadPhrase(facts),
   ].filter((p) => p !== undefined);
   const zones = facts.powerZones ?? facts.heartRateZones ?? [];
   const summary = [
