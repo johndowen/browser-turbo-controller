@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseCalendarView } from "./calendarMenu";
 import { completeSetup, layoutFaults, mainMenu } from "./helpers";
 
 const RIDE_LINES = (start: number) => [
@@ -76,7 +77,7 @@ test("two identical Rides on one day are both listed with a possible-duplicate n
   );
   await page.reload();
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
-  await page.getByRole("button", { name: "List", exact: true }).click();
+  await chooseCalendarView(page, "List");
   await expect(page.getByText(/Possible duplicate of/)).toHaveCount(2);
   await expect(page.getByRole("button", { name: "Open" })).toHaveCount(2);
   expect(await layoutFaults(page), "Ride list with possible duplicate").toEqual(

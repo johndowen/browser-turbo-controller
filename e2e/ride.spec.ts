@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { chooseCalendarView, openCalendarMenu } from "./calendarMenu";
 import {
   completeSetup,
   mainMenu,
@@ -79,7 +80,7 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   await expect(page.getByRole("region", { name: "Ride controls" })).toHaveCount(
     0,
   );
-  await page.getByRole("button", { name: "List", exact: true }).click();
+  await chooseCalendarView(page, "List");
   await expect(
     page.getByRole("heading", { name: "Calendar", exact: true }),
   ).toBeVisible();
@@ -88,7 +89,7 @@ test("simulated Turbo rides 60 minutes at 20m, 50m and completion without real-t
   });
   await page.reload();
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
-  await page.getByRole("button", { name: "List", exact: true }).click();
+  await chooseCalendarView(page, "List");
   await expect(page.getByRole("table")).toContainText("One hour", {
     timeout: 30_000,
   });
@@ -396,7 +397,7 @@ async function finishAndOpenCalendar(page: Page) {
     .getByRole("button", { name: "Finish and save", exact: true })
     .click();
   await expect(page.getByText("Just finished")).toBeVisible();
-  await page.getByRole("button", { name: "List", exact: true }).click();
+  await chooseCalendarView(page, "List");
 }
 
 test("a finished Ride's Calendar link opens the List with Download .fit, other routes open Weeks", async ({
@@ -412,10 +413,11 @@ test("a finished Ride's Calendar link opens the List with Download .fit, other r
   expect(file.suggestedFilename()).toMatch(/\.fit$/);
   await mainMenu(page).getByRole("button", { name: "Workouts" }).click();
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await openCalendarMenu(page);
   await expect(
     page
-      .getByRole("radio", { name: "Weeks" })
-      .or(page.getByRole("button", { name: "Weeks" })),
+      .locator(".calendar-menu__panel")
+      .getByRole("button", { name: "Weeks", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Download .fit" })).toHaveCount(
     0,
@@ -446,19 +448,11 @@ test("A browser test in the Simulator rides a short Ride, deletes it, waits long
   await expect(
     page.getByRole("status").filter({ hasText: "Deleted" }),
   ).toBeVisible();
-  await page
-    .getByRole("radio", { name: "Weeks" })
-    .or(page.getByRole("button", { name: "Weeks" }))
-    .first()
-    .click();
+  await chooseCalendarView(page, "Weeks");
   await expectEmptyCalendar(page);
   await page.clock.fastForward(30_000);
   await expectEmptyCalendar(page);
-  await page
-    .getByRole("radio", { name: "List" })
-    .or(page.getByRole("button", { name: "List", exact: true }))
-    .first()
-    .click();
+  await chooseCalendarView(page, "List");
   await expect(page.getByRole("button", { name: "Delete…" })).toHaveCount(0);
   await page.reload();
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
@@ -492,10 +486,11 @@ test("following the link does not change the Rider's default Calendar view", asy
   ).toBeVisible();
   await page.reload();
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await openCalendarMenu(page);
   await expect(
     page
-      .getByRole("radio", { name: "Weeks" })
-      .or(page.getByRole("button", { name: "Weeks" })),
+      .locator(".calendar-menu__panel")
+      .getByRole("button", { name: "Weeks", exact: true }),
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Download .fit" })).toHaveCount(
     0,
