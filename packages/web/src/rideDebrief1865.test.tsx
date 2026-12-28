@@ -1,4 +1,4 @@
-import { type Analysis, durabilityOf, rideFacts } from "@turbo/core";
+import { type Analysis, durabilityOf } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
@@ -14,71 +14,6 @@ const bare: unknown = {
 const isAnalysis = (v: unknown): v is Analysis =>
   typeof v === "object" && v !== null && "laps" in v;
 if (!isAnalysis(bare)) throw new Error("fixture");
-const facts = rideFacts({
-  analysis: bare,
-  durability: null,
-  newBests: [],
-  day: null,
-  weakness: null,
-});
-
-const run = async (answer: () => Promise<Response>) => {
-  const calls: unknown[][] = [];
-  const fetcher: typeof fetch = async (...args) => {
-    calls.push(args);
-    return answer();
-  };
-  const result = mod
-    ? await mod.askDebrief(fetcher, "t", "r1", facts)
-    : "missing";
-  return { result, calls };
-};
-
-describe("1865-S1 askDebrief", () => {
-  it("1865-S1 a 200 gives the debrief from one POST", async () => {
-    const r = await run(async () =>
-      Response.json({ debrief: { summary: "Good.", takeaway: "Easy day." } }),
-    );
-    expect(r.result).toEqual({ summary: "Good.", takeaway: "Easy day." });
-    expect(r.calls).toEqual([
-      [
-        "/api/coach-debrief",
-        {
-          method: "POST",
-          headers: {
-            Authorization: "Bearer t",
-            "content-type": "application/json",
-          },
-          body: JSON.stringify({ rideId: "r1", facts }),
-        },
-      ],
-    ]);
-  });
-  it("1865-S1 a throwing fetch is sent once", async () => {
-    const r = await run(async () => {
-      throw new TypeError("offline");
-    });
-    expect(r.result).toBeNull();
-    expect(r.calls).toHaveLength(1);
-  });
-  it("1865-S1 a 403 is sent once", async () => {
-    const r = await run(async () => new Response("{}", { status: 403 }));
-    expect(r.result).toBeNull();
-    expect(r.calls).toHaveLength(1);
-  });
-});
-
-describe("1865-S2 shouldAskDebrief", () => {
-  it("2119-S2 every Ride with the switch on asks", () => {
-    const ask = (rideId: string, switchOn: unknown) =>
-      mod ? mod.shouldAskDebrief({ rideId, switchOn }) : "missing";
-    expect(ask("r1", true)).toBe(true);
-    expect(ask("r1", false)).toBe(false);
-    expect(ask("r1", undefined)).toBe(false);
-    expect(ask("outdoor:x", true)).toBe(true);
-    expect(ask("outdoor:x", false)).toBe(false);
-  });
-});
 
 describe("1865-S3 DebriefSection", () => {
   it("1865-S3 renders the summary and take-away", () => {
@@ -225,202 +160,6 @@ describe("2141-S4 the page's facts", () => {
     ).decoupling;
     expect(expected).toBe(5.1);
     expect(drift?.heartRateDriftPercent).toBe(expected);
-  });
-});
-
-describe("2147 loadRideDebrief", () => {
-  const DAY = 86_400_000;
-  const T = Date.parse("2026-12-20T08:00:00Z");
-  const analysis = (): Analysis => {
-    const n = 2400;
-    return {
-      ...bare,
-      ftp: 200,
-      startedAt: T,
-      chart: {
-        time: Array.from({ length: n }, (_, i) => i),
-        power: Array.from({ length: n }, () => 140),
-        heartRate: Array.from(
-          { length: n },
-          (_, i) => 130 + Math.floor(i / 120),
-        ),
-        target: Array.from({ length: n }, () => null),
-        cadence: Array.from({ length: n }, () => 90),
-      },
-    };
-  };
-  const run = async (opts: { fail: boolean; noToken?: boolean }) => {
-    const { QueryClient } = await import("@tanstack/react-query");
-    const posted: unknown[] = [];
-    const ids = ["a", "b", "c", "d"];
-    const ok = (body: unknown) => Response.json(body);
-    const fetcher: typeof fetch = async (input, init) => {
-      const url = String(input);
-      if (url.startsWith("/api/coach-debrief")) {
-        posted.push(JSON.parse(String(init?.body)));
-        return ok({
-          debrief: { summary: "Steady.", takeaway: "Rest tomorrow." },
-        });
-      }
-      if (url === "/api/records-rides?rideBests=1")
-        return ok({
-          rides: [
-            {
-              id: "old",
-              startedAt: T - DAY,
-              bests: [100, 90, 80, 70],
-              outdoor: false,
-            },
-          ],
-        });
-      if (opts.fail) return new Response("no", { status: 500 });
-      if (url === "/api/records-rides?bands=1") {
-        const bands = [
-          { a: { "140": 1800, "200": 1800 } },
-          { b: { "120": 1800 } },
-          { c: { "140": 3600 } },
-          { d: {} },
-        ];
-        return ok({
-          rides: ids.map((id, i) => ({
-            id,
-            hasPower: true,
-            powerBands: Object.values(bands[i] ?? {})[0],
-          })),
-        });
-      }
-      if (url.startsWith("/api/calendar?")) {
-        const at = [1, 10, 30, 60];
-        const dur = [3600, 1800, 7200, 3600];
-        return ok({
-          rides: ids.map((id, i) => ({
-            id,
-            startedAt: T - (at[i] ?? 0) * DAY,
-            durationSeconds: dur[i],
-          })),
-        });
-      }
-      return new Response("no", { status: 404 });
-    };
-    const result = mod?.loadRideDebrief
-      ? await mod.loadRideDebrief({
-          client: new QueryClient(),
-          token: async () => (opts.noToken ? null : "tok"),
-          fetcher,
-          rideId: "r",
-          analysis: analysis(),
-          thresholdHeartRate: 170,
-        })
-      : "missing";
-    return { result, posted };
-  };
-  const factsOf = (p: unknown[]): Record<string, unknown> => {
-    const body: unknown = p[0];
-    if (typeof body !== "object" || body === null || !("facts" in body))
-      return {};
-    const f = body.facts;
-    return typeof f === "object" && f !== null
-      ? Object.fromEntries(Object.entries(f))
-      : {};
-  };
-  it("2147-S1 the posted facts hold cadence, new bests, drift and four weeks", async () => {
-    const r = await run({ fail: false });
-    expect(r.result).toEqual({
-      summary: "Steady.",
-      takeaway: "Rest tomorrow.",
-    });
-    const f = factsOf(r.posted);
-    expect(f.averageCadenceRpm).toBe(90);
-    expect(JSON.stringify(f.bests)).toContain('"newBest":true');
-    expect(JSON.stringify(f.bests)).toContain('"cadenceRpm":90');
-    expect(typeof f.heartRateDriftPercent).toBe("number");
-    expect(f.lastFourWeeks).toEqual({
-      rides: 2,
-      hours: 1.5,
-      enduranceHours: 1,
-    });
-  });
-  it("2147-S2 failed bands and calendar still post without four weeks; no token posts nothing", async () => {
-    const r = await run({ fail: true });
-    const f = factsOf(r.posted);
-    expect(r.posted.length).toBe(1);
-    expect(f.averageCadenceRpm).toBe(90);
-    for (const k of ["lastFourWeeks", "fourWeeksBefore", "enduranceBase"])
-      expect(Object.keys(f)).not.toContain(k);
-    const n = await run({ fail: false, noToken: true });
-    expect(n.result).toBeNull();
-    expect(n.posted).toEqual([]);
-  });
-});
-
-const sectionOpen =
-  '<section class="ride-debrief" aria-labelledby="ride-debrief-title"><h3 id="ride-debrief-title">Debrief</h3>';
-
-describe("2154 DebriefStatus and the panel", () => {
-  it("2154-S1 writing and offline lines are status paragraphs", () => {
-    const Status = mod?.DebriefStatus;
-    expect(typeof Status).toBe("function");
-    if (typeof Status !== "function") return;
-    expect(renderToStaticMarkup(<Status state="writing" />)).toBe(
-      `${sectionOpen}<p role="status">Writing your debrief…</p></section>`,
-    );
-    expect(renderToStaticMarkup(<Status state="offline" />)).toBe(
-      `${sectionOpen}<p role="status">Your debrief will be written when you are back online.</p></section>`,
-    );
-  });
-  it("2154-S2 failed shows an alert and one Try again button", () => {
-    const Status = mod?.DebriefStatus;
-    expect(typeof Status).toBe("function");
-    if (typeof Status !== "function") return;
-    let calls = 0;
-    const onRetry = () => {
-      calls += 1;
-    };
-    const element = <Status state="failed" onRetry={onRetry} />;
-    const html = renderToStaticMarkup(element);
-    expect(html.startsWith(sectionOpen)).toBe(true);
-    expect(html).toContain(
-      '<p role="alert">Your debrief could not be written.</p>',
-    );
-    expect(html.match(/<button/g)?.length).toBe(1);
-    expect(html).toContain(">Try again</button>");
-    const tree = Status({ state: "failed", onRetry });
-    const children = tree.props.children;
-    const button = children[1].props.children[1];
-    button.props.onClick();
-    expect(calls).toBe(1);
-  });
-});
-
-describe("2156 DebriefOff and the panel with the debrief off", () => {
-  it("2156-S1 DebriefOff offers one Turn on AI debrief button", () => {
-    const Off = mod?.DebriefOff;
-    expect(typeof Off).toBe("function");
-    if (typeof Off !== "function") return;
-    let turned = 0;
-    const el = Off({ onTurnOn: () => (turned += 1) });
-    const html = renderToStaticMarkup(el);
-    expect(html).toContain(
-      '<section class="ride-debrief" aria-labelledby="ride-debrief-title"><h3 id="ride-debrief-title">Debrief</h3><p class="muted">Ride numbers only: no location, name or email.</p>',
-    );
-    expect(html.match(/<button/g)?.length).toBe(1);
-    expect(html).toContain("Turn on AI debrief</button>");
-    const find = (n: unknown): (() => void) | undefined => {
-      if (typeof n !== "object" || n === null || !("props" in n)) return;
-      const props = n.props;
-      if (typeof props !== "object" || props === null) return;
-      if ("onClick" in props && typeof props.onClick === "function") {
-        const click = props.onClick;
-        return () => click();
-      }
-      if (!("children" in props)) return;
-      for (const k of [props.children].flat()) {
-        const f = find(k);
-        if (f) return f;
-      }
-    };
-    find(el)?.();
-    expect(turned).toBe(1);
   });
 });
 
@@ -640,5 +379,25 @@ describe("2175 the panel", () => {
         expect(out).not.toContain(no);
     }
     expect(html({ rideDebrief: false }, bare)).not.toContain("ride-debrief");
+  });
+});
+
+describe("2177-S2 the debrief module holds no AI call", () => {
+  it("2177-S2 exports only the section and the panel and names no route", async () => {
+    const { readFileSync } = await import("node:fs");
+    const m: Record<string, unknown> = { ...mod };
+    for (const n of [
+      "askDebrief",
+      "loadRideDebrief",
+      "shouldAskDebrief",
+      "DebriefStatus",
+      "DebriefOff",
+    ])
+      expect(m[n]).toBeUndefined();
+    expect(typeof m.DebriefSection).toBe("function");
+    expect(typeof m.RideDebriefPanel).toBe("function");
+    expect(
+      readFileSync(new URL("./RideDebrief.tsx", import.meta.url), "utf8"),
+    ).not.toContain("/api/coach-debrief");
   });
 });

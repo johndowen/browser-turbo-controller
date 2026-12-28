@@ -170,3 +170,54 @@ test("1137-S5 /api/me, /api/records-rides, missing settings, unknown names and o
   );
   assert.equal(await res.text(), "index-html");
 });
+
+test("2177-S1 no AI debrief route, model, binding or store is left in the server", async () => {
+  const { existsSync, readFileSync } = await import("node:fs");
+  const here = (p: string) => new URL(p, import.meta.url);
+  for (const f of [
+    "../../api/coach-debrief.ts",
+    "../../api/_lib/rideDebrief.ts",
+    "../../api/_lib/debriefModel.ts",
+    "../../api/_lib/debriefCheck.ts",
+  ])
+    assert.equal(existsSync(here(f)), false, f);
+  const worker = readFileSync(here("./worker.ts"), "utf8");
+  assert.equal(worker.includes("/api/coach-debrief"), false);
+  assert.equal(worker.includes("AI?:"), false);
+  assert.equal(
+    /^\[ai\]/m.test(readFileSync(here("./wrangler.toml"), "utf8")),
+    false,
+  );
+  assert.equal(
+    readFileSync(here("../../api/_lib/db.ts"), "utf8").includes(
+      "neonRideDebriefDb",
+    ),
+    false,
+  );
+});
+
+test("2177-S4 the owner rule says nothing about a Ride is sent to an AI", async () => {
+  const { readFileSync } = await import("node:fs");
+  const root = (p: string) => new URL(`../../../../${p}`, import.meta.url);
+  const rule = "Nothing about a Ride is sent to an AI";
+  for (const f of [
+    "CLAUDE.md",
+    "docs/owner-rules.md",
+    "scripts/checks/guardrails.json",
+  ]) {
+    const text = readFileSync(root(f), "utf8");
+    assert.equal(text.includes(rule), true, f);
+    assert.equal(
+      text.includes(
+        "Only allow-listed ride numbers from Riders who opted in go to a model on Cloudflare",
+      ),
+      false,
+      f,
+    );
+  }
+  for (const f of ["CLAUDE.md", "docs/owner-rules.md"])
+    assert.equal(
+      readFileSync(root(f), "utf8").includes("workerRoutes1137.test.ts"),
+      true,
+    );
+});
