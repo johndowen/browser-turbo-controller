@@ -515,3 +515,50 @@ test("2152-S3 the Neon store claims an old debrief once and keeps a four-part on
   await db.finish("u", "r", 100_000, FOUR);
   assert.equal(await db.claim("u", "r", 0, 200_000), false);
 });
+
+test("2157-S2 the writer rejects with a DebriefFailure naming why", async (t) => {
+  t.mock.method(console, "log", () => {});
+  const named = (name: string) => () => {
+    const e = new Error("slow");
+    e.name = name;
+    throw e;
+  };
+  const cases: [() => unknown, string, string | undefined][] = [
+    [named("TimeoutError"), "timeout", undefined],
+    [named("AbortError"), "timeout", undefined],
+    [() => ({ usage: {} }), "no-answer", undefined],
+    [() => answer(GOOD, "length"), "cut-off", undefined],
+    [() => answer("not json"), "no-json", undefined],
+    [() => answer('{"takeaway":"x"}'), "no-json", undefined],
+    [
+      () =>
+        answer(
+          JSON.stringify({
+            summary: "Steady.",
+            bests: "Your best minute was 151 W.",
+            built: "Easy miles.",
+            takeaway: "Rest tomorrow.",
+            suggestedWorkoutIds: [],
+          }),
+        ),
+      "refused",
+      "number",
+    ],
+  ];
+  for (const [reply, reason, check] of cases) {
+    const { ai } = fakeAi(reply);
+    if (!model) assert.fail("debriefModel is missing");
+    const failure = await model
+      .workersAiDebriefWriter(ai)(facts)
+      .then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+    assert.ok(
+      model.DebriefFailure && failure instanceof model.DebriefFailure,
+      reason,
+    );
+    assert.equal(failure.reason, reason);
+    assert.equal(failure.check, check);
+  }
+});

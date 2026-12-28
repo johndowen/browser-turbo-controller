@@ -41,6 +41,7 @@ const setup = (
     on?: boolean;
     deleted?: boolean;
     write?: "ok" | "throw" | "none";
+    writer?: () => unknown;
   } = {},
 ) => {
   const calls: unknown[] = [];
@@ -67,6 +68,7 @@ const setup = (
         ? undefined
         : async (f: unknown) => {
             calls.push(f);
+            if (over.writer) return over.writer();
             if (mode === "throw") throw new Error("down");
             return {
               summary: "Steady.",
@@ -386,4 +388,37 @@ test("2131-S5 the Ride's page is sent the kept debrief, Steady. and Rest tomorro
       takeaway: "Rest tomorrow.",
     },
   });
+});
+
+test("2157-S3 a failed debrief logs one line naming why and nothing of the Ride", async (t) => {
+  const log = t.mock.method(console, "log", () => {});
+  const cases: [() => unknown, string][] = [
+    [
+      () => {
+        if (!mod) assert.fail("rideDebrief is missing");
+        throw new mod.DebriefFailure("refused", "number");
+      },
+      '{"debriefFailed":{"reason":"refused","check":"number"}}',
+    ],
+    [
+      () => {
+        throw new Error("boom 151 W");
+      },
+      '{"debriefFailed":{"reason":"error"}}',
+    ],
+    [
+      () => ({ summary: "", takeaway: "x" }),
+      '{"debriefFailed":{"reason":"refused","check":"shape"}}',
+    ],
+  ];
+  for (const [writer, line] of cases) {
+    log.mock.resetCalls();
+    const r = await setup({ writer }).post();
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.body, { debrief: null });
+    assert.deepEqual(
+      log.mock.calls.map((c) => c.arguments),
+      [[line]],
+    );
+  }
 });

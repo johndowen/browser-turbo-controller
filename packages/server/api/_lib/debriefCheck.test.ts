@@ -97,3 +97,30 @@ test("2150-S2 cadence must be quoted in rpm", () => {
     false,
   );
 });
+
+test("2157-S1 debriefRefusal names the check that refused a debrief", () => {
+  const refusal = (a: object) =>
+    mod?.debriefRefusal({ summary: "", takeaway: "", ...a }, F);
+  assert.equal(refusal(A), null);
+  const { bests: _b, ...noBests } = A;
+  const cases: [object, string][] = [
+    [noBests, "part"],
+    [{ ...A, bests: "  " }, "part"],
+    [
+      { summary: "A tempo Ride of 100 seconds: 30 seconds in Tempo." },
+      "seconds",
+    ],
+    [{ takeaway: "Rest for 70 minutes." }, "minutes"],
+    [{ bests: "Your best minute was 151 W." }, "number"],
+    [{ summary: "30 seconds in Endurance." }, "zone"],
+    [{ takeaway: "Keep your cadence up." }, "cadence"],
+    [{ takeaway: "Spin at a high rpm." }, "cadence"],
+    [{ takeaway: "Work on leg speed." }, "cadence"],
+  ];
+  for (const [change, want] of cases) {
+    const a = change === noBests ? noBests : { ...A, ...change };
+    assert.equal(refusal(a), want, JSON.stringify(change));
+    assert.equal(check(a, F), false);
+  }
+  assert.equal(check(A, F), true);
+});
