@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "31b4be7ebbf39f0a789e4a4547bec232852783c76d99b54f5f9cd951516dee59";
+  "3c7b5d8a2e97b9d62a1a722754c9f7f841da009d23b52ebc4ea9b1a0ef02c7ec";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "debrief-off",
+    date: "2026-12-28",
+    kind: "feature",
+    text: "With the debrief off, a Ride's page now offers Turn on AI debrief, and Settings has an AI debrief section for the switch.",
+  },
   {
     id: "debrief-status",
     date: "2026-12-27",

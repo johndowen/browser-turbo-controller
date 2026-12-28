@@ -2,7 +2,11 @@
   "steps": [
     { "click": "Settings" },
     { "click": { "css": "summary:has(h3:text-is('Privacy'))" } },
-    { "click": { "css": "input[role=switch]" } },
+    {
+      "click": {
+        "css": "details:has(h3:text-is('Privacy')) input[role=switch]"
+      }
+    },
     { "shot": "settings-privacy" }
   ]
 }

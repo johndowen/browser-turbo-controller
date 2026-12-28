@@ -34,13 +34,13 @@ const routeDebrief = (page: Page) =>
     });
   });
 
-const setUp = async (page: Page, freshAnswers = false) => {
+const setUp = async (page: Page, freshAnswers = false, rideDebrief = true) => {
   if (freshAnswers)
     await page.addInitScript(() => {
       indexedDB.deleteDatabase("browser-turbo-controller-answers");
     });
   await fakeAccount(page, {
-    settings: { thresholdHeartRate: 170, rideDebrief: true },
+    settings: { thresholdHeartRate: 170, rideDebrief },
     rides: [
       {
         id: "seed",
@@ -385,6 +385,49 @@ for (const width of [390, 1280]) {
           document.documentElement.clientWidth,
       ),
     ).toBe(false);
+  });
+}
+
+for (const width of [390, 1280]) {
+  test(`2156-S4 with the debrief off a Ride's page offers Turn on AI debrief at ${width}`, async ({
+    page,
+  }) => {
+    const s = await setUp(page, true, false);
+    await page.setViewportSize({ width, height: 800 });
+    await importFiles(s, [file(A, fitFile(4501, 1300))]);
+    await s.day
+      .locator(".ride-card-title")
+      .filter({ hasNotText: "Seed ride" })
+      .first()
+      .click();
+    await page.getByRole("menuitem", { name: "Open", exact: true }).click();
+    const button = page.getByRole("button", { name: "Turn on AI debrief" });
+    await expect(button).toBeVisible();
+    await expect(
+      page
+        .locator(".ride-debrief")
+        .getByText("Ride numbers only: no location, name or email."),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () =>
+          document.documentElement.scrollWidth >
+          document.documentElement.clientWidth,
+      ),
+    ).toBe(false);
+    await button.click();
+    await expect(page.getByText("Steady.")).toBeVisible();
+    await expect(
+      page.locator(".ride-debrief").getByRole("heading", { level: 4 }),
+    ).toHaveText(["The Ride", "Your bests", "What it built", "Take away"]);
+    await page.getByRole("button", { name: "Settings" }).first().click();
+    const section = page
+      .locator("details")
+      .filter({ has: page.getByRole("heading", { name: "AI debrief" }) });
+    await section.locator("summary").click();
+    await expect(
+      section.getByRole("switch", { name: "After-Ride debrief" }),
+    ).toBeChecked();
   });
 }
 

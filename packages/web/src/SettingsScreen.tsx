@@ -386,6 +386,14 @@ export function SettingsScreen({
             </Section>
           </>
         )}
+        {signedIn ? (
+          <Section title="AI debrief">
+            <DebriefSwitch
+              on={accountRider?.values?.rideDebrief === true}
+              onSave={rideDebriefSave(accountRider)}
+            />
+          </Section>
+        ) : null}
         <Section title="Data">
           {commands ? (
             <ImportFit
@@ -402,12 +410,6 @@ export function SettingsScreen({
           ) : null}
         </Section>
         <Section title="Privacy">
-          {signedIn ? (
-            <DebriefSwitch
-              on={accountRider?.values?.rideDebrief === true}
-              onSave={rideDebriefSave(accountRider)}
-            />
-          ) : null}
           <label className="settings__choice">
             <input
               type="checkbox"

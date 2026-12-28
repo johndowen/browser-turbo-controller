@@ -262,8 +262,8 @@ it("1855-S3 Privacy holds the After-Ride debrief switch for a signed-in Rider", 
       />,
     );
   const off = html({}, true);
-  expect(off).toContain("<h3>Privacy</h3>");
-  expect(off.slice(off.indexOf("<h3>Privacy</h3>"))).toContain(
+  expect(off).toContain("<h3>AI debrief</h3>");
+  expect(off.slice(off.indexOf("<h3>AI debrief</h3>"))).toContain(
     '<input type="checkbox" role="switch" aria-checked="false"/> After-Ride debrief',
   );
   expect(off).toContain(
@@ -389,4 +389,37 @@ it("1896-S4 AccountSettings reports saveFailure and no longer fires save.mutate"
   );
   expect(src).toContain("saveFailure");
   expect(src).not.toContain("save.mutate(");
+});
+
+it("2156-S3 Settings has an AI debrief section between Season plan and Data", async () => {
+  const library = await Library.open(memoryLibraryStore(), () => "id");
+  const html = (signedIn: boolean) =>
+    renderToStaticMarkup(
+      <SettingsScreen
+        library={library}
+        commands={null}
+        onChange={() => undefined}
+        onBack={() => undefined}
+        onRunSetup={() => undefined}
+        onDataChanged={() => undefined}
+        signedIn={signedIn}
+        account={{
+          values: {},
+          saveNote: null,
+          onSaveAsync: async () => undefined,
+        }}
+      />,
+    );
+  const on = html(true);
+  const at = (h: string) => on.indexOf(`<h3>${h}</h3>`);
+  expect(at("Season plan")).toBeGreaterThan(-1);
+  expect(at("AI debrief")).toBeGreaterThan(at("Season plan"));
+  expect(at("Data")).toBeGreaterThan(at("AI debrief"));
+  const ai = on.slice(at("AI debrief"), at("Data"));
+  expect(ai).toContain("After-Ride debrief");
+  expect(ai).toContain("Ride numbers only: no location, name or email.");
+  const priv = on.slice(at("Privacy"));
+  expect(priv).not.toContain("After-Ride debrief");
+  expect(priv).toContain("Crash reports");
+  expect(html(false)).not.toContain("AI debrief");
 });

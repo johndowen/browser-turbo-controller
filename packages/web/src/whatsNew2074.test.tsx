@@ -106,12 +106,12 @@ describe("2077 What's new lists everything", () => {
   });
   it("2077-S4 the list starts with the What's new in Settings item", () => {
     expect(WHATS_NEW[0]).toEqual({
-      id: "debrief-status",
-      date: "2026-12-27",
+      id: "debrief-off",
+      date: "2026-12-28",
       kind: "feature",
-      text: "A Ride's page now says when its debrief is being written or could not be written, with a button to try again.",
+      text: "With the debrief off, a Ride's page now offers Turn on AI debrief, and Settings has an AI debrief section for the switch.",
     });
-    expect(WHATS_NEW.length).toBe(100);
+    expect(WHATS_NEW.length).toBe(101);
   });
   it("2077-S6 each group is newest first and Got it saves the newest item", () => {
     const J = [
