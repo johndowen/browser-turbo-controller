@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "71db13bdad8b9b9f8f9e07f21eefc1dc4f183d438ed684dee2202b885d1fc242";
+  "a2c8a299bf9d6a36d57b0fc5fbd0100ab931a11ba36c21b49da4602f388abae9";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "debrief-written",
+    date: "2026-12-28",
+    kind: "feature",
+    text: "Every Ride now has a debrief, worked out by btc itself.",
+  },
   {
     id: "debrief-off",
     date: "2026-12-28",

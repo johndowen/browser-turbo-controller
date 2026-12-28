@@ -9,10 +9,11 @@ import { localDay } from "@turbo/core";
 import { useContext, useSyncExternalStore } from "react";
 import { accountBandsLoader, rideBestsLoader } from "./accountAnswers.js";
 import { useAccountAuth } from "./accountAuth.js";
-import { useAccountSettings, useSaveSetting } from "./accountSettings.js";
+import { useAccountSettings } from "./accountSettings.js";
 import { fetchCalendarRange } from "./calendarRange.js";
 import { Button } from "./components.js";
 import { debriefFacts } from "./debriefFacts.js";
+import { writeDebrief } from "./debriefText.js";
 
 export interface Debrief {
   readonly summary: string;
@@ -135,8 +136,12 @@ export function DebriefSection({ debrief }: { debrief: Debrief }) {
   return (
     <section className="ride-debrief" aria-labelledby="ride-debrief-title">
       <h3 id="ride-debrief-title">Debrief</h3>
-      <h4>The Ride</h4>
-      <p>{debrief.summary}</p>
+      {debrief.summary.trim() ? (
+        <>
+          <h4>The Ride</h4>
+          <p>{debrief.summary}</p>
+        </>
+      ) : null}
       {debrief.bests?.trim() ? (
         <>
           <h4>Your bests</h4>
@@ -149,8 +154,12 @@ export function DebriefSection({ debrief }: { debrief: Debrief }) {
           <p>{debrief.built}</p>
         </>
       ) : null}
-      <h4>Take away</h4>
-      <p>{debrief.takeaway}</p>
+      {debrief.takeaway.trim() ? (
+        <>
+          <h4>Take away</h4>
+          <p>{debrief.takeaway}</p>
+        </>
+      ) : null}
     </section>
   );
 }
@@ -191,62 +200,6 @@ export function DebriefOff({ onTurnOn }: { onTurnOn: () => void }) {
   );
 }
 
-function DebriefQuery({
-  rideId,
-  analysis,
-}: {
-  rideId: string;
-  analysis: Analysis;
-}) {
-  const client = useContext(QueryClientContext);
-  const { token } = useAccountAuth();
-  const values = useAccountSettings(token);
-  const online = useSyncExternalStore(
-    onlineManager.subscribe,
-    () => onlineManager.isOnline(),
-    () => onlineManager.isOnline(),
-  );
-  const saveSetting = useSaveSetting(token);
-  const ask = shouldAskDebrief({ rideId, switchOn: values?.rideDebrief });
-  const query = useQuery({
-    queryKey: ["rideDebrief", rideId, 2],
-    staleTime: Number.POSITIVE_INFINITY,
-    retry: false,
-    enabled: token !== null && online && ask,
-    queryFn: async () => {
-      if (!client || !token) throw new Error("Sign in required.");
-      const found = await loadRideDebrief({
-        client,
-        token,
-        fetcher: fetch,
-        rideId,
-        analysis,
-        thresholdHeartRate:
-          typeof values?.thresholdHeartRate === "number"
-            ? values.thresholdHeartRate
-            : null,
-      });
-      if (found === null) throw new Error("No debrief.");
-      return found;
-    },
-  });
-  if (!ask) {
-    if (values === undefined) return null;
-    return (
-      <DebriefOff
-        onTurnOn={() => saveSetting.mutate({ key: "rideDebrief", value: true })}
-      />
-    );
-  }
-  if (query.data) return <DebriefSection debrief={query.data} />;
-  if (query.isError)
-    return (
-      <DebriefStatus state="failed" onRetry={() => void query.refetch()} />
-    );
-  if (!online) return <DebriefStatus state="offline" />;
-  return <DebriefStatus state="writing" />;
-}
-
 export function RideDebriefPanel({
   rideId,
   analysis,
@@ -256,5 +209,65 @@ export function RideDebriefPanel({
 }) {
   const client = useContext(QueryClientContext);
   if (!client) return null;
-  return <DebriefQuery rideId={rideId} analysis={analysis} />;
+  return <DebriefWritten client={client} rideId={rideId} analysis={analysis} />;
+}
+
+function DebriefWritten({
+  client,
+  rideId,
+  analysis,
+}: {
+  client: QueryClient;
+  rideId: string;
+  analysis: Analysis;
+}) {
+  const { token } = useAccountAuth();
+  const values = useAccountSettings(token);
+  const online = useSyncExternalStore(
+    onlineManager.subscribe,
+    () => onlineManager.isOnline(),
+    () => onlineManager.isOnline(),
+  );
+  const account = useQuery({
+    queryKey: ["debriefAccount", rideId],
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+    enabled: token !== null && online,
+    queryFn: async () => {
+      if (token === null) return null;
+      const t = await token();
+      if (!t) return null;
+      const quietly = async <T,>(f: () => Promise<T>): Promise<T | null> => {
+        try {
+          return await f();
+        } catch {
+          return null;
+        }
+      };
+      const to = localDay(analysis.startedAt);
+      const from = localDay(analysis.startedAt - 3650 * 86_400_000);
+      const [accountRides, bands, fitnessRides] = await Promise.all([
+        quietly(() => rideBestsLoader(client, token, fetch)()),
+        quietly(() => accountBandsLoader(client, token, fetch)()),
+        quietly(
+          async () => (await fetchCalendarRange(fetch, t, from, to)).rides,
+        ),
+      ]);
+      return { accountRides, bands, fitnessRides };
+    },
+  });
+  const debrief = writeDebrief(
+    debriefFacts({
+      analysis,
+      rideId,
+      thresholdHeartRate:
+        typeof values?.thresholdHeartRate === "number"
+          ? values.thresholdHeartRate
+          : null,
+      accountRides: account.data?.accountRides ?? null,
+      fitnessRides: account.data?.fitnessRides ?? null,
+      bands: account.data?.bands ?? null,
+    }),
+  );
+  return debrief ? <DebriefSection debrief={debrief} /> : null;
 }

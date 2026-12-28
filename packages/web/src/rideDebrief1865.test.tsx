@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { type Analysis, durabilityOf, rideFacts } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -118,13 +117,6 @@ describe("2152-S1 DebriefSection under four headings", () => {
     const two = `${head}<h4>Take away</h4><p>Easy day.</p></section>`;
     expect(html({})).toBe(two);
     expect(html({ bests: " ", built: "" })).toBe(two);
-  });
-  it("2152-S4 the query key is asked again", () => {
-    const src = readFileSync(
-      new URL("./RideDebrief.tsx", import.meta.url),
-      "utf8",
-    );
-    expect(src).toContain('queryKey: ["rideDebrief", rideId, 2]');
   });
 });
 
@@ -359,18 +351,6 @@ describe("2147 loadRideDebrief", () => {
     expect(n.result).toBeNull();
     expect(n.posted).toEqual([]);
   });
-  it("2147-S3 DebriefQuery calls loadRideDebrief only", async () => {
-    const src = await import("node:fs").then((fs) =>
-      fs.readFileSync(new URL("./RideDebrief.tsx", import.meta.url), "utf8"),
-    );
-    const q = src.slice(
-      src.indexOf("function DebriefQuery"),
-      src.indexOf("export function RideDebriefPanel"),
-    );
-    expect(q).toContain("loadRideDebrief(");
-    expect(q).not.toContain("rideBestsLoader");
-    expect(q).not.toContain("askDebrief(");
-  });
 });
 
 const sectionOpen =
@@ -410,48 +390,6 @@ describe("2154 DebriefStatus and the panel", () => {
     button.props.onClick();
     expect(calls).toBe(1);
   });
-  it("2154-S4 the panel says writing, offline, failed, and nothing when off", async () => {
-    const panel = mod?.RideDebriefPanel;
-    expect(typeof panel).toBe("function");
-    if (typeof panel !== "function") return;
-    const { QueryClient, QueryClientProvider, onlineManager } = await import(
-      "@tanstack/react-query"
-    );
-    const { SETTINGS_KEY } = await import("./accountSettings.js");
-    const Panel = panel;
-    const make = (on: boolean) => {
-      const client = new QueryClient();
-      client.setQueryData(SETTINGS_KEY, { rideDebrief: on });
-      return client;
-    };
-    const html = (client: InstanceType<typeof QueryClient>) =>
-      renderToStaticMarkup(
-        <QueryClientProvider client={client}>
-          <Panel rideId="r1" analysis={bare} />
-        </QueryClientProvider>,
-      );
-    try {
-      onlineManager.setOnline(true);
-      expect(html(make(true))).toContain("Writing your debrief…");
-      onlineManager.setOnline(false);
-      expect(html(make(true))).toContain(
-        "Your debrief will be written when you are back online.",
-      );
-      onlineManager.setOnline(true);
-      const failed = make(true);
-      await failed.prefetchQuery({
-        queryKey: ["rideDebrief", "r1", 2],
-        retry: false,
-        queryFn: () => Promise.reject(new Error("No debrief.")),
-      });
-      const out = html(failed);
-      expect(out).toContain("Your debrief could not be written.");
-      expect(out).toContain("Try again");
-      expect(html(make(false))).not.toContain("Writing your debrief…");
-    } finally {
-      onlineManager.setOnline(true);
-    }
-  });
 });
 
 describe("2156 DebriefOff and the panel with the debrief off", () => {
@@ -484,7 +422,191 @@ describe("2156 DebriefOff and the panel with the debrief off", () => {
     find(el)?.();
     expect(turned).toBe(1);
   });
-  it("2156-S2 the panel offers Turn on AI debrief when off, nothing with no settings", async () => {
+});
+
+const writer = await import("./debriefText.js").catch(() => undefined);
+const write = (facts: object) =>
+  typeof writer?.writeDebrief === "function"
+    ? writer.writeDebrief(facts)
+    : "no writeDebrief";
+const ZN = [
+  "Active recovery",
+  "Endurance",
+  "Tempo",
+  "Threshold",
+  "VO2max",
+  "Anaerobic",
+  "Neuromuscular",
+];
+const zones = (secs: number[]) =>
+  secs.map((seconds, i) => ({
+    zone: `Z${i + 1}`,
+    name: ZN[i],
+    seconds,
+    percent: 1,
+  }));
+const HARD = "This was hard work. Take an easy day before your next hard Ride.";
+const AEROBIC =
+  "Aerobic endurance: riding for longer and recovering faster between efforts.";
+
+describe("2175 writeDebrief", () => {
+  it("2175-S1 a power Ride with bests and an endurance base", () => {
+    expect(
+      write({
+        rideTimeSeconds: 3720,
+        averagePowerWatts: 182,
+        load: 64,
+        powerZones: zones([600, 2400, 500, 120, 60, 30, 10]),
+        bests: [
+          {
+            duration: "5 seconds",
+            watts: 612,
+            newBest: false,
+            cadenceRpm: 104,
+          },
+          { duration: "1 minute", watts: 320, newBest: true },
+          { duration: "5 minutes", watts: 245, newBest: false, cadenceRpm: 92 },
+          {
+            duration: "20 minutes",
+            watts: 228,
+            newBest: false,
+            cadenceRpm: 90,
+          },
+        ],
+        rideType: "endurance",
+        built: ["recovery", "aerobic endurance"],
+        lastFourWeeks: { rides: 6, hours: 7.5, enduranceHours: 5.25 },
+        fourWeeksBefore: { rides: 5, hours: 6, enduranceHours: 4 },
+        enduranceBase: "growing",
+      }),
+    ).toEqual({
+      summary:
+        "Endurance ride. 1 hour 2 minutes, 182 W average, load 64. Most time in Endurance (40 minutes), then Active recovery (10 minutes).",
+      bests:
+        "5 seconds: 612 W at 104 rpm\n1 minute: 320 W, a new best\n5 minutes: 245 W at 92 rpm\n20 minutes: 228 W at 90 rpm",
+      built: `${AEROBIC}\nYour endurance base is growing: 5 hours 15 minutes of endurance riding in the four weeks before this Ride, against 4 hours in the four before that.`,
+      takeaway: "Steady riding like this builds your base. Do it often.",
+    });
+  });
+  it("2175-S2 heart rate only, neither, and nothing", () => {
+    expect(
+      write({
+        rideTimeSeconds: 2700,
+        averageHeartRateBpm: 138,
+        heartRateZones: zones([300, 1500, 900, 0, 0]),
+        rideType: "tempo",
+        built: ["aerobic endurance", "muscular endurance"],
+      }),
+    ).toEqual({
+      summary:
+        "Tempo ride. 45 minutes. Most time in Endurance (25 minutes), then Tempo (15 minutes).",
+      built: `${AEROBIC}\nMuscular endurance: holding a strong, steady pace for longer.`,
+      takeaway:
+        "Steady, fairly hard work. An easy day after it helps you gain from it.",
+    });
+    expect(write({ rideTimeSeconds: 1800 })).toEqual({
+      summary: "30 minutes.",
+      takeaway: "",
+    });
+    expect(write({})).toBeNull();
+  });
+  it("2175-S3 a planned indoor Workout with hard efforts", () => {
+    expect(
+      write({
+        rideTimeSeconds: 3600,
+        averagePowerWatts: 210,
+        load: 88,
+        plannedLoad: 85,
+        powerZones: zones([900, 1200, 300, 300, 600, 240, 60]),
+        bests: [
+          { duration: "5 minutes", watts: 290, newBest: true, cadenceRpm: 95 },
+        ],
+        rideType: "easy riding with repeated hard efforts",
+        built: ["recovery", "aerobic endurance", "VO2max"],
+      }),
+    ).toEqual({
+      summary:
+        "Easy riding with repeated hard efforts. 1 hour, 210 W average, load 88 of 85 planned. Most time in Endurance (20 minutes), then Active recovery (15 minutes). 15 minutes was above threshold.",
+      bests: "5 minutes: 290 W at 95 rpm, a new best",
+      built: `${AEROBIC}\nVO2max: using more oxygen in hard efforts of a few minutes.`,
+      takeaway: HARD,
+    });
+  });
+  it("2175-S4 every type, area and time", () => {
+    const types: [string, string, string][] = [
+      [
+        "easy riding with repeated hard efforts",
+        "Easy riding with repeated hard efforts.",
+        HARD,
+      ],
+      ["hard efforts", "Hard efforts.", HARD],
+      ["threshold", "Threshold ride.", HARD],
+      [
+        "tempo",
+        "Tempo ride.",
+        "Steady, fairly hard work. An easy day after it helps you gain from it.",
+      ],
+      [
+        "endurance",
+        "Endurance ride.",
+        "Steady riding like this builds your base. Do it often.",
+      ],
+      [
+        "recovery",
+        "Recovery ride.",
+        "An easy day well spent. You should be fresher for your next hard Ride.",
+      ],
+      [
+        "mixed",
+        "Mixed ride.",
+        "A bit of everything. To build one thing most, keep a Ride to one kind of effort.",
+      ],
+    ];
+    for (const [t, summary, takeaway] of types)
+      expect(write({ rideType: t })).toEqual({ summary, takeaway });
+    expect(write({ rideType: "recovery", built: ["recovery"] })).toMatchObject({
+      built:
+        "Recovery: easy riding that helps you be fresh for the next hard Ride.",
+    });
+    expect(
+      write({
+        built: ["threshold power", "anaerobic capacity", "sprint power"],
+      }),
+    ).toMatchObject({
+      built:
+        "Threshold power: raising the hard pace you can hold for about an hour.\nAnaerobic capacity: repeating very hard efforts of up to two minutes.\nSprint power: more power for a few seconds.",
+    });
+    const times: [number, string][] = [
+      [1, "1 second."],
+      [45, "45 seconds."],
+      [61, "1 minute."],
+      [3660, "1 hour 1 minute."],
+      [7200, "2 hours."],
+      [9120, "2 hours 32 minutes."],
+    ];
+    for (const [s, summary] of times)
+      expect(write({ rideTimeSeconds: s })).toMatchObject({ summary });
+  });
+});
+
+const rideAnalysis = (): Analysis => {
+  const n = 2400;
+  return {
+    ...bare,
+    ftp: 200,
+    startedAt: Date.parse("2026-12-20T08:00:00Z"),
+    chart: {
+      time: Array.from({ length: n }, (_, i) => i),
+      power: Array.from({ length: n }, () => 140),
+      heartRate: Array.from({ length: n }, (_, i) => 130 + Math.floor(i / 120)),
+      target: Array.from({ length: n }, () => null),
+      cadence: Array.from({ length: n }, () => 90),
+    },
+  };
+};
+
+describe("2175 the panel", () => {
+  it("2175-S5 the panel writes the debrief with the setting off or missing", async () => {
     const panel = mod?.RideDebriefPanel;
     expect(typeof panel).toBe("function");
     if (typeof panel !== "function") return;
@@ -493,22 +615,30 @@ describe("2156 DebriefOff and the panel with the debrief off", () => {
     );
     const { SETTINGS_KEY } = await import("./accountSettings.js");
     const Panel = panel;
-    const html = (data?: Record<string, unknown>) => {
+    const html = (data: Record<string, unknown> | undefined, a: Analysis) => {
       const client = new QueryClient();
       if (data) client.setQueryData(SETTINGS_KEY, data);
       return renderToStaticMarkup(
         <QueryClientProvider client={client}>
-          <Panel rideId="r1" analysis={bare} />
+          <Panel rideId="r1" analysis={a} />
         </QueryClientProvider>,
       );
     };
-    for (const data of [{ rideDebrief: false }, {}]) {
-      const out = html(data);
-      expect(out).toContain("Turn on AI debrief");
-      expect(out).not.toContain("Writing your debrief…");
+    for (const data of [{ rideDebrief: false }, undefined]) {
+      const out = html(data, rideAnalysis());
+      expect(out).toContain("<h4>The Ride</h4><p>Endurance ride.</p>");
+      expect(out).toContain("<h4>Your bests</h4>");
+      expect(out).toContain(`<h4>What it built</h4><p>${AEROBIC}</p>`);
+      expect(out).toContain(
+        "<h4>Take away</h4><p>Steady riding like this builds your base. Do it often.</p>",
+      );
+      for (const no of [
+        "Turn on AI debrief",
+        "Writing your debrief…",
+        "could not be written",
+      ])
+        expect(out).not.toContain(no);
     }
-    const none = html();
-    expect(none).not.toContain("Turn on AI debrief");
-    expect(none).not.toContain("ride-debrief");
+    expect(html({ rideDebrief: false }, bare)).not.toContain("ride-debrief");
   });
 });
