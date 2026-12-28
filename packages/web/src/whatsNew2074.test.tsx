@@ -105,13 +105,13 @@ describe("2077 What's new lists everything", () => {
     expect(rule).toContain("overscroll-behavior: contain;");
   });
   it("2077-S4 the list starts with the What's new in Settings item", () => {
-    expect(WHATS_NEW[2]).toEqual({
+    expect(WHATS_NEW[1]).toEqual({
       id: "debrief-written",
       date: "2026-12-28",
       kind: "feature",
       text: "Every Ride now has a debrief, worked out by btc itself.",
     });
-    expect(WHATS_NEW.length).toBe(104);
+    expect(WHATS_NEW.length).toBe(103);
   });
   it("2077-S6 each group is newest first and Got it saves the newest item", () => {
     const J = [
@@ -134,11 +134,11 @@ describe("2077 What's new lists everything", () => {
 });
 
 it("2185-S3 the newest item is the home screen line", () => {
-  expect(WHATS_NEW[1]).toEqual({
+  expect(WHATS_NEW[0]).toEqual({
     id: "home-screen",
     date: "2026-12-28",
     kind: "feature",
     text: "On a phone the Calendar is a calm home screen: each Ride is a large card with a big picture and three numbers, and today's Workout is on top with a Ride button.",
   });
-  expect(WHATS_NEW.length).toBe(104);
+  expect(WHATS_NEW.length).toBe(103);
 });

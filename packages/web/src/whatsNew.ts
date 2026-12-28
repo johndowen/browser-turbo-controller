@@ -12,12 +12,6 @@ export const RIDER_SOURCE =
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
   {
-    id: "upload-fit",
-    date: "2026-12-28",
-    kind: "feature",
-    text: "The Calendar's More actions menu uploads FIT files, and each Ride lands on the day inside its file.",
-  },
-  {
     id: "home-screen",
     date: "2026-12-28",
     kind: "feature",
