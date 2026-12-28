@@ -74,3 +74,10 @@ it("1923-S1 only a day up to today offers Sync this day beside Import a FIT file
   expect(future).toBeDefined();
   expect(future).not.toContain("Sync this day");
 });
+
+it("2165-S1 the More actions button is 46px square with no min-height", () => {
+  const rule = /\.calendar-menu__summary\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+  expect(rule).toMatch(/\bwidth:\s*46px/);
+  expect(rule).toMatch(/\bheight:\s*46px/);
+  expect(rule).not.toMatch(/min-height/);
+});
