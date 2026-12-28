@@ -290,7 +290,7 @@
 }
 .calendar-phone-ride .ride-card-numbers div {
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   min-width: 0;
 }
 .calendar-phone-ride .ride-card-numbers dt {
@@ -347,4 +347,34 @@
 }
 .calendar-menu__panel .calendar-sync-bar button {
   flex: 1 1 auto;
+}
+
+.calendar-week--phone {
+  border: 0;
+  border-radius: 0;
+  margin-inline: calc(-1 * var(--space-4));
+}
+.calendar-week--phone .calendar-day {
+  border-top: 0;
+  padding: 0;
+}
+.calendar-week--phone .calendar-day-head {
+  padding: var(--space-2) var(--space-phone-card) 0;
+}
+.calendar-week--phone .calendar-empty {
+  margin-inline: var(--space-phone-card);
+}
+.calendar-week-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: var(--space-2) var(--space-phone-card) 0;
+  font-size: var(--text-xs);
+  color: var(--color-muted);
+  font-variant-numeric: tabular-nums;
+}
+.calendar-week--phone .calendar-phone-ride {
+  border: 0;
+  border-radius: 0;
 }

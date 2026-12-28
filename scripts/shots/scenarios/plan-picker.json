@@ -1,7 +1,12 @@
 {
   "steps": [
     { "click": "Calendar" },
-    { "click": "Plan ahead" },
+    {
+      "click": {
+        "css": "header.screen-header summary[aria-label='More actions']"
+      }
+    },
+    { "click": "Plan a Workout" },
     { "click": { "css": ".plan-add" } },
     { "shot": "plan-picker" },
     { "click": "Mine" },

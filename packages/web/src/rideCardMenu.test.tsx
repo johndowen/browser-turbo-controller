@@ -7,7 +7,7 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { CalendarView } from "./CalendarView.js";
-import { dayLabel } from "./format.js";
+import { dayLabel, weekRangeLabel } from "./format.js";
 import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const library = await Library.open(memoryLibraryStore(), () => "id");
@@ -107,7 +107,6 @@ it("2160-S2 the phone card of an outdoor Ride shows Distance, Time and Load, aft
     'class="ride-card-when"',
     "<b>Hills</b>",
     "Just finished",
-    'data-sync-dot="red"',
     '<svg viewBox="0 0 100 24" preserveAspectRatio="none" class="calendar-graph"',
     'fill="#388b42"',
     '<dl class="card__facts ride-card-numbers"><div><dt>Distance</dt><dd>42.2 km</dd></div><div><dt>Time</dt><dd>1h30m</dd></div><div><dt>Load</dt><dd>80</dd></div></dl>',
@@ -115,4 +114,66 @@ it("2160-S2 the phone card of an outdoor Ride shows Distance, Time and Load, aft
   expect(order.every((i) => i >= 0)).toBe(true);
   expect([...order].sort((x, y) => x - y)).toEqual(order);
   expect(hillsCard).not.toContain("Outdoor");
+});
+
+const outdoor: RideSummary = {
+  ...ride,
+  id: "o1",
+  name: "Outdoor Ride 2030-01-10",
+  outdoor: true,
+  startedAt: new Date(2030, 0, 10, 9).getTime(),
+  durationSeconds: 5400,
+  load: 80,
+  averagePower: null,
+  distanceMeters: 42195,
+  powerGraph: [{ percentOfFtp: 80, zone: 1 }],
+};
+const refused = new Map([
+  ["o1", { kind: "refused" as const, reason: "Bad Ride." }],
+]);
+const planAhead =
+  '<section class="plan-calendar" aria-label="Plan ahead" hidden="">';
+
+it("2182-S1 the phone Calendar has no account button, week box, loose dot or dated name", () => {
+  const out = phoneHtml([ride, outdoor], { syncStates: refused });
+  const time = new Date(2030, 0, 10, 9).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  expect(out).not.toContain("screen-header__account");
+  expect(out).toContain(planAhead);
+  expect(out).toContain('class="calendar-week calendar-week--phone"');
+  expect(out).toContain(
+    `<p class="calendar-week-line"><b>${weekRangeLabel("2030-01-07", "2030-01-13")}</b><span>2h30m</span><span>42.2 km</span><span>Load 130</span></p>`,
+  );
+  for (const bad of [
+    "calendar-week-total",
+    "calendar-week-fitness",
+    "data-sync-dot",
+    "<b>Outdoor Ride 2030-01-10</b>",
+  ])
+    expect(out).not.toContain(bad);
+  expect(out).toContain("<b>Outdoor Ride</b>");
+  expect(out).toContain("<b>Sweet</b>");
+  expect(out).toContain(
+    `<span class="ride-card-when">${dayLabel("2030-01-10")} · ${time} · Refused: Bad Ride.</span>`,
+  );
+  expect(out).toMatch(
+    /<span class="ride-card-when">[^<]*\d[^<]*(AM|PM|am|pm)?<\/span><span class="ride-card-title"><b>Sweet/,
+  );
+});
+
+it("2182-S2 the big screen keeps the account button, week header, dot and full name", () => {
+  const out = phoneHtml([ride, outdoor], {
+    syncStates: refused,
+    narrow: false,
+  });
+  expect(out).toContain("screen-header__account");
+  expect(out).toContain(planAhead);
+  expect(out.match(/<header class="calendar-week-total">/g)).toHaveLength(1);
+  expect(out).toContain('<span class="calendar-week-fitness">');
+  expect(out).toContain('data-sync-dot="red"');
+  expect(out).toContain("<b>Outdoor Ride 2030-01-10</b>");
+  expect(out).not.toContain("calendar-week--phone");
+  expect(out).not.toContain("calendar-week-line");
 });
