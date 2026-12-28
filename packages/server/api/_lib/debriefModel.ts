@@ -1,5 +1,5 @@
 import type { RideFacts } from "@turbo/core";
-import { checkDebrief } from "./debriefCheck.js";
+import { DebriefFailure, debriefRefusal } from "./debriefCheck.js";
 
 export const DEBRIEF_MODEL = "@cf/zai-org/glm-4.7-flash";
 const TIMEOUT_MS = 25_000;
@@ -35,6 +35,8 @@ const SCHEMA = {
   required: ["summary", "bests", "built", "takeaway", "suggestedWorkoutIds"],
 };
 
+export { DebriefFailure };
+
 const isRecord = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null;
 const count = (v: unknown) => (typeof v === "number" ? v : 0);
@@ -42,29 +44,41 @@ const count = (v: unknown) => (typeof v === "number" ? v : 0);
 export const workersAiDebriefWriter =
   (ai: DebriefAi) =>
   async (facts: RideFacts): Promise<unknown> => {
-    const reply = await ai.run(
-      DEBRIEF_MODEL,
-      {
-        messages: [
-          { role: "system", content: SYSTEM },
-          { role: "user", content: JSON.stringify(facts) },
-        ],
-        response_format: {
-          type: "json_schema",
-          json_schema: { name: "debrief", schema: SCHEMA },
+    const reply = await ai
+      .run(
+        DEBRIEF_MODEL,
+        {
+          messages: [
+            { role: "system", content: SYSTEM },
+            { role: "user", content: JSON.stringify(facts) },
+          ],
+          response_format: {
+            type: "json_schema",
+            json_schema: { name: "debrief", schema: SCHEMA },
+          },
         },
-      },
-      { signal: AbortSignal.timeout(TIMEOUT_MS) },
-    );
+        { signal: AbortSignal.timeout(TIMEOUT_MS) },
+      )
+      .catch((error: unknown) => {
+        const name = isRecord(error) ? error.name : undefined;
+        throw name === "TimeoutError" || name === "AbortError"
+          ? new DebriefFailure("timeout")
+          : error;
+      });
     if (!isRecord(reply) || !Array.isArray(reply.choices))
-      throw new Error("No answer.");
+      throw new DebriefFailure("no-answer");
     const choice: unknown = reply.choices[0];
     if (!isRecord(choice) || choice.finish_reason !== "stop")
-      throw new Error("The answer was cut off.");
+      throw new DebriefFailure("cut-off");
     const message = choice.message;
     if (!isRecord(message) || typeof message.content !== "string")
-      throw new Error("No content.");
-    const parsed: unknown = JSON.parse(message.content);
+      throw new DebriefFailure("no-json");
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(message.content);
+    } catch {
+      throw new DebriefFailure("no-json");
+    }
     const usage = isRecord(reply.usage) ? reply.usage : {};
     const input = count(usage.prompt_tokens);
     const output = count(usage.completion_tokens);
@@ -79,17 +93,18 @@ export const workersAiDebriefWriter =
     if (
       !isRecord(parsed) ||
       typeof parsed.summary !== "string" ||
-      typeof parsed.takeaway !== "string" ||
-      !checkDebrief(
-        {
-          summary: parsed.summary,
-          takeaway: parsed.takeaway,
-          bests: typeof parsed.bests === "string" ? parsed.bests : undefined,
-          built: typeof parsed.built === "string" ? parsed.built : undefined,
-        },
-        facts,
-      )
+      typeof parsed.takeaway !== "string"
     )
-      throw new Error("The answer did not match the facts.");
+      throw new DebriefFailure("no-json");
+    const refusal = debriefRefusal(
+      {
+        summary: parsed.summary,
+        takeaway: parsed.takeaway,
+        bests: typeof parsed.bests === "string" ? parsed.bests : undefined,
+        built: typeof parsed.built === "string" ? parsed.built : undefined,
+      },
+      facts,
+    );
+    if (refusal) throw new DebriefFailure("refused", refusal);
     return parsed;
   };

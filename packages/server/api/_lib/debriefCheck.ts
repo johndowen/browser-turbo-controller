@@ -148,19 +148,53 @@ const cadenceChecked = (parts: string[], facts: RideFacts): boolean => {
   return true;
 };
 
-export function checkDebrief(debrief: Parts, facts: RideFacts): boolean {
+export type DebriefCheck =
+  | "part"
+  | "seconds"
+  | "minutes"
+  | "number"
+  | "zone"
+  | "cadence"
+  | "shape";
+export type DebriefFailureReason =
+  | "timeout"
+  | "no-answer"
+  | "cut-off"
+  | "no-json"
+  | "refused"
+  | "error";
+
+export class DebriefFailure extends Error {
+  readonly reason: DebriefFailureReason;
+  readonly check: DebriefCheck | undefined;
+  constructor(reason: DebriefFailureReason, check?: DebriefCheck) {
+    super(`The debrief failed: ${reason}`);
+    this.name = "DebriefFailure";
+    this.reason = reason;
+    this.check = check;
+  }
+}
+
+export function debriefRefusal(
+  debrief: Parts,
+  facts: RideFacts,
+): DebriefCheck | null {
   const { bests, built } = debrief;
-  if (!bests?.trim() || !built?.trim()) return false;
+  if (!bests?.trim() || !built?.trim()) return "part";
   const parts = [debrief.summary, bests, built, debrief.takeaway];
   const allowed = allowedNumbers(facts);
   for (const part of parts) {
-    for (const m of part.match(NUMBER) ?? [])
-      if (!allowed.has(Number(m))) return false;
     for (const m of part.matchAll(/(\d+) seconds?/g))
-      if (Number(m[1]) >= 60) return false;
+      if (Number(m[1]) >= 60) return "seconds";
     for (const m of part.matchAll(/(\d+) minutes?/g))
-      if (Number(m[1]) >= 60) return false;
-    if (!zoneChecked(part, facts)) return false;
+      if (Number(m[1]) >= 60) return "minutes";
+    for (const m of part.match(NUMBER) ?? [])
+      if (!allowed.has(Number(m))) return "number";
+    if (!zoneChecked(part, facts)) return "zone";
   }
-  return cadenceChecked(parts, facts);
+  return cadenceChecked(parts, facts) ? null : "cadence";
+}
+
+export function checkDebrief(debrief: Parts, facts: RideFacts): boolean {
+  return debriefRefusal(debrief, facts) === null;
 }
