@@ -5,6 +5,7 @@ import { Button, Card } from "./components.js";
 import { askConfirm } from "./confirm.js";
 import { dayLabel, formatDuration } from "./format.js";
 import { movePlanTo, type PlanOutcome, planDuration } from "./planning.js";
+import { Graph } from "./WorkoutsScreen.js";
 
 const planLoadText = (plan: PlannedWorkout) =>
   plan.load === null ? "Load: set your FTP" : `Load ${Math.round(plan.load)}`;
@@ -19,6 +20,7 @@ export function PlannedWorkoutCard({
   onRemoved,
   onFailed,
   onChange,
+  featured = false,
 }: {
   library: Library;
   plan: PlannedWorkout;
@@ -29,6 +31,7 @@ export function PlannedWorkoutCard({
   onRemoved?: ((message: string) => void) | undefined;
   onFailed?: ((message: string, retry?: () => void) => void) | undefined;
   onChange: () => void;
+  featured?: boolean;
 }) {
   const rider = useRiderSettings(library);
   const seconds = planDuration(plan, rider.thresholdHeartRate);
@@ -64,6 +67,43 @@ export function PlannedWorkoutCard({
     onRemoved?.(`Removed the Planned Workout for ${dayLabel(date)}`);
     onChange();
   };
+  const loadWords = planLoadText(plan);
+  if (featured)
+    return (
+      <Card as="section" aria-label="Today's workout" className="today-workout">
+        <b className="today-workout__name">{plan.name}</b>
+        <span className="today-workout__facts">{`${seconds === null ? "–" : formatDuration(seconds)} · ${loadWords}`}</span>
+        <Graph
+          text={plan.text}
+          ftp={rider.ftp}
+          thresholdHeartRate={rider.thresholdHeartRate}
+        />
+        {onRide ? (
+          <Button
+            variant="primary"
+            className="today-workout__ride"
+            aria-label={`Ride ${plan.name}`}
+            onClick={() => onRide(plan)}
+          >
+            Ride
+          </Button>
+        ) : null}
+        <div className="today-workout__more">
+          <label className="plan-move">
+            Move to
+            <input
+              type="date"
+              min={today}
+              value={date}
+              onChange={(e) => void move(e.target.value)}
+            />
+          </label>
+          <Button compact onClick={() => void remove()}>
+            Remove
+          </Button>
+        </div>
+      </Card>
+    );
   return (
     <Card compact>
       <b>{plan.name}</b>

@@ -80,7 +80,7 @@ const loadText = (load: number | null) =>
 
 const minutes = (seconds: number) => `${Math.round(seconds / 60)} min`;
 
-function Graph({
+export function Graph({
   text,
   ftp,
   thresholdHeartRate,

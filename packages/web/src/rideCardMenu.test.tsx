@@ -177,3 +177,51 @@ it("2182-S2 the big screen keeps the account button, week header, dot and full n
   expect(out).not.toContain("calendar-week--phone");
   expect(out).not.toContain("calendar-week-line");
 });
+
+const planLibrary = async (plans: [string, string][]) => {
+  const lib = await Library.open(memoryLibraryStore(), () => "id");
+  await lib.setFtp(200);
+  for (const [date, name] of plans)
+    await lib.planWorkout(date, name, "-20m 75%");
+  return lib;
+};
+
+it("2185-S1 on the phone today's Workout is a large card above the Rides with one Ride button", async () => {
+  const lib = await planLibrary([["2030-01-12", "Today tempo"]]);
+  const out = phoneHtml([ride], { library: lib, onRidePlan: () => undefined });
+  const open = `<section aria-label="Today&#x27;s workout" class="card today-workout">`;
+  expect(out.split(open).length - 1).toBe(1);
+  const at = out.indexOf(open);
+  expect(at).toBeGreaterThan(-1);
+  expect(at).toBeLessThan(
+    out.indexOf('class="calendar-week calendar-week--phone"'),
+  );
+  const section = out.slice(at, out.indexOf("</section>", at));
+  const order = [
+    '<b class="today-workout__name">Today tempo</b>',
+    '<span class="today-workout__facts">20m · Load ',
+    'aria-label="Workout graph"',
+    '<button aria-label="Ride Today tempo" type="button" class="btn btn--primary today-workout__ride">Ride</button>',
+    '<div class="today-workout__more"><label class="plan-move">Move to<input type="date" min="2030-01-12" value="2030-01-12"/></label><button type="button" class="btn btn--compact">Remove</button></div>',
+  ].map((t) => section.indexOf(t));
+  expect(order.every((i) => i >= 0)).toBe(true);
+  expect([...order].sort((x, y) => x - y)).toEqual(order);
+  expect(out).not.toContain("<b>Today tempo</b>");
+  expect(out.split('aria-label="Ride Today tempo"').length - 1).toBe(1);
+
+  expect(phoneHtml([ride])).not.toContain("today-workout");
+  const tomorrow = await planLibrary([["2030-01-13", "Tomorrow"]]);
+  const other = phoneHtml([ride], { library: tomorrow });
+  expect(other).not.toContain("today-workout");
+  expect(other).toContain("<b>Tomorrow</b>");
+
+  const wide = phoneHtml([ride], {
+    library: lib,
+    onRidePlan: () => undefined,
+    narrow: false,
+  });
+  expect(wide).not.toContain("today-workout");
+  expect(wide.split("<b>Today tempo</b>").length - 1).toBe(1);
+  expect(wide.split('aria-label="Ride Today tempo"').length - 1).toBe(1);
+  expect(wide.split("Move to").length - 1).toBe(1);
+});

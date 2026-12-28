@@ -365,6 +365,13 @@ export function CalendarView({
   const accountLatest = accountFitness?.days
     ? latestOnOrBefore(accountFitness.days, today)
     : undefined;
+  const todayPlan =
+    (accountRange ? accountRange.plans : library.plans).find(
+      (p) => p.date === today,
+    ) ?? null;
+  const todayRidden = weeks
+    .flatMap((w) => w.days)
+    .some((d) => d.date === today && d.status !== "planned" && d.plan);
   const plannedDays = accountRange ? accountRange.plans : library.plans;
   const reach = accountLatest
     ? peakReach({
@@ -554,6 +561,24 @@ export function CalendarView({
             />
           ) : null}
           {peakLine}
+          {narrow && todayPlan && !todayRidden ? (
+            <PlannedWorkoutCard
+              featured
+              library={library}
+              plan={todayPlan}
+              date={today}
+              today={today}
+              onRide={onRidePlan}
+              onMoved={() => clearPlanFailure(today)}
+              onRemoved={() => clearPlanFailure(today)}
+              onFailed={(m, again) => {
+                failedPlanDate.current = today;
+                setError(m);
+                setRetryPlan(again ? () => again : null);
+              }}
+              onChange={() => setVersion((v) => v + 1)}
+            />
+          ) : null}
           {(rides === null && !error) || accountList === "loading" ? (
             listLoading
           ) : accountList === "failed" ? (
@@ -717,7 +742,9 @@ export function CalendarView({
                           {d.status === "not ridden" ? (
                             <NotRiddenCard name={d.plan?.name ?? ""} />
                           ) : null}
-                          {d.status === "planned" && d.plan ? (
+                          {d.status === "planned" &&
+                          d.plan &&
+                          !(narrow && d.date === today) ? (
                             <PlannedWorkoutCard
                               library={library}
                               plan={d.plan}

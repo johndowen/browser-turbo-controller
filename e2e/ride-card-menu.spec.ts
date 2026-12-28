@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { completeSetup, layoutFaults, mainMenu } from "./helpers";
+import { completeSetup, fakeAccount, layoutFaults, mainMenu } from "./helpers";
 
 const RIDE_LINES = (start: number) => [
   {
@@ -235,4 +235,75 @@ test("2182-S3 the phone Calendar is calm, edge to edge, labels above numbers", a
     ),
   ).toBe(true);
   expect(await layoutFaults(page)).toEqual([]);
+});
+
+const box = async (l: import("@playwright/test").Locator) => {
+  const b = await l.boundingBox();
+  if (!b) throw new Error("no box");
+  return b;
+};
+
+test("2185-S2 on a phone today's Workout is a large card above the Rides", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.clock.setFixedTime(new Date("2026-12-28T10:00:00"));
+  await fakeAccount(page, {
+    plans: [
+      { date: "2026-12-28", name: "Today tempo", text: "-20m 75%", load: 20 },
+    ],
+  });
+  await page.goto("/calendar");
+  const card = page.getByRole("region", { name: "Today's workout" });
+  await expect(card).toBeVisible();
+  const cardBox = await box(card);
+  const weeks = page.locator(".calendar-week");
+  if ((await weeks.count()) > 0)
+    expect(cardBox.y).toBeLessThan((await box(weeks.first())).y);
+  const css = (p: string) =>
+    card.evaluate((e, k) => getComputedStyle(e).getPropertyValue(k), p);
+  expect(await css("border-top-left-radius")).toBe("12px");
+  expect(await css("padding-left")).toBe("20px");
+  expect(await css("padding-right")).toBe("20px");
+  for (const [theme, color] of [
+    ["dark", "rgb(34, 42, 68)"],
+    ["light", "rgb(227, 233, 255)"],
+  ] as const) {
+    await page.evaluate(
+      (t) => document.documentElement.setAttribute("data-theme", t),
+      theme,
+    );
+    expect(await css("background-color")).toBe(color);
+  }
+  await expect(card.locator(".today-workout__name")).toHaveCSS(
+    "font-size",
+    "24px",
+  );
+  const ride = card.getByRole("button", { name: "Ride Today tempo" });
+  const rb = await box(ride);
+  expect(Math.abs(rb.width - (cardBox.width - 40))).toBeLessThanOrEqual(1);
+  expect(rb.height).toBeGreaterThanOrEqual(44);
+  for (const c of [
+    card.getByLabel("Move to"),
+    card.getByRole("button", { name: "Remove" }),
+  ]) {
+    await expect(c).toBeVisible();
+    expect((await box(c)).height).toBeGreaterThanOrEqual(44);
+  }
+  await expect(
+    page.locator(".calendar-day").filter({ hasText: "Today tempo" }),
+  ).toHaveCount(0);
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+  expect(await layoutFaults(page)).toEqual([]);
+  await ride.click();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Today tempo" }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start Ride" })).toBeVisible();
 });
