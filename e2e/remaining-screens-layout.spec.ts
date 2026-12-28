@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { chooseCalendarView } from "./calendarMenu";
 import {
   completeSetup,
   fakeAccount,
@@ -157,7 +158,7 @@ for (const theme of ["Dark", "Light"] as const) {
       await page.keyboard.press("Enter");
       await expect(planAhead).toHaveAttribute("aria-expanded", "true");
       await fits(page, "Calendar Weeks");
-      await button(page, "List").click();
+      await chooseCalendarView(page, "List");
       await expect(page.getByRole("table")).toContainText("Short ride");
       await fits(page, "Calendar List");
     });

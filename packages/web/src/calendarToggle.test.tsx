@@ -42,7 +42,8 @@ describe("Calendar screen", () => {
 
 describe("Calendar redesign", () => {
   it("has Plan a Workout as a header icon, no This week box and no week paging buttons", () => {
-    expect(html).toContain('aria-label="Plan a Workout"');
+    expect(html).toContain(">Plan a Workout</button>");
+    expect(html).not.toContain('aria-label="Plan a Workout"');
     expect(html).not.toMatch(/btn--primary[^>]*>Plan a Workout</);
     expect(html).not.toContain('aria-label="This week"');
     expect(html).not.toContain("Previous week");

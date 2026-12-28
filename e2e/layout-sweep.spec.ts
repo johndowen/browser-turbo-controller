@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { WHATS_NEW } from "../packages/web/src/whatsNew";
 import { installFakeBluetooth } from "../scripts/shots/fakeBluetooth.mjs";
+import { chooseCalendarView } from "./calendarMenu";
 import { answerAccount } from "./fakeAccount";
 import {
   completeSetup,
@@ -665,7 +666,9 @@ test("Account sync panel fits the width while syncing, failed and synced", {
     },
   );
   await openAccountScreen(page);
-  const panel = page.getByRole("region", { name: "Your data on this device" });
+  const panel = page.getByRole("region", {
+    name: "Your data on this device",
+  });
   await expect(panel.getByText("Syncing…").first()).toBeVisible();
   expect(await layoutFaults(page), "Account sync, syncing").toEqual([]);
   mode = "fail";
@@ -1641,7 +1644,7 @@ test("a Ride's analysis shows no Coach log and fits the width, with every contro
     );
   });
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
-  await page.getByRole("button", { name: "List", exact: true }).click();
+  await chooseCalendarView(page, "List");
   await page.getByRole("button", { name: "Open" }).first().click();
   await expect(page.getByText("What the Coach said")).toHaveCount(0);
   expect(await layoutFaults(page), "Ride analysis").toEqual([]);

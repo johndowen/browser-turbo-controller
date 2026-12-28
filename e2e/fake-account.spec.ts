@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { chooseCalendarView } from "./calendarMenu";
 import {
   completeSetup,
   fakeAccount,
@@ -463,7 +464,7 @@ test("2109-S2 reopening the Calendar waits for the account's list, in Weeks and 
   await page.getByRole("button", { name: "Calendar" }).first().click();
   await expect(page.getByText("Loading your Rides…")).toBeVisible();
   await expect(card).toHaveCount(0);
-  await page.getByRole("button", { name: "List", exact: true }).click();
+  await chooseCalendarView(page, "List");
   await expect(page.getByText("Loading your Rides…")).toBeVisible();
   await expect(page.getByText("Alpha ride")).toHaveCount(0);
   release();

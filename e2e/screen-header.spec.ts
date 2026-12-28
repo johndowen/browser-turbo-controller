@@ -61,9 +61,12 @@ test("1005-S3 Plan a Workout and New Workout are header icon buttons", async ({
       .getByRole("button", { name: "New Workout" }),
   ).toBeVisible();
   await open(page, "Calendar");
+  await page
+    .locator('header.screen-header summary[aria-label="More actions"]')
+    .click();
   await expect(
     page
-      .locator("header.screen-header")
+      .locator("header.screen-header .calendar-menu__panel")
       .getByRole("button", { name: "Plan a Workout" }),
   ).toBeVisible();
   await expect(

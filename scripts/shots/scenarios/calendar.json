@@ -2,6 +2,8 @@
   "steps": [
     { "click": "Calendar" },
     { "shot": "calendar" },
+    { "click": { "css": "summary[aria-label=\"More actions\"]" } },
+    { "shot": "calendar-more-actions" },
     { "click": "Plan a Workout" },
     { "shot": "calendar-plan-a-workout" }
   ]
