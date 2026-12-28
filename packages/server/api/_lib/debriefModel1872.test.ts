@@ -51,6 +51,7 @@ const GOOD =
 const fakeAi = (reply: () => unknown) => {
   type Inputs = {
     messages: { role: string; content: string }[];
+    chat_template_kwargs?: unknown;
     response_format: {
       type: string;
       json_schema: { schema: { required: string[] } };
@@ -561,4 +562,24 @@ test("2157-S2 the writer rejects with a DebriefFailure naming why", async (t) =>
     assert.equal(failure.reason, reason);
     assert.equal(failure.check, check);
   }
+});
+
+test("2172-S1 the request turns thinking off", async (t) => {
+  t.mock.method(console, "log", () => {});
+  const { ai, calls } = fakeAi(() => answer(GOOD));
+  await model?.workersAiDebriefWriter(ai)(facts);
+  assert.deepEqual(calls[0]?.inputs.chat_template_kwargs, {
+    enable_thinking: false,
+  });
+});
+
+test("2172-S2 the system message tells the model to copy numbers exactly", async (t) => {
+  t.mock.method(console, "log", () => {});
+  const { ai, calls } = fakeAi(() => answer(GOOD));
+  await model?.workersAiDebriefWriter(ai)(facts);
+  assert.ok(
+    calls[0]?.inputs.messages[0]?.content.includes(
+      "Copy each number exactly as given; do not add, subtract, average or round numbers together.",
+    ),
+  );
 });
