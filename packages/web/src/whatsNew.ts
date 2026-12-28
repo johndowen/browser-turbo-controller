@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "485ab84f11c5c7841f553f3b1e38a38e797337253c3e20871c5ffcc99967c307";
+  "f38719f569a49b6dea9bcafa6a05156eeaa124eb16265ef3de0072956850f2e9";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "home-screen",
+    date: "2026-12-28",
+    kind: "feature",
+    text: "On a phone the Calendar is a calm home screen: each Ride is a large card with a big picture and three numbers, and today's Workout is on top with a Ride button.",
+  },
   {
     id: "debrief-written",
     date: "2026-12-28",
