@@ -231,3 +231,58 @@ export function ImportResults({
     </ul>
   );
 }
+
+export function UploadFit({
+  commands,
+  library,
+  onClose,
+  onImported,
+  onResult,
+  onError,
+}: {
+  commands: RideCommands;
+  library: Library;
+  onClose: () => void;
+  onImported: () => void;
+  onResult: (result: FileImport[]) => void;
+  onError: (message: string) => void;
+}) {
+  const rider = useRiderSettings(library);
+  const input = useRef<HTMLInputElement>(null);
+  const pick = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    try {
+      const read = await Promise.all(
+        [...files].map(async (f) => ({
+          name: f.name,
+          bytes: new Uint8Array(await f.arrayBuffer()),
+        })),
+      );
+      onClose();
+      onResult(
+        await commands.importFit(read, {
+          ftp: rider.ftp,
+          thresholdHeartRate: rider.thresholdHeartRate,
+        }),
+      );
+      onImported();
+    } catch (e) {
+      onError(e instanceof Error ? e.message : String(e));
+    } finally {
+      if (input.current) input.current.value = "";
+    }
+  };
+  return (
+    <>
+      <Button onClick={() => input.current?.click()}>Upload FIT files…</Button>
+      <input
+        ref={input}
+        type="file"
+        accept=".fit"
+        multiple
+        hidden
+        onChange={(e) => void pick(e.target.files)}
+      />
+    </>
+  );
+}

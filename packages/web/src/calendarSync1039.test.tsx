@@ -122,3 +122,19 @@ it("2163-S1 Sync, Plan a Workout and the view choice sit in one More actions men
   expect(outPanel).toContain('aria-label="Calendar view"');
   expect(out).not.toContain(">Sync</button>");
 });
+
+it("2189-S1 the More actions menu holds Upload FIT files… after Plan a Workout, before the view choice", () => {
+  const html = calendar("me");
+  const panel = html.slice(
+    html.indexOf("calendar-menu__panel"),
+    html.indexOf("</details>", html.indexOf("calendar-menu__panel")),
+  );
+  const piece =
+    '>Plan a Workout</button><button type="button" class="btn">Upload FIT files…</button><input type="file" accept=".fit" multiple="" hidden=""/>';
+  expect(panel).toContain(piece);
+  expect(panel.indexOf('aria-label="Calendar view"')).toBeGreaterThan(
+    panel.indexOf(piece),
+  );
+  expect(html).not.toContain("Import results for FIT files");
+  expect(calendar(null)).toContain(">Upload FIT files…</button>");
+});
