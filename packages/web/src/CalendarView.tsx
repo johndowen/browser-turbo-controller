@@ -30,7 +30,7 @@ import { riderSettings } from "./accountSettings.js";
 import { CalendarSync, calendarSyncState } from "./CalendarSync.js";
 import { EmptyCalendar } from "./calendarGuide.js";
 import type { CalendarListShown, CalendarRange } from "./calendarRange.js";
-import { DayMenu, ImportResults } from "./DayMenu.js";
+import { DayMenu, ImportResults, UploadFit } from "./DayMenu.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
 import { FtpTestMark } from "./FtpTestMark.js";
 import {
@@ -250,6 +250,7 @@ export function CalendarView({
   const [importResults, setImportResults] = useState<
     ReadonlyMap<string, FileImport[]>
   >(new Map());
+  const [fitResults, setFitResults] = useState<FileImport[] | null>(null);
   const [placing, setPlacing] = useState(false);
   const ftp = riderSettings(library, {}).ftp;
   const [mode, setMode] = useState<"weeks" | "list">(
@@ -459,6 +460,14 @@ export function CalendarView({
                 >
                   Plan a Workout
                 </Button>
+                <UploadFit
+                  commands={commands}
+                  library={library}
+                  onClose={closeMenu}
+                  onImported={() => setVersion((v) => v + 1)}
+                  onResult={setFitResults}
+                  onError={(m) => setError(m)}
+                />
                 <FilterBar
                   label="Calendar view"
                   value={mode}
@@ -474,6 +483,9 @@ export function CalendarView({
               </CalendarMenu>
             }
           />
+          {fitResults ? (
+            <ImportResults label="FIT files" result={fitResults} />
+          ) : null}
           {offlineNote ? <p role="status">{offlineNote}</p> : null}
           {plansNote ? <p role="status">{plansNote}</p> : null}
           {waitingNote ? (
