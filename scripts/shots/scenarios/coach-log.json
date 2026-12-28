@@ -61,6 +61,7 @@
       "click": "Finish and save"
     },
     { "click": "Go to Calendar" },
+    { "click": { "css": ".calendar-menu > summary" } },
     {
       "click": "List"
     },
