@@ -345,3 +345,6 @@
 .calendar-menu__panel .calendar-sync-bar {
   margin: 0;
 }
+.calendar-menu__panel .calendar-sync-bar button {
+  flex: 1 1 auto;
+}
