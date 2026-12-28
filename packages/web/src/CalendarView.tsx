@@ -61,8 +61,9 @@ import type { RideCommands, WaitingRides } from "./waitingRides.js";
 import "./calendar.css";
 import { peakReach, type RideSyncState, type SeasonPlan } from "@turbo/core";
 import { PLAN_NOT_SAVED } from "./accountPlans.js";
+import { CalendarMenu } from "./CalendarMenu.js";
 import { Button, Card, Chip, FilterBar } from "./components.js";
-import { AccountContext, HeaderAction, ScreenHeader } from "./ScreenHeader.js";
+import { AccountContext, ScreenHeader } from "./ScreenHeader.js";
 
 const NARROW_QUERY = "(max-width: 800px)";
 const num = (v: number | null) => (v === null ? "–" : String(Math.round(v)));
@@ -244,6 +245,10 @@ export function CalendarView({
     startInList ? "list" : "weeks",
   );
   const [listOpen, setListOpen] = useState(false);
+  const menuRef = useRef<HTMLDetailsElement>(null);
+  const closeMenu = () => {
+    if (menuRef.current) menuRef.current.open = false;
+  };
   const [planKey, setPlanKey] = useState(0);
   const [planDate, setPlanDate] = useState<string | null>(null);
 
@@ -419,15 +424,35 @@ export function CalendarView({
           <ScreenHeader
             title="Calendar"
             action={
-              <HeaderAction
-                label="Plan a Workout"
-                icon="calendar"
-                onClick={() => {
-                  setMode("weeks");
-                  setPlanDate(null);
-                  setPlanKey((k) => k + 1);
-                }}
-              />
+              <CalendarMenu menuRef={menuRef}>
+                <CalendarSync
+                  signedIn={account.who !== null}
+                  state={syncState}
+                  onSync={syncNow}
+                />
+                <Button
+                  onClick={() => {
+                    setMode("weeks");
+                    setPlanDate(null);
+                    setPlanKey((k) => k + 1);
+                    closeMenu();
+                  }}
+                >
+                  Plan a Workout
+                </Button>
+                <FilterBar
+                  label="Calendar view"
+                  value={mode}
+                  onChange={(m) => {
+                    setMode(m);
+                    closeMenu();
+                  }}
+                  options={[
+                    { value: "weeks", label: "Weeks" },
+                    { value: "list", label: "List" },
+                  ]}
+                />
+              </CalendarMenu>
             }
           />
           {offlineNote ? <p role="status">{offlineNote}</p> : null}
@@ -447,20 +472,6 @@ export function CalendarView({
               {!retrying && retryFailure ? ` ${retryFailure}` : null}
             </p>
           ) : null}
-          <CalendarSync
-            signedIn={account.who !== null}
-            state={syncState}
-            onSync={syncNow}
-          />
-          <FilterBar
-            label="Calendar view"
-            value={mode}
-            onChange={setMode}
-            options={[
-              { value: "weeks", label: "Weeks" },
-              { value: "list", label: "List" },
-            ]}
-          />
         </>
       )}
       {mode === "list" && accountList === "loading" ? (

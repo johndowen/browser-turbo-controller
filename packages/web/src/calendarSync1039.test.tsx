@@ -88,3 +88,37 @@ it("1039-S3 signed out Calendar shows no Sync button", () => {
   expect(calendar(null)).not.toContain(">Sync</button>");
   expect(calendar("me")).toContain("Sync");
 });
+
+it("2163-S1 Sync, Plan a Workout and the view choice sit in one More actions menu", () => {
+  setSyncStatus("rides", { phase: "never" });
+  const html = calendar("me");
+  const header = html.slice(
+    html.indexOf('<header class="screen-header">'),
+    html.indexOf("</header>"),
+  );
+  expect(header).toContain('<details class="calendar-menu">');
+  expect(header).toContain('<summary aria-label="More actions"');
+  const panel = header.slice(
+    header.indexOf("calendar-menu__panel"),
+    header.indexOf("</details>"),
+  );
+  const sync = panel.indexOf(">Sync</button>");
+  const plan = panel.indexOf(">Plan a Workout</button>");
+  const view = panel.indexOf('aria-label="Calendar view"');
+  expect(sync).toBeGreaterThan(-1);
+  expect(plan).toBeGreaterThan(sync);
+  expect(view).toBeGreaterThan(plan);
+  expect(html).not.toContain('aria-label="Plan a Workout"');
+  expect(html.split("calendar-sync-bar").length).toBe(
+    header.split("calendar-sync-bar").length,
+  );
+  expect(html.split('aria-label="Calendar view"').length).toBe(2);
+  const out = calendar(null);
+  const outPanel = out.slice(
+    out.indexOf("calendar-menu__panel"),
+    out.indexOf("</details>"),
+  );
+  expect(outPanel).toContain(">Plan a Workout</button>");
+  expect(outPanel).toContain('aria-label="Calendar view"');
+  expect(out).not.toContain(">Sync</button>");
+});
