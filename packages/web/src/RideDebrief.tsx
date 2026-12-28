@@ -9,7 +9,7 @@ import { localDay } from "@turbo/core";
 import { useContext, useSyncExternalStore } from "react";
 import { accountBandsLoader, rideBestsLoader } from "./accountAnswers.js";
 import { useAccountAuth } from "./accountAuth.js";
-import { useAccountSettings } from "./accountSettings.js";
+import { useAccountSettings, useSaveSetting } from "./accountSettings.js";
 import { fetchCalendarRange } from "./calendarRange.js";
 import { Button } from "./components.js";
 import { debriefFacts } from "./debriefFacts.js";
@@ -181,6 +181,16 @@ export function DebriefStatus({
   );
 }
 
+export function DebriefOff({ onTurnOn }: { onTurnOn: () => void }) {
+  return (
+    <section className="ride-debrief" aria-labelledby="ride-debrief-title">
+      <h3 id="ride-debrief-title">Debrief</h3>
+      <p className="muted">Ride numbers only: no location, name or email.</p>
+      <Button onClick={onTurnOn}>Turn on AI debrief</Button>
+    </section>
+  );
+}
+
 function DebriefQuery({
   rideId,
   analysis,
@@ -196,6 +206,7 @@ function DebriefQuery({
     () => onlineManager.isOnline(),
     () => onlineManager.isOnline(),
   );
+  const saveSetting = useSaveSetting(token);
   const ask = shouldAskDebrief({ rideId, switchOn: values?.rideDebrief });
   const query = useQuery({
     queryKey: ["rideDebrief", rideId, 2],
@@ -219,7 +230,14 @@ function DebriefQuery({
       return found;
     },
   });
-  if (!ask) return null;
+  if (!ask) {
+    if (values === undefined) return null;
+    return (
+      <DebriefOff
+        onTurnOn={() => saveSetting.mutate({ key: "rideDebrief", value: true })}
+      />
+    );
+  }
   if (query.data) return <DebriefSection debrief={query.data} />;
   if (query.isError)
     return (

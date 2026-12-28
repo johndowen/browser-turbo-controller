@@ -447,9 +447,68 @@ describe("2154 DebriefStatus and the panel", () => {
       const out = html(failed);
       expect(out).toContain("Your debrief could not be written.");
       expect(out).toContain("Try again");
-      expect(html(make(false))).not.toContain("ride-debrief");
+      expect(html(make(false))).not.toContain("Writing your debrief…");
     } finally {
       onlineManager.setOnline(true);
     }
+  });
+});
+
+describe("2156 DebriefOff and the panel with the debrief off", () => {
+  it("2156-S1 DebriefOff offers one Turn on AI debrief button", () => {
+    const Off = mod?.DebriefOff;
+    expect(typeof Off).toBe("function");
+    if (typeof Off !== "function") return;
+    let turned = 0;
+    const el = Off({ onTurnOn: () => (turned += 1) });
+    const html = renderToStaticMarkup(el);
+    expect(html).toContain(
+      '<section class="ride-debrief" aria-labelledby="ride-debrief-title"><h3 id="ride-debrief-title">Debrief</h3><p class="muted">Ride numbers only: no location, name or email.</p>',
+    );
+    expect(html.match(/<button/g)?.length).toBe(1);
+    expect(html).toContain("Turn on AI debrief</button>");
+    const find = (n: unknown): (() => void) | undefined => {
+      if (typeof n !== "object" || n === null || !("props" in n)) return;
+      const props = n.props;
+      if (typeof props !== "object" || props === null) return;
+      if ("onClick" in props && typeof props.onClick === "function") {
+        const click = props.onClick;
+        return () => click();
+      }
+      if (!("children" in props)) return;
+      for (const k of [props.children].flat()) {
+        const f = find(k);
+        if (f) return f;
+      }
+    };
+    find(el)?.();
+    expect(turned).toBe(1);
+  });
+  it("2156-S2 the panel offers Turn on AI debrief when off, nothing with no settings", async () => {
+    const panel = mod?.RideDebriefPanel;
+    expect(typeof panel).toBe("function");
+    if (typeof panel !== "function") return;
+    const { QueryClient, QueryClientProvider } = await import(
+      "@tanstack/react-query"
+    );
+    const { SETTINGS_KEY } = await import("./accountSettings.js");
+    const Panel = panel;
+    const html = (data?: Record<string, unknown>) => {
+      const client = new QueryClient();
+      if (data) client.setQueryData(SETTINGS_KEY, data);
+      return renderToStaticMarkup(
+        <QueryClientProvider client={client}>
+          <Panel rideId="r1" analysis={bare} />
+        </QueryClientProvider>,
+      );
+    };
+    for (const data of [{ rideDebrief: false }, {}]) {
+      const out = html(data);
+      expect(out).toContain("Turn on AI debrief");
+      expect(out).not.toContain("Writing your debrief…");
+    }
+    const none = html();
+    expect(none).not.toContain("Turn on AI debrief");
+    expect(none).not.toContain("ride-debrief");
   });
 });
