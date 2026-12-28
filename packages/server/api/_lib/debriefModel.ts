@@ -17,6 +17,7 @@ export interface DebriefAi {
 const SYSTEM = [
   "You are a cycling coach writing a short debrief of one Ride.",
   "Use only the numbers in the user's JSON. Do not invent any.",
+  "Copy each number exactly as given; do not add, subtract, average or round numbers together.",
   "Say nothing about anything the JSON does not give.",
   "Write times as seconds under a minute, whole minutes (rounded down) under an hour, then hours and minutes.",
   "Quote cadence in rpm whenever you mention cadence or leg speed.",
@@ -52,6 +53,7 @@ export const workersAiDebriefWriter =
             { role: "system", content: SYSTEM },
             { role: "user", content: JSON.stringify(facts) },
           ],
+          chat_template_kwargs: { enable_thinking: false },
           response_format: {
             type: "json_schema",
             json_schema: { name: "debrief", schema: SCHEMA },
