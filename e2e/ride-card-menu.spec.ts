@@ -115,25 +115,22 @@ test("2160-S3 the phone Ride card is large, with its numbers and 28px between ca
 }) => {
   await openCalendar(page, PHONE);
   const card = page.locator(".calendar-day .calendar-phone-ride").first();
-  const css = (sel: string, prop: string) =>
-    card
-      .locator(sel)
-      .first()
-      .evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
-  const own = (prop: string) =>
-    card.evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
-  expect(await own("border-top-width")).toBe("0px");
-  expect(await own("padding-left")).toBe("20px");
-  expect(await own("padding-right")).toBe("20px");
-  expect(await css(".ride-card-title b", "font-size")).toBe("24px");
-  expect((await card.locator("svg.calendar-graph").boundingBox())?.height).toBe(
-    150,
+  await expect(card).toHaveCSS("border-top-width", "0px");
+  await expect(card).toHaveCSS("padding-left", "20px");
+  await expect(card).toHaveCSS("padding-right", "20px");
+  await expect(card.locator(".ride-card-title b").first()).toHaveCSS(
+    "font-size",
+    "24px",
   );
+  await expect
+    .poll(
+      async () =>
+        (await card.locator("svg.calendar-graph").boundingBox())?.height,
+    )
+    .toBe(150);
   for (const dd of await card.locator(".ride-card-numbers dd").all()) {
-    expect(await dd.evaluate((e) => getComputedStyle(e).fontSize)).toBe("26px");
-    expect(await dd.evaluate((e) => getComputedStyle(e).fontWeight)).toBe(
-      "600",
-    );
+    await expect(dd).toHaveCSS("font-size", "26px");
+    await expect(dd).toHaveCSS("font-weight", "600");
   }
   for (const [theme, colour] of [
     ["dark", "rgb(154, 161, 180)"],
@@ -144,17 +141,18 @@ test("2160-S3 the phone Ride card is large, with its numbers and 28px between ca
       theme,
     );
     for (const dt of await card.locator(".ride-card-numbers dt").all()) {
-      expect(await dt.evaluate((e) => getComputedStyle(e).fontSize)).toBe(
-        "14px",
-      );
-      expect(await dt.evaluate((e) => getComputedStyle(e).color)).toBe(colour);
+      await expect(dt).toHaveCSS("font-size", "14px");
+      await expect(dt).toHaveCSS("color", colour);
     }
   }
   const hosts = page.locator(".calendar-day .ride-menu-host");
-  const a = await hosts.nth(0).boundingBox();
-  const b = await hosts.nth(1).boundingBox();
-  if (!a || !b) throw new Error("no Ride boxes");
-  expect(b.y - (a.y + a.height)).toBe(28);
+  await expect
+    .poll(async () => {
+      const a = await hosts.nth(0).boundingBox();
+      const b = await hosts.nth(1).boundingBox();
+      return a && b ? b.y - (a.y + a.height) : null;
+    })
+    .toBe(28);
   expect(
     await page.evaluate(
       () =>
@@ -194,27 +192,34 @@ test("2182-S3 the phone Calendar is calm, edge to edge, labels above numbers", a
   await expect(page.locator(".plan-calendar")).toBeHidden();
   await expect(page.locator(".calendar-week-total")).toHaveCount(0);
   await expect(page.locator(".calendar-week-line").first()).toBeVisible();
-  expect(
-    await page
-      .locator(".calendar-week")
-      .first()
-      .evaluate((e) => getComputedStyle(e).borderTopWidth),
-  ).toBe("0px");
-  const card = page.locator(".calendar-day .calendar-phone-ride").first();
-  const box = await card.boundingBox();
-  const client = await page.evaluate(
-    () => document.documentElement.clientWidth,
+  await expect(page.locator(".calendar-week").first()).toHaveCSS(
+    "border-top-width",
+    "0px",
   );
-  if (!box) throw new Error("no card");
-  expect(box.x).toBeGreaterThanOrEqual(0);
-  expect(box.x).toBeLessThanOrEqual(1);
-  expect(box.x + box.width).toBeGreaterThanOrEqual(client - 1);
-  expect(box.x + box.width).toBeLessThanOrEqual(client);
+  const card = page.locator(".calendar-day .calendar-phone-ride").first();
+  await expect
+    .poll(async () => {
+      const box = await card.boundingBox();
+      const client = await page.evaluate(
+        () => document.documentElement.clientWidth,
+      );
+      if (!box) return false;
+      return (
+        box.x >= 0 &&
+        box.x <= 1 &&
+        box.x + box.width >= client - 1 &&
+        box.x + box.width <= client
+      );
+    })
+    .toBe(true);
   const row = card.locator("div").filter({ hasText: "Time" }).first();
-  const dt = await row.locator("dt", { hasText: "Time" }).boundingBox();
-  const dd = await row.locator("dd").boundingBox();
-  if (!dt || !dd) throw new Error("no Time row");
-  expect(dt.y + dt.height).toBeLessThanOrEqual(dd.y);
+  await expect
+    .poll(async () => {
+      const dt = await row.locator("dt", { hasText: "Time" }).boundingBox();
+      const dd = await row.locator("dd").boundingBox();
+      return dt && dd ? dt.y + dt.height <= dd.y : false;
+    })
+    .toBe(true);
   await page
     .locator('header.screen-header summary[aria-label="More actions"]')
     .click();
