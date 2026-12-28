@@ -8,11 +8,20 @@ import {
   ZONES,
 } from "@turbo/core";
 import type { Auth } from "./auth.js";
-import { DebriefFailure } from "./debriefCheck.js";
+import {
+  type DebriefCheck,
+  DebriefFailure,
+  type DebriefFailureReason,
+} from "./debriefCheck.js";
 import type { RideRecordsDb } from "./rideRecords.js";
 import type { SettingsDb } from "./settings.js";
 
 export { DebriefFailure };
+
+const logDebriefFailed = (debriefFailed: {
+  reason: DebriefFailureReason;
+  check?: DebriefCheck;
+}) => console.log(JSON.stringify({ debriefFailed }));
 
 export interface Debrief {
   readonly summary: string;
@@ -327,24 +336,16 @@ export async function handleRideDebrief(
         ((await deps.workouts?.list(userId)) ?? []).map((w) => w.id),
       );
       debrief = keepValidDebrief(await deps.write(facts), known);
-      if (!debrief)
-        console.log(
-          JSON.stringify({
-            debriefFailed: { reason: "refused", check: "shape" },
-          }),
-        );
+      if (!debrief) logDebriefFailed({ reason: "refused", check: "shape" });
     } catch (error) {
       debrief = null;
-      console.log(
-        JSON.stringify({
-          debriefFailed:
-            error instanceof DebriefFailure
-              ? {
-                  reason: error.reason,
-                  ...(error.check ? { check: error.check } : {}),
-                }
-              : { reason: "error" },
-        }),
+      logDebriefFailed(
+        error instanceof DebriefFailure
+          ? {
+              reason: error.reason,
+              ...(error.check ? { check: error.check } : {}),
+            }
+          : { reason: "error" },
       );
     }
     await deps.db.finish(userId, rideId, now, debrief);
