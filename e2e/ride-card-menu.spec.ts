@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { completeSetup, fakeAccount, layoutFaults, mainMenu } from "./helpers";
 
 const RIDE_LINES = (start: number) => [
@@ -237,7 +237,7 @@ test("2182-S3 the phone Calendar is calm, edge to edge, labels above numbers", a
   expect(await layoutFaults(page)).toEqual([]);
 });
 
-const box = async (l: import("@playwright/test").Locator) => {
+const box = async (l: Locator) => {
   const b = await l.boundingBox();
   if (!b) throw new Error("no box");
   return b;
