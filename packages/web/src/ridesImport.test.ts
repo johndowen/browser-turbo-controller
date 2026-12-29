@@ -2,14 +2,20 @@
 import "fake-indexeddb/auto";
 import {
   importedServerId,
+  importFit,
   memoryDeviceStore,
   memoryRideFileStore,
+  outdoorRideId,
   type RideUpload,
 } from "@turbo/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AuthClient } from "./auth.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
-import { importFitThroughRides, startRidesSync } from "./ridesSync.js";
+import {
+  httpRecordsClient,
+  importFitThroughRides,
+  startRidesSync,
+} from "./ridesSync.js";
 
 beforeEach(() => {
   const data = new Map<string, string>();
@@ -268,7 +274,6 @@ it("1785-S2 an outdoor Ride waiting under its account id is the only Ride sent, 
 });
 
 it("2198-S3 addRoute posts the line and maps the answers", async () => {
-  const { httpRecordsClient } = await import("./ridesSync.js");
   const make = (status: number, body: unknown) => {
     const seen: [RequestInfo | URL, RequestInit | undefined][] = [];
     const fetcher: typeof fetch = async (url, init) => {
@@ -307,8 +312,6 @@ it("2198-S3 addRoute posts the line and maps the answers", async () => {
 
 it("2198-S3 importing through the Rides module asks the account about a Ride it does not hold", async () => {
   const bytes = fit(5, 600);
-  const { importFit } = await import("@turbo/core");
-  const { outdoorRideId } = await import("@turbo/core");
   const parsed = importFit(bytes, THRESHOLDS);
   if (!parsed.ok) throw new Error("fit");
   const wire = importedServerId(outdoorRideId(parsed.ride));
