@@ -1142,7 +1142,7 @@ const cardSummary = (
   powerGraph,
 });
 
-for (const [width, height] of [[1280, 120]] as const) {
+for (const [width, height] of [[1280, 180]] as const) {
   test(`2213-S3 an outdoor Ride card shows its route shape, coloured by effort, at ${width}`, async ({
     page,
   }) => {
