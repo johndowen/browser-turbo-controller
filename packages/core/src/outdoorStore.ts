@@ -250,11 +250,17 @@ const outdoorRideFingerprint = (ride: OutdoorRide): RideFingerprint => ({
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
 
+export type AccountRoute = (
+  id: string,
+  line: string | null,
+) => Promise<"added" | "held" | "absent">;
+
 export async function importFitFiles(
   files: readonly FitFile[],
   thresholds: Thresholds,
   store: RideFileStore,
   isDeleted?: (id: string) => boolean | Promise<boolean>,
+  account?: AccountRoute,
 ): Promise<FileImport[]> {
   const results: FileImport[] = [];
   for (const { name, bytes, rideName, indoor } of files) {
@@ -304,6 +310,32 @@ export async function importFitFiles(
           message: "Already imported",
         });
         continue;
+      }
+      if (account) {
+        const route = ride.samples
+          .filter((s) => s.lat !== undefined && s.lng !== undefined)
+          .map((s) => [s.ts, s.lat, s.lng]);
+        const line =
+          route.length > 0
+            ? JSON.stringify({
+                type: ROUTE_TYPE,
+                ts: ride.startedAt,
+                points: route,
+              })
+            : null;
+        const answer = await account(id, line);
+        if (answer === "added") {
+          results.push({ name, status: "route-added" });
+          continue;
+        }
+        if (answer === "held") {
+          results.push({
+            name,
+            status: "duplicate",
+            message: "Already imported",
+          });
+          continue;
+        }
       }
       const incoming = outdoorRideFingerprint(ride);
       if ((await listRides(store)).some((r) => isSameRide(r, incoming))) {

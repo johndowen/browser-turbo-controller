@@ -6,6 +6,7 @@ import {
   importFitFiles,
   memoryRideFileStore,
   type OutdoorRide,
+  outdoorRideId,
   readOutdoorRide,
 } from "./index.js";
 
@@ -474,5 +475,62 @@ describe("2194-S1 importing again a Ride without a route adds the route", () => 
     );
     expect(d).toEqual(again);
     expect(await fresh.read(fid)).toHaveLength(1);
+  });
+});
+
+describe("2198-S1 importing again on a device that never held the Ride asks the account", () => {
+  const recs = (withPos: boolean): Rec[] =>
+    [0, 1, 2].map((t) => ({
+      t,
+      power: 100,
+      hr: 120,
+      ...(withPos
+        ? { pos: [51.5 + t * 0.00001, -0.1 - t * 0.00002] as const }
+        : {}),
+    }));
+  const run = async (withPos: boolean, answer: "added" | "held" | "absent") => {
+    const bytes = fit({ records: recs(withPos) });
+    const parsed = importFit(bytes, THRESHOLDS);
+    if (!parsed.ok) throw new Error("not ok");
+    const store = memoryRideFileStore();
+    const calls: [string, string | null][] = [];
+    const result = await importFitFiles(
+      [{ name: "again.fit", bytes }],
+      THRESHOLDS,
+      store,
+      undefined,
+      async (id, line) => {
+        calls.push([id, line]);
+        return answer;
+      },
+    );
+    return { parsed, store, calls, result };
+  };
+  it("2198-S1 an added route says route-added and holds nothing here", async () => {
+    const { parsed, store, calls, result } = await run(true, "added");
+    expect(result).toEqual([{ name: "again.fit", status: "route-added" }]);
+    expect(await store.ids()).toEqual([]);
+    expect(calls).toHaveLength(1);
+    const [first] = calls;
+    if (!first || first[1] === null) throw new Error("no route line sent");
+    expect(first[0]).toBe(outdoorRideId(parsed.ride));
+    expect(JSON.parse(first[1])).toEqual({
+      type: "outdoor-route",
+      ts: parsed.ride.startedAt,
+      points: parsed.ride.samples.map((s) => [s.ts, s.lat, s.lng]),
+    });
+  });
+  it("2198-S1 a held Ride with no positions says Already imported", async () => {
+    const { store, calls, result } = await run(false, "held");
+    expect(calls.map((c) => c[1])).toEqual([null]);
+    expect(result).toEqual([
+      { name: "again.fit", status: "duplicate", message: "Already imported" },
+    ]);
+    expect(await store.ids()).toEqual([]);
+  });
+  it("2198-S1 an absent Ride is imported", async () => {
+    const { store, result } = await run(false, "absent");
+    expect(result).toEqual([{ name: "again.fit", status: "imported" }]);
+    expect(await store.ids()).toHaveLength(1);
   });
 });

@@ -257,3 +257,41 @@ it("1785-S2 an outdoor Ride waiting under its account id is the only Ride sent, 
     [importedServerId("outdoor:x"), "old"].sort(),
   );
 });
+
+it("2198-S3 addRoute posts the line and maps the answers", async () => {
+  const { httpRecordsClient } = await import("./ridesSync.js");
+  const make = (status: number, body: unknown) => {
+    const seen: [RequestInfo | URL, RequestInit | undefined][] = [];
+    const fetcher: typeof fetch = async (url, init) => {
+      seen.push([url, init]);
+      return new Response(JSON.stringify(body), { status });
+    };
+    return { seen, client: httpRecordsClient("tok", fetcher) };
+  };
+  const ok = make(200, { added: true, version: 2 });
+  expect(typeof ok.client.addRoute).toBe("function");
+  expect(await ok.client.addRoute?.("abc", "L")).toBe("added");
+  expect(ok.seen).toEqual([
+    [
+      "/api/records-rides?route=abc",
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer tok",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ line: "L" }),
+      },
+    ],
+  ]);
+  expect(await make(200, { added: false }).client.addRoute?.("a", "L")).toBe(
+    "held",
+  );
+  expect(await make(404, {}).client.addRoute?.("a", "L")).toBe("absent");
+  const msg = "The route could not reach your account. Try again later.";
+  await expect(make(503, {}).client.addRoute?.("a", "L")).rejects.toThrow(msg);
+  const down = httpRecordsClient("tok", async () => {
+    throw new Error("x");
+  });
+  await expect(down.addRoute?.("a", "L")).rejects.toThrow(msg);
+});
