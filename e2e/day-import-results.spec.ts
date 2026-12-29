@@ -2118,3 +2118,168 @@ test("2235-S3 the phone Calendar card's credit sits on its street map", async ({
   expect(await css("color")).toBe("rgb(26, 29, 38)");
   expect(await css("background-color")).toBe("rgba(255, 255, 255, 0.85)");
 });
+
+const countDurability = async (page: Page) => {
+  const seen = { asked: 0 };
+  await page.route("**/api/records-rides*", async (route) => {
+    if (route.request().url().includes("durability=1")) {
+      seen.asked += 1;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({ rides: [] }),
+      });
+      return;
+    }
+    await route.fallback();
+  });
+  return seen;
+};
+
+for (const width of [390, 1280]) {
+  test(`2237-S3 a heart-rate-only Ride's page leaves out the empty lines and sections at ${width}`, async ({
+    page,
+  }) => {
+    await mapSetUp(page, [
+      {
+        id: "hrroute",
+        name: "HR map ride",
+        at: START_MS,
+        lines: outdoorLines(START_MS, {
+          power: null,
+          heartRate: 150,
+          positioned: true,
+        }),
+      },
+    ]);
+    const seen = await countDurability(page);
+    await page.setViewportSize({ width, height: 800 });
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    await openRideByName(page, "HR map ride");
+    await expect(page.getByRole("region", { name: "Route map" })).toBeVisible();
+    await expect(
+      page
+        .getByRole("list", { name: "Time in heart-rate zones" })
+        .getByRole("listitem"),
+    ).toHaveText([
+      "Z1 Active recovery 0s 0%",
+      "Z2 Endurance 1m 100%",
+      "Z3 Tempo 0s 0%",
+      "Z4 Threshold 0s 0%",
+      "Z5 VO2max 0s 0%",
+    ]);
+    const label = page.locator(".ride-zones-label");
+    await expect(label).toHaveText(["Heart rate"]);
+    const color = () => label.evaluate((e) => getComputedStyle(e).color);
+    expect(await color()).toBe("rgb(154, 161, 180)");
+    await expect(
+      page.getByRole("heading", {
+        name: "Time in zones",
+        exact: true,
+        level: 3,
+      }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("list", { name: "Time in power zones" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Your bests", exact: true }),
+    ).toHaveCount(0);
+    for (const t of [
+      "This Ride has no power data in the account.",
+      "No power on this Ride, so no power zones.",
+      "No power on this Ride, so no bests.",
+    ])
+      await expect(page.getByText(t)).toHaveCount(0);
+    await expect.poll(() => seen.asked).toBeGreaterThan(0);
+    await expect(
+      page.getByRole("region", { name: "Heart-rate drift" }),
+    ).toHaveCount(0);
+    await expect(page.getByText(/^Nothing to measure/)).toHaveCount(0);
+    const more = page.locator(".ride-more > summary");
+    await expect(more).toHaveText("More numbers");
+    await more.click();
+    await expect(page.locator(".ride-more dt")).toHaveCount(0);
+    await expect(
+      page.locator(".ride-more .outdoor-panel p").first(),
+    ).toHaveText("Outdoor Ride. Load 1 (from heart rate).");
+    expect(await layoutFaults(page)).toEqual([]);
+    await page.evaluate(() =>
+      document.documentElement.setAttribute("data-theme", "light"),
+    );
+    expect(await color()).toBe("rgb(84, 93, 112)");
+    expect(await layoutFaults(page)).toEqual([]);
+  });
+
+  test(`2237-S4 an indoor Ride with no heart rate shows its Laps as a list at ${width}`, async ({
+    page,
+  }) => {
+    await mapSetUp(page, [
+      {
+        id: "nohr",
+        name: "No HR ride",
+        at: START_MS,
+        lines: calendarRideLines(START_MS, null),
+      },
+    ]);
+    const seen = await countDurability(page);
+    await page.setViewportSize({ width, height: 800 });
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    await openRideByName(page, "No HR ride");
+    await expect(
+      page.getByRole("list", { name: "Time in power zones" }),
+    ).toBeVisible();
+    await expect(page.locator(".ride-zones-label")).toHaveText(["Power"]);
+    await expect(
+      page.getByRole("list", { name: "Time in heart-rate zones" }),
+    ).toHaveCount(0);
+    for (const t of [
+      "No heart rate on this Ride, so no heart-rate zones.",
+      "Set your threshold heart rate in Settings to see heart-rate zones.",
+    ])
+      await expect(page.getByText(t)).toHaveCount(0);
+    await expect.poll(() => seen.asked).toBeGreaterThan(0);
+    await expect(
+      page.getByRole("region", { name: "Heart-rate drift" }),
+    ).toHaveCount(0);
+    const laps = page.getByRole("region", { name: "Laps", exact: true });
+    await expect(laps.locator("table")).toHaveCount(0);
+    const heading = laps.getByRole("heading", {
+      name: "Laps",
+      exact: true,
+      level: 3,
+    });
+    const css = (l: Locator, p: string) =>
+      l.evaluate((e, q) => getComputedStyle(e).getPropertyValue(q), p);
+    expect(await css(heading, "font-size")).toBe("18px");
+    expect(await css(heading, "margin-top")).toBe("28px");
+    await expect(laps.locator(".ride-lap-name")).toHaveText(["Warmup"]);
+    await expect(laps.locator("dt")).toHaveText([
+      "Start",
+      "Length",
+      "Avg power",
+      "Target hit",
+    ]);
+    await expect(laps.locator("dd")).toHaveText([
+      "0:00",
+      "0:30",
+      "150\u00a0W",
+      "150%",
+    ]);
+    const dt = laps.locator("dt").first();
+    expect(await css(dt, "font-size")).toBe("14px");
+    expect(await css(dt, "color")).toBe("rgb(154, 161, 180)");
+    expect(await css(laps.locator("dd").first(), "font-size")).toBe("16px");
+    const li = laps.locator("li").first();
+    expect(await css(li, "border-top-width")).toBe("0px");
+    expect(await css(li, "background-color")).toBe("rgba(0, 0, 0, 0)");
+    expect(await layoutFaults(page)).toEqual([]);
+    await page.evaluate(() =>
+      document.documentElement.setAttribute("data-theme", "light"),
+    );
+    expect(await css(dt, "color")).toBe("rgb(84, 93, 112)");
+    expect(await layoutFaults(page)).toEqual([]);
+  });
+}
