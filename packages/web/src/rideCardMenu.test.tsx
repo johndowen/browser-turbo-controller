@@ -301,3 +301,11 @@ it("2160-S4 the phone Ride card is a button that opens the Ride, beside the menu
   );
   expect(out).toContain("Actions for Sweet");
 });
+
+it("2244-S1 a big-screen Calendar Ride card sets no outline width on any side", () => {
+  const css = readFileSync(new URL("./calendar.css", import.meta.url), "utf8");
+  const rule = /\n {2}\.calendar-desk-ride \{([^}]*)\}/.exec(css);
+  expect(rule).not.toBeNull();
+  expect(rule?.[1]).toMatch(/border-width:\s*0;/);
+  expect(rule?.[1]).not.toMatch(/border-top-width/);
+});
