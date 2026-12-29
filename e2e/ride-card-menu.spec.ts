@@ -413,3 +413,58 @@ test("2209-S1 a week's line of totals has 12px of clear space above its first Ri
     .toBe(12);
   expect(await layoutFaults(page)).toEqual([]);
 });
+
+test("2212-S1 going back shows the screen and its menu item at once, a tap keeps its fade", async ({
+  page,
+}) => {
+  await openCalendar(page, PHONE);
+  await mainMenu(page).getByRole("button", { name: "Fitness" }).click();
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/fitness$/);
+  await expect(
+    page.getByRole("heading", { name: "Fitness", exact: true }),
+  ).toBeVisible();
+  const main = page.locator("main#main");
+  await expect(main).toHaveAttribute("data-nav", "back");
+  await expect(page.locator("main#main > .screen")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  const fitness = mainMenu(page).getByRole("button", { name: "Fitness" });
+  await expect(fitness).toHaveAttribute("aria-current", "page");
+  await expect(fitness).toHaveCSS("transition-duration", "0s");
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Calendar", exact: true }),
+  ).toBeVisible();
+  await expect(main).not.toHaveAttribute("data-nav", /.*/);
+  await expect(page.locator("main#main > .screen")).toHaveCSS(
+    "animation-name",
+    "screen-in",
+  );
+  const calendar = mainMenu(page).getByRole("button", { name: "Calendar" });
+  await expect(calendar).toHaveAttribute("aria-current", "page");
+  await expect(calendar).toHaveCSS("transition-duration", "0.12s, 0.12s");
+});
+
+test("2212-S2 swiping back from a Ride shows the Calendar and its menu item at once", async ({
+  page,
+}) => {
+  await openCalendar(page, PHONE);
+  await page
+    .locator(".calendar-day .calendar-phone-ride")
+    .first()
+    .dispatchEvent("click");
+  await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "Back" })).toHaveCount(0);
+  await expect(page.locator("main#main")).toHaveAttribute("data-nav", "back");
+  await expect(page.locator("main#main > .screen")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  const calendar = mainMenu(page).getByRole("button", { name: "Calendar" });
+  await expect(calendar).toHaveAttribute("aria-current", "page");
+  await expect(calendar).toHaveCSS("transition-duration", "0s");
+});

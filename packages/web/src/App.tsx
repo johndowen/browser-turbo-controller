@@ -23,7 +23,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useLocation, useNavigate, useNavigationType } from "react-router";
 import { AccountCalendar } from "./AccountCalendar.js";
 import { AccountFitness } from "./AccountFitness.js";
 import { AccountScreen } from "./AccountScreen.js";
@@ -248,6 +248,7 @@ export function App() {
   const [storageNotice, setStorageNotice] = useState<string | null>(null);
   const [writeError, setWriteError] = useState<string | null>(null);
   const location = useLocation();
+  const navigationType = useNavigationType();
   const navigate = useNavigate();
   const screen = screenFromPath(location.pathname);
   const setScreen = (next: Screen) => navigate(screenPath(next));
@@ -746,6 +747,7 @@ export function App() {
       <AccountContext.Provider value={accountState}>
         <main
           id="main"
+          data-nav={navigationType === "POP" ? "back" : undefined}
           tabIndex={-1}
           className={`app-main app-main--sidebar${navCollapsed ? " app-main--sidebar-collapsed" : ""}`}
         >

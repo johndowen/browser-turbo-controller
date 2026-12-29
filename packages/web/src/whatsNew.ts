@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "8457c5df79e4a323c860ba086017a14ccf3854c56c0fae2a9387ee234a3d7f62";
+  "dba05a636c77583903aa2cf89120602e7eff364687fd0a19f8e334bf7c426e40";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "back-no-flicker",
+    date: "2026-12-29",
+    kind: "fix",
+    text: "Going back with a swipe now shows the screen and its menu item at once, with no flash of the screen you left.",
+  },
   {
     id: "street-map-retry",
     date: "2026-12-29",
