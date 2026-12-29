@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "c171d8298b874f79d424fc65fe8adc945f61932e1b629fcf65488404a950da0c";
+  "63acd753eb8e352ff281638e1cd01788040474b6023e3284c3ddff161fdf189c";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "ride-route-map",
+    date: "2026-12-29",
+    kind: "feature",
+    text: "An outdoor Ride with a route now shows a street map at the top of its page, coloured by the zones you rode in.",
+  },
   {
     id: "back-closes-pages",
     date: "2026-12-29",

@@ -160,6 +160,20 @@ export function refetchOnFocus(): void {
   });
 }
 
+export const storedRideQuery = (
+  token: AnswerToken,
+  id: string,
+  fetcher: typeof fetch = (...args) => fetch(...args),
+) => ({
+  queryKey: ["storedRide", id] as const,
+  staleTime: 0,
+  queryFn: async (): Promise<string[]> => {
+    const lines = await fetchStoredRide(token, fetcher)(id);
+    if (lines === null) throw new Error("no stored ride");
+    return lines;
+  },
+});
+
 export const storedRideLoader =
   (
     client: QueryClient,
