@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "57497bf0e4a20ba540449f4b78149e530646564553057c23d998a71de174bff7";
+  "afcdc2b320efb6a7e315bcf5e01d874c8c7d22b2f348457f710f37285018a0ce";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "calendar-big-screen",
+    date: "2026-12-29",
+    kind: "feature",
+    text: "On a computer the Calendar's week is roomier: each Ride is a larger card with three numbers, and clicking it opens the Ride.",
+  },
   {
     id: "calm-ride-page",
     date: "2026-12-29",
