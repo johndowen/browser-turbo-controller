@@ -205,6 +205,9 @@ for (const size of sizes) {
       .click();
     await buttons.first().click();
     await menu.getByRole("menuitem", { name: "Open" }).click();
+    await expect(
+      page.getByRole("button", { name: "Back", exact: true }),
+    ).toBeVisible({ timeout: 15_000 });
     await expect(buttons).toBeVisible();
     await expect(page.getByRole("button", { name: "Delete…" })).toHaveCount(0);
     await expect(
