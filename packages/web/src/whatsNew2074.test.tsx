@@ -105,13 +105,13 @@ describe("2077 What's new lists everything", () => {
     expect(rule).toContain("overscroll-behavior: contain;");
   });
   it("2077-S4 the list starts with the What's new in Settings item", () => {
-    expect(WHATS_NEW[5]).toEqual({
+    expect(WHATS_NEW[6]).toEqual({
       id: "debrief-written",
       date: "2026-12-28",
       kind: "feature",
       text: "Every Ride now has a debrief, worked out by btc itself.",
     });
-    expect(WHATS_NEW.length).toBe(107);
+    expect(WHATS_NEW.length).toBe(108);
   });
   it("2077-S6 each group is newest first and Got it saves the newest item", () => {
     const J = [
@@ -134,7 +134,7 @@ describe("2077 What's new lists everything", () => {
 });
 
 it("2185-S3 the home screen line is in the list", () => {
-  expect(WHATS_NEW[4]).toEqual({
+  expect(WHATS_NEW[5]).toEqual({
     id: "home-screen",
     date: "2026-12-28",
     kind: "feature",
@@ -149,7 +149,7 @@ it("2195-S4 the newest item says a swipe back, Back or the menu closes pages", (
     kind: "feature",
     text: "A Ride, a Workout or your Account page now also closes with a swipe back, the browser's Back or a tap on its screen in the menu.",
   });
-  expect(WHATS_NEW.length).toBe(107);
+  expect(WHATS_NEW.length).toBe(108);
 });
 
 it("2202-S4 the newest item names the route average switch and the plain route", () => {
@@ -168,4 +168,20 @@ it("2204-S4 the newest item names the route point readout", () => {
   expect(item?.text).toBe(
     "Tap or click a Ride's route, or use the slider under the map, to see the power, heart rate and speed at that point.",
   );
+});
+
+it("2192-S3 the Calendar upload menu item comes before the home screen line", async () => {
+  const { WHATS_NEW } = await import("./whatsNew.js");
+  expect(WHATS_NEW.filter((i) => i.id === "calendar-upload-menu")).toHaveLength(
+    1,
+  );
+  expect(WHATS_NEW.find((i) => i.id === "calendar-upload-menu")).toEqual({
+    id: "calendar-upload-menu",
+    date: "2026-12-29",
+    kind: "feature",
+    text: "The Calendar's main menu now has Upload FIT files, and on a phone a day with a Ride shows only its Ride cards, each with its own menu.",
+  });
+  expect(
+    WHATS_NEW.findIndex((i) => i.id === "calendar-upload-menu"),
+  ).toBeLessThan(WHATS_NEW.findIndex((i) => i.id === "home-screen"));
 });

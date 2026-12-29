@@ -26,8 +26,8 @@ const hosts = async (page: Page, y: number, m: number, d: number) =>
     .locator(".calendar-day")
     .filter({
       has: page
-        .locator(".calendar-day-name")
-        .getByText(await dayOf(page, y, m, d), { exact: true }),
+        .locator(".calendar-day-name, .ride-card-when")
+        .getByText(await dayOf(page, y, m, d)),
     })
     .locator(".ride-menu-host");
 
