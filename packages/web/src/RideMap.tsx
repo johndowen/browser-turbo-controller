@@ -8,7 +8,14 @@ import {
   routePoints,
   ZONES,
 } from "@turbo/core";
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { storedRideQuery } from "./accountAnswers.js";
 import { useAccountAuth } from "./accountAuth.js";
 import type { RouteMapHandle } from "./routeMap.js";
@@ -59,15 +66,22 @@ export function plainRoute(
   return { viewBox: `0 0 ${W} ${H}`, lines, dots };
 }
 
-export function RideMap({ rideId }: { rideId: string }) {
+type MapProps = { rideId: string; bar: ReactNode; onNoRoute: () => void };
+
+export function RideMap({ rideId, bar, onNoRoute }: MapProps) {
   const client = useContext(QueryClientContext);
-  if (!client) return null;
-  return <RideMapInner rideId={rideId} />;
+  const noRoute = useRef(onNoRoute);
+  noRoute.current = onNoRoute;
+  useEffect(() => {
+    if (!client) noRoute.current();
+  }, [client]);
+  if (!client) return <>{bar}</>;
+  return <RideMapInner rideId={rideId} bar={bar} onNoRoute={onNoRoute} />;
 }
 
 const MAP_TRIES = 3;
 
-function RideMapInner({ rideId }: { rideId: string }) {
+function RideMapInner({ rideId, bar, onNoRoute }: MapProps) {
   const { token, auth } = useAccountAuth();
   const query = useQuery({
     ...storedRideQuery(token ?? (async () => null), rideId),
@@ -145,11 +159,22 @@ function RideMapInner({ rideId }: { rideId: string }) {
     const p = picked === null ? undefined : points[picked];
     handle.current?.mark(p ?? null);
   }, [picked, points]);
-  if (!shown || !colouring) {
-    if (query.data === undefined && auth !== "out" && !query.isError)
-      return <div className="ride-map ride-map--waiting" aria-hidden="true" />;
-    return null;
-  }
+  const waiting =
+    !shown && query.data === undefined && auth !== "out" && !query.isError;
+  const noRouteRef = useRef(onNoRoute);
+  noRouteRef.current = onNoRoute;
+  const none = !shown && !waiting;
+  useEffect(() => {
+    if (none) noRouteRef.current();
+  }, [none]);
+  if (waiting)
+    return (
+      <div className="ride-map-view">
+        {bar}
+        <div className="ride-map ride-map--waiting" aria-hidden="true" />
+      </div>
+    );
+  if (!shown || !colouring) return <>{bar}</>;
   let zones: typeof ZONES | null = null;
   let keyLabel = "";
   if (colouring.by === "power") {
@@ -162,35 +187,10 @@ function RideMapInner({ rideId }: { rideId: string }) {
   const plain = failed ? plainRoute(colouring, points) : null;
   return (
     <section className="ride-map" aria-label="Route map">
-      {colouring.by !== "none" && (
-        <fieldset className="ride-map-average" aria-label="Average over">
-          {([3, 30] as const).map((n) => (
-            <button
-              key={n}
-              type="button"
-              className="ride-map-average-button"
-              aria-pressed={seconds === n}
-              onClick={() => setSeconds(n)}
-            >
-              {`${n} s`}
-            </button>
-          ))}
-        </fieldset>
-      )}
-      {failed && plain ? (
-        <>
-          <p role="status">
-            The street map could not load, so the route is shown without
-            streets.
-          </p>
-          <button
-            type="button"
-            className="ride-map-retry"
-            onClick={() => setTries(0)}
-          >
-            Try again
-          </button>
-          {/* biome-ignore lint/a11y/useKeyWithClickEvents: the slider below is the keyboard way to pick a point */}
+      <div className="ride-map-view">
+        {bar}
+        {failed && plain ? (
+          // biome-ignore lint/a11y/useKeyWithClickEvents: the slider below is the keyboard way to pick a point
           <svg
             className="ride-map-plain"
             viewBox={plain.viewBox}
@@ -240,14 +240,43 @@ function RideMapInner({ rideId }: { rideId: string }) {
               />
             )}
           </svg>
+        ) : (
+          <div className="ride-map-box" ref={box} />
+        )}
+        {colouring.by !== "none" && (
+          <fieldset className="ride-map-average" aria-label="Average over">
+            {([3, 30] as const).map((n) => (
+              <button
+                key={n}
+                type="button"
+                className="ride-map-average-button"
+                aria-pressed={seconds === n}
+                onClick={() => setSeconds(n)}
+              >
+                {`${n} s`}
+              </button>
+            ))}
+          </fieldset>
+        )}
+      </div>
+      {failed && plain ? (
+        <>
+          <p role="status">
+            The street map could not load, so the route is shown without
+            streets.
+          </p>
+          <button
+            type="button"
+            className="ride-map-retry"
+            onClick={() => setTries(0)}
+          >
+            Try again
+          </button>
         </>
       ) : (
-        <>
-          <div className="ride-map-box" ref={box} />
-          <p className="ride-map-credit">
-            OpenFreeMap © OpenMapTiles Data from OpenStreetMap
-          </p>
-        </>
+        <p className="ride-map-credit">
+          OpenFreeMap © OpenMapTiles Data from OpenStreetMap
+        </p>
       )}
       {points.length > 0 && (
         <div className="ride-map-point-box">

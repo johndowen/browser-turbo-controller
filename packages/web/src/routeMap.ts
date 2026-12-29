@@ -49,7 +49,10 @@ export function showRouteMap(
     container,
     style: `https://tiles.openfreemap.org/styles/${theme === "light" ? "positron" : "dark"}`,
     ...(colouring.bounds ? { bounds: colouring.bounds } : {}),
-    fitBoundsOptions: { padding: 24, animate: false },
+    fitBoundsOptions: {
+      padding: still ? 24 : { top: 68, right: 24, bottom: 68, left: 24 },
+      animate: false,
+    },
     cooperativeGestures: !still,
     interactive: !still,
     attributionControl: false,
@@ -59,7 +62,11 @@ export function showRouteMap(
   let styled = false;
   let latest = colouring;
   let removed = false;
-  if (!still) map.addControl(new NavigationControl({ showCompass: false }));
+  if (!still)
+    map.addControl(
+      new NavigationControl({ showCompass: false }),
+      "bottom-left",
+    );
   map.on("error", () => {
     if (styled || removed) return;
     removed = true;

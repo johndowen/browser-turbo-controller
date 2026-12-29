@@ -593,94 +593,110 @@ export function AnalysisView({
       </div>
     );
   };
-  const mapFirst = Boolean(driftRideId && onAccount && a.outdoorLoad);
+  const [noRoute, setNoRoute] = useState(false);
+  const mapFirst =
+    Boolean(driftRideId && onAccount && a.outdoorLoad) && !noRoute;
+  const row = (
+    <div className="ride-page-actions">
+      <button
+        type="button"
+        className="ride-page-back"
+        aria-label="Back"
+        onClick={onBack}
+      >
+        <Icon name="back" />
+      </button>
+      {menu}
+    </div>
+  );
   return (
-    <section className="history ride-page">
-      <div className="ride-page-actions">
-        <button
-          type="button"
-          className="ride-page-back"
-          aria-label="Back"
-          onClick={onBack}
-        >
-          <Icon name="back" />
-        </button>
-        {menu}
-      </div>
-      {mapFirst ? null : <AnalysisChart analysis={a} />}
-      <p className="ride-page-when">{rideWhen(a.startedAt)}</p>
-      <h2 className="ride-page-name">{cardRideName(a.name)}</h2>
-      {ride ? <RideNumbers ride={ride} /> : null}
-      {driftRideId && onAccount && a.outdoorLoad ? (
-        <RideMap rideId={driftRideId} />
-      ) : null}
-      {outdoorPanel}
-      {summary()}
-      {driftRideId ? (
-        <RideDriftPanel
+    <section className="ride-page">
+      {mapFirst && driftRideId ? (
+        <RideMap
           rideId={driftRideId}
-          onAccount={onAccount ?? false}
-          hasPower={!noPower}
-          hasHeartRate={a.averageHeartRate !== null}
+          bar={row}
+          onNoRoute={() => setNoRoute(true)}
         />
-      ) : null}
-      {driftRideId ? (
-        <RideDebriefPanel rideId={driftRideId} analysis={a} />
-      ) : null}
-      {a.gaps.length > 0 ? (
-        <p>
-          Gaps, not counted in the averages:{" "}
-          {a.gaps.map((g, i) => (
-            <span key={i}>
-              {i ? "; " : ""}
-              {g.reason === "crash-recovery"
-                ? "crash"
-                : g.reason === "turbo-disconnected"
-                  ? "Turbo dropped"
-                  : "Paused"}{" "}
-              at {formatClock(g.startSecond)} for {formatDuration(g.seconds)}
-            </span>
-          ))}
-          . Elapsed time {formatDuration(a.elapsedSeconds)}.
-        </p>
-      ) : null}
-      {mapFirst ? <AnalysisChart analysis={a} /> : null}
-      {a.groups.length > 0 ? (
-        <section aria-label="Laps">
-          <h3>Laps</h3>
-          <table>
-            <thead>
-              <tr>
-                <th align="left">Lap</th>
-                <th>Start</th>
-                <th>Length</th>
-                <th>Avg power</th>
-                <th>Avg HR</th>
-                <th>Target hit</th>
-              </tr>
-            </thead>
-            <tbody>
-              {a.groups.map((g, i) =>
-                g.laps.length > 1 ? (
-                  <GroupRows key={i} group={g} />
-                ) : (
-                  <tr key={i}>
-                    <td>
-                      {g.label}
-                      {g.laps[0]!.skipped ? " (skipped)" : ""}
-                    </td>
-                    <td align="right">{formatClock(g.laps[0]!.startSecond)}</td>
-                    <Cells g={g} />
-                  </tr>
-                ),
-              )}
-            </tbody>
-          </table>
-        </section>
-      ) : null}
-      <PowerZones seconds={r?.zoneSeconds ?? []} />
-      <RideHeartRateZones analysis={a} />
-      <RideBestsOnPage analysis={a} rideId={driftRideId} />
+      ) : (
+        <>
+          {row}
+          <AnalysisChart analysis={a} />
+        </>
+      )}
+      <div className="history">
+        <p className="ride-page-when">{rideWhen(a.startedAt)}</p>
+        <h2 className="ride-page-name">{cardRideName(a.name)}</h2>
+        {ride ? <RideNumbers ride={ride} /> : null}
+        {outdoorPanel}
+        {summary()}
+        {driftRideId ? (
+          <RideDriftPanel
+            rideId={driftRideId}
+            onAccount={onAccount ?? false}
+            hasPower={!noPower}
+            hasHeartRate={a.averageHeartRate !== null}
+          />
+        ) : null}
+        {driftRideId ? (
+          <RideDebriefPanel rideId={driftRideId} analysis={a} />
+        ) : null}
+        {a.gaps.length > 0 ? (
+          <p>
+            Gaps, not counted in the averages:{" "}
+            {a.gaps.map((g, i) => (
+              <span key={i}>
+                {i ? "; " : ""}
+                {g.reason === "crash-recovery"
+                  ? "crash"
+                  : g.reason === "turbo-disconnected"
+                    ? "Turbo dropped"
+                    : "Paused"}{" "}
+                at {formatClock(g.startSecond)} for {formatDuration(g.seconds)}
+              </span>
+            ))}
+            . Elapsed time {formatDuration(a.elapsedSeconds)}.
+          </p>
+        ) : null}
+        {mapFirst ? <AnalysisChart analysis={a} /> : null}
+        {a.groups.length > 0 ? (
+          <section aria-label="Laps">
+            <h3>Laps</h3>
+            <table>
+              <thead>
+                <tr>
+                  <th align="left">Lap</th>
+                  <th>Start</th>
+                  <th>Length</th>
+                  <th>Avg power</th>
+                  <th>Avg HR</th>
+                  <th>Target hit</th>
+                </tr>
+              </thead>
+              <tbody>
+                {a.groups.map((g, i) =>
+                  g.laps.length > 1 ? (
+                    <GroupRows key={i} group={g} />
+                  ) : (
+                    <tr key={i}>
+                      <td>
+                        {g.label}
+                        {g.laps[0]!.skipped ? " (skipped)" : ""}
+                      </td>
+                      <td align="right">
+                        {formatClock(g.laps[0]!.startSecond)}
+                      </td>
+                      <Cells g={g} />
+                    </tr>
+                  ),
+                )}
+              </tbody>
+            </table>
+          </section>
+        ) : null}
+        <PowerZones seconds={r?.zoneSeconds ?? []} />
+        <RideHeartRateZones analysis={a} />
+        <RideBestsOnPage analysis={a} rideId={driftRideId} />
+      </div>
     </section>
   );
 }
