@@ -335,32 +335,31 @@ export function CalendarView({
 
   if (open) {
     const openRideSummary = rides?.find((r) => r.id === open.id);
-    const pageMenu = openRideSummary
-      ? (() => {
-          const { actions, message } = actionsFor(
-            openRideSummary,
-            () => undefined,
-            () => void remove(openRideSummary),
-            canRetry && syncStates?.get(openRideSummary.id)?.kind === "refused"
-              ? () => void retryRideThroughRides(openRideSummary.id)
-              : undefined,
-          );
-          return (
-            <RideMenu
-              ride={openRideSummary}
-              card={() => null}
-              open={menuRide === openRideSummary.id}
-              onOpenChange={(o) => setMenuRide(o ? openRideSummary.id : null)}
-              actions={actions
-                .filter((a) => a.key !== "open")
-                .map((a) =>
-                  a.key === "delete" ? { ...a, label: "Delete this Ride…" } : a,
-                )}
-              message={message}
-            />
-          );
-        })()
-      : null;
+    let pageMenu: ReactNode = null;
+    if (openRideSummary) {
+      const { actions, message } = actionsFor(
+        openRideSummary,
+        () => undefined,
+        () => void remove(openRideSummary),
+        canRetry && syncStates?.get(openRideSummary.id)?.kind === "refused"
+          ? () => void retryRideThroughRides(openRideSummary.id)
+          : undefined,
+      );
+      pageMenu = (
+        <RideMenu
+          ride={openRideSummary}
+          card={() => null}
+          open={menuRide === openRideSummary.id}
+          onOpenChange={(o) => setMenuRide(o ? openRideSummary.id : null)}
+          actions={actions
+            .filter((a) => a.key !== "open")
+            .map((a) =>
+              a.key === "delete" ? { ...a, label: "Delete this Ride…" } : a,
+            )}
+          message={message}
+        />
+      );
+    }
     const panel = open.analysis.outdoorLoad ? (
       <OutdoorRidePanel
         id={open.id}
