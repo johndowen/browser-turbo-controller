@@ -286,10 +286,32 @@
 .calendar-phone-ride .ride-card-title b {
   font-size: var(--text-phone-title);
 }
-.calendar-phone-ride .calendar-route,
 .calendar-phone-ride .calendar-graph {
   height: 150px;
   margin: 0;
+}
+.calendar-phone-ride .calendar-route {
+  height: 300px;
+  margin: 0;
+}
+.calendar-card-map {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  height: 300px;
+  border-radius: inherit;
+}
+.calendar-card-map-box {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.calendar-card-map-credit {
+  display: block;
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--color-muted);
 }
 .calendar-phone-ride .ride-card-numbers {
   display: flex;
