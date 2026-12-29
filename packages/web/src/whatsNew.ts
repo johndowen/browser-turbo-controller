@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "9c9990db36af8581ecada1ae67d1d2539f6b54a973c4443fb3cffb5bfa37535a";
+  "3ac3d398815c2ce7fb82885382e556eb26f9e5c0d3fd98dfc4493fbf16cc7dfa";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "ride-page-only-what-exists",
+    date: "2026-12-29",
+    kind: "feature",
+    text: "A Ride's page now leaves out lines and sections with nothing to show, and its Laps are a plain list.",
+  },
   {
     id: "calm-ride-page",
     date: "2026-12-29",

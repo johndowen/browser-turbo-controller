@@ -5,27 +5,11 @@ import { useAccountAuth } from "./accountAuth.js";
 
 const NBSP = "\u00a0";
 
-function nothingToMeasure(hasPower: boolean, hasHeartRate: boolean): string {
-  if (!hasPower) {
-    return "Nothing to measure: this Ride has no power, so heart rate cannot be compared with it.";
-  }
-  if (!hasHeartRate) {
-    return "Nothing to measure: this Ride has no heart rate.";
-  }
-  return `Nothing to measure: this Ride had no steady riding of 20${NBSP}minutes or more, and no two hard reps of 3${NBSP}minutes or more at the same power.`;
-}
-
 function DriftQuery({
   rideId,
   client,
-  onAccount,
-  hasPower,
-  hasHeartRate,
 }: {
   rideId: string;
-  onAccount: boolean;
-  hasPower: boolean;
-  hasHeartRate: boolean;
   client: NonNullable<React.ContextType<typeof QueryClientContext>>;
 }) {
   const { token } = useAccountAuth();
@@ -46,13 +30,7 @@ function DriftQuery({
   const decoupling = entry?.decoupling ?? null;
   const threshold = entry?.threshold ?? null;
   if (decoupling === null && threshold === null) {
-    if (!onAccount) return null;
-    return (
-      <section className="ride-drift" aria-label="Heart-rate drift">
-        <h3>Heart-rate drift</h3>
-        <p>{nothingToMeasure(hasPower, hasHeartRate)}</p>
-      </section>
-    );
+    return null;
   }
   return (
     <section className="ride-drift" aria-label="Heart-rate drift">
@@ -79,26 +57,8 @@ function DriftQuery({
   );
 }
 
-export function RideDriftPanel({
-  rideId,
-  onAccount = false,
-  hasPower = true,
-  hasHeartRate = true,
-}: {
-  rideId: string;
-  onAccount?: boolean | undefined;
-  hasPower?: boolean | undefined;
-  hasHeartRate?: boolean | undefined;
-}) {
+export function RideDriftPanel({ rideId }: { rideId: string }) {
   const client = useContext(QueryClientContext);
   if (!client) return null;
-  return (
-    <DriftQuery
-      rideId={rideId}
-      client={client}
-      onAccount={onAccount}
-      hasPower={hasPower}
-      hasHeartRate={hasHeartRate}
-    />
-  );
+  return <DriftQuery rideId={rideId} client={client} />;
 }
