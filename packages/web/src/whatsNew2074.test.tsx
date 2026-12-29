@@ -105,13 +105,13 @@ describe("2077 What's new lists everything", () => {
     expect(rule).toContain("overscroll-behavior: contain;");
   });
   it("2077-S4 the list starts with the What's new in Settings item", () => {
-    expect(WHATS_NEW[7]).toEqual({
+    expect(WHATS_NEW[8]).toEqual({
       id: "debrief-written",
       date: "2026-12-28",
       kind: "feature",
       text: "Every Ride now has a debrief, worked out by btc itself.",
     });
-    expect(WHATS_NEW.length).toBe(109);
+    expect(WHATS_NEW.length).toBe(110);
   });
   it("2077-S6 each group is newest first and Got it saves the newest item", () => {
     const J = [
@@ -134,7 +134,7 @@ describe("2077 What's new lists everything", () => {
 });
 
 it("2185-S3 the home screen line is in the list", () => {
-  expect(WHATS_NEW[6]).toEqual({
+  expect(WHATS_NEW[7]).toEqual({
     id: "home-screen",
     date: "2026-12-28",
     kind: "feature",
@@ -149,7 +149,7 @@ it("2195-S4 the newest item says a swipe back, Back or the menu closes pages", (
     kind: "feature",
     text: "A Ride, a Workout or your Account page now also closes with a swipe back, the browser's Back or a tap on its screen in the menu.",
   });
-  expect(WHATS_NEW.length).toBe(109);
+  expect(WHATS_NEW.length).toBe(110);
 });
 
 it("2202-S4 the newest item names the route average switch and the plain route", () => {
@@ -202,4 +202,13 @@ it("2209-S1 a phone week's line of totals leaves 12px below it", () => {
   const margin = /margin:\s*0 0 var\(--(space-\d+)\)/.exec(rule)?.[1] ?? "";
   const px = new RegExp(`--${margin || "none"}:\\s*(\\d+)px`).exec(tokens)?.[1];
   expect(px).toBe("12");
+});
+
+it("2212-S4 the newest item names the swipe back fix", () => {
+  const item = WHATS_NEW.find((i) => i.id === "back-no-flicker");
+  expect(item?.kind).toBe("fix");
+  expect(item?.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(item?.text).toBe(
+    "Going back with a swipe now shows the screen and its menu item at once, with no flash of the screen you left.",
+  );
 });

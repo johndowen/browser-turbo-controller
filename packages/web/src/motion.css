@@ -35,6 +35,10 @@
   animation: screen-in var(--motion-base) ease-out both;
 }
 
+main[data-nav="back"] > .screen {
+  animation: none;
+}
+
 .ride-dial circle {
   transition:
     stroke-dasharray var(--motion-long) ease,
@@ -67,4 +71,8 @@
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+main[data-nav="back"] .bottom-menu__item {
+  transition: none;
 }
