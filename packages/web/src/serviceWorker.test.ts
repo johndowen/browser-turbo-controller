@@ -97,4 +97,45 @@ describe("service worker script", () => {
       script.indexOf('request.mode === "navigate"'),
     );
   });
+
+  it("2248-S2 a saved redirected copy is answered with a clean one", async () => {
+    const listeners: Record<string, (event: unknown) => void> = {};
+    const fake = {
+      location: { origin: "https://app.test" },
+      addEventListener: (name: string, fn: (event: unknown) => void) => {
+        listeners[name] = fn;
+      },
+    };
+    const saved = new Response("<p>saved</p>", {
+      status: 200,
+      headers: { "content-type": "text/html" },
+    });
+    Object.defineProperty(saved, "redirected", { value: true });
+    new Function("self", "caches", "fetch", buildServiceWorker(files))(
+      fake,
+      {
+        open: async () => ({ match: async () => saved }),
+        match: async () => saved,
+      },
+      async () => {
+        throw new TypeError("offline");
+      },
+    );
+    let answer: Promise<Response> | undefined;
+    listeners.fetch?.({
+      request: {
+        method: "GET",
+        url: "https://app.test/calendar",
+        mode: "navigate",
+      },
+      respondWith: (p: Promise<Response>) => {
+        answer = p;
+      },
+    });
+    const res = await answer;
+    expect(res?.redirected).toBe(false);
+    expect(res?.status).toBe(200);
+    expect(res?.headers.get("content-type")).toBe("text/html");
+    expect(await res?.text()).toBe("<p>saved</p>");
+  });
 });
