@@ -262,9 +262,18 @@
   box-sizing: border-box;
 }
 .ride-map-credit {
-  margin: var(--space-1) 0 0;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  max-width: calc(100% - 2 * 3rem - var(--space-4) - var(--space-2));
+  margin: 0;
+  padding: var(--space-0) var(--space-2);
   font-size: var(--text-xs);
-  color: var(--color-muted);
+  color: var(--color-text);
+  background: var(--color-map-glass);
+  border-top-right-radius: var(--radius-sm);
 }
 .ride-zones-section > h3,
 .ride-bests-section > h3 {
@@ -343,11 +352,11 @@
 .ride-page-when {
   font-size: var(--text-tile-label);
   color: var(--color-muted);
-  margin: var(--space-3) 0 0;
+  margin: calc(var(--space-4) + var(--space-1)) 0 0;
 }
 .ride-page-name {
   font-size: var(--text-xl);
-  margin: 0;
+  margin: var(--space-1) 0 0;
 }
 .ride-page-back,
 .ride-page-actions .ride-menu-button {
@@ -379,11 +388,16 @@
   top: auto;
   right: auto;
 }
+.ride-map-view .ride-page-back,
+.ride-map-view .ride-page-actions .ride-menu-button {
+  background: var(--color-map-glass);
+  border: 0;
+}
 .ride-map-view > .ride-page-actions {
   position: absolute;
   top: calc(var(--space-3) + env(safe-area-inset-top, 0px));
-  left: var(--space-3);
-  right: var(--space-3);
+  left: var(--space-4);
+  right: var(--space-4);
   margin: 0;
   z-index: 1;
   pointer-events: none;
@@ -393,14 +407,29 @@
 }
 .ride-map-view .ride-map-average {
   position: absolute;
-  right: var(--space-3);
-  bottom: var(--space-3);
+  right: var(--space-4);
+  bottom: calc(var(--space-3) + var(--space-0));
   margin: 0;
   z-index: 1;
+  gap: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-map-glass);
 }
 .ride-map-view .ride-map-average-button {
-  background: var(--color-card);
+  width: 3rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
   color: var(--color-text);
+}
+.ride-map-view .ride-map-box .maplibregl-ctrl-group {
+  margin-bottom: var(--space-6);
+}
+@media (max-width: 800px) {
+  .ride-map-view .ride-map-box .maplibregl-ctrl-group {
+    display: none;
+  }
 }
 .ride-map-view .ride-map-average-button[aria-pressed="true"] {
   background: var(--color-accent);
@@ -409,7 +438,11 @@
 
 .ride-page-summary {
   font-size: var(--text-md);
-  margin: var(--space-3) 0 0;
+  margin: calc(var(--space-4) + var(--space-0)) 0 0;
+  line-height: 1.5;
+}
+.ride-page .ride-card-numbers {
+  margin-top: var(--space-4);
 }
 .ride-page .ride-debrief h3,
 .ride-more > summary {
@@ -418,6 +451,12 @@
 .ride-page .ride-debrief h3,
 details.ride-more {
   margin-top: var(--space-phone-gap);
+}
+.ride-page .ride-debrief h3 {
+  margin-bottom: var(--space-3);
+}
+.ride-page .ride-debrief h3 + p {
+  margin-top: 0;
 }
 .ride-more > summary {
   cursor: pointer;

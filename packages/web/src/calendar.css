@@ -309,9 +309,18 @@
 }
 .calendar-card-map-credit {
   display: block;
-  margin: var(--space-1) 0 0;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 0;
+  padding: var(--space-0) var(--space-2);
   font-size: var(--text-xs);
-  color: var(--color-muted);
+  color: var(--color-text);
+  background: var(--color-map-glass);
+  border-top-right-radius: var(--radius-sm);
 }
 .calendar-phone-ride .ride-card-numbers,
 .ride-page .ride-card-numbers {

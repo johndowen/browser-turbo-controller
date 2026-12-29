@@ -295,6 +295,11 @@ function RideMapInner({
             ))}
           </fieldset>
         )}
+        {!(failed && plain) && (
+          <p className="ride-map-credit">
+            OpenFreeMap © OpenMapTiles Data from OpenStreetMap
+          </p>
+        )}
       </div>
       {failed && plain ? (
         <>
@@ -310,11 +315,7 @@ function RideMapInner({
             Try again
           </button>
         </>
-      ) : (
-        <p className="ride-map-credit">
-          OpenFreeMap © OpenMapTiles Data from OpenStreetMap
-        </p>
-      )}
+      ) : null}
     </section>
   );
 }

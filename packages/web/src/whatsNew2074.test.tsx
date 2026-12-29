@@ -239,3 +239,44 @@ it("2232-S3 the newest item names the calmer Ride page", () => {
     text: "A Ride's page is calmer: a short summary under the three numbers, what the Ride built, and More numbers that opens for the rest.",
   });
 });
+
+const src = (f: string) =>
+  readFileSync(new URL(`./${f}`, import.meta.url), "utf8");
+
+it("2235-S1 the Ride page spaces the map, name and numbers as approved", () => {
+  const css = src("history.css");
+  expect(css).toContain(
+    ".ride-page .ride-card-numbers {\n  margin-top: var(--space-4);",
+  );
+  expect(css).toContain(".ride-page .ride-debrief h3 + p {\n  margin-top: 0;");
+  expect(css).toContain("margin: calc(var(--space-4) + var(--space-1)) 0 0;");
+});
+
+it("2235-S2 the Ride map's credit sits on the map in glass, beside glass controls", () => {
+  const css = src("history.css");
+  expect(src("tokens.css")).toContain(
+    "--color-map-glass: rgba(23, 26, 35, 0.85);",
+  );
+  expect(src("tokens.css")).toContain(
+    "--color-map-glass: rgba(255, 255, 255, 0.85);",
+  );
+  expect(css).toMatch(
+    /\.ride-map-credit \{[^}]*position: absolute;[^}]*bottom: 0;[^}]*background: var\(--color-map-glass\)/,
+  );
+  expect(css).toMatch(
+    /\.ride-map-view \.ride-page-back,[^{]*\{[^}]*background: var\(--color-map-glass\);[^}]*border: 0;/,
+  );
+  expect(css).toMatch(
+    /@media \(max-width: 800px\) \{\s*\.ride-map-view \.ride-map-box \.maplibregl-ctrl-group \{\s*display: none;/,
+  );
+});
+
+it("2235-S3 the Calendar card's credit sits inside the street map box in glass", () => {
+  const tsx = src("CardRouteMap.tsx");
+  expect(tsx).toMatch(
+    /className="calendar-card-map">\s*<span\s+ref=\{box\}[\s\S]*?role="img"[\s\S]*?\/>\s*<span className="calendar-card-map-credit"/,
+  );
+  expect(src("calendar.css")).toMatch(
+    /\.calendar-card-map-credit \{[^}]*position: absolute;[^}]*bottom: 0;[^}]*background: var\(--color-map-glass\)/,
+  );
+});

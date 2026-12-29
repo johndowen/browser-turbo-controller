@@ -597,9 +597,7 @@ for (const width of [390, 1280]) {
     expect(await layoutFaults(page)).toEqual([]);
     if (width === 390) {
       for (const n of ["Zoom in", "Zoom out"]) {
-        const b = await page.getByRole("button", { name: n }).boundingBox();
-        expect(b?.width).toBeGreaterThanOrEqual(44);
-        expect(b?.height).toBeGreaterThanOrEqual(44);
+        await expect(page.getByRole("button", { name: n })).toBeHidden();
       }
       const canvas = await map.locator("canvas").boundingBox();
       const top = (await map.boundingBox())?.y ?? 0;
@@ -1532,21 +1530,21 @@ for (const width of [390, 1280]) {
     const m = await boxOf(mapBox);
     const back = page.getByRole("button", { name: "Back", exact: true });
     expect(rounded(await boxOf(back))).toEqual({
-      x: Math.round(m.x) + 12,
+      x: Math.round(m.x) + 16,
       y: 12,
       width: 44,
       height: 44,
     });
     const menu = page.getByRole("button", { name: "Actions for Burst ride" });
     const a = await boxOf(menu);
-    expect(Math.round(a.x + a.width)).toBe(Math.round(m.x + m.width) - 12);
+    expect(Math.round(a.x + a.width)).toBe(Math.round(m.x + m.width) - 16);
     expect(Math.round(a.y)).toBe(12);
     expect(Math.round(a.width)).toBe(44);
     expect(Math.round(a.height)).toBe(44);
     const group = region.getByRole("group", { name: "Average over" });
     const g = await boxOf(group);
-    expect(Math.round(g.x + g.width)).toBe(Math.round(m.x + m.width) - 12);
-    expect(Math.round(g.y + g.height)).toBe(368);
+    expect(Math.round(g.x + g.width)).toBe(Math.round(m.x + m.width) - 16);
+    expect(Math.round(g.y + g.height)).toBe(366);
     const three = group.getByRole("button", { name: "3 s", exact: true });
     const thirty = group.getByRole("button", { name: "30 s", exact: true });
     await expect(three).toHaveAttribute("aria-pressed", "true");
@@ -1554,23 +1552,26 @@ for (const width of [390, 1280]) {
       l.evaluate((e) => getComputedStyle(e).backgroundColor);
     expect(await bg(three)).not.toBe(await bg(thirty));
     const zoom = region.getByRole("button", { name: "Zoom in" });
-    await expect
-      .poll(async () => {
-        const z = await boxOf(zoom);
-        return (
-          Math.round(z.x) >= Math.round(m.x) &&
-          Math.round(z.x + z.width) <= Math.round(m.x + m.width / 2) &&
-          Math.round(z.y + z.height) <= 380
-        );
-      })
-      .toBe(true);
+    if (width === 390) await expect(zoom).toBeHidden();
+    else
+      await expect
+        .poll(async () => {
+          const z = await boxOf(zoom);
+          return (
+            Math.round(z.x) >= Math.round(m.x) &&
+            Math.round(z.x + z.width) <= Math.round(m.x + m.width / 2) &&
+            Math.round(z.y + z.height) <= 380
+          );
+        })
+        .toBe(true);
     const credit = region.getByText(CREDIT);
     await expect(credit).toBeVisible();
-    expect(Math.round((await boxOf(credit)).y)).toBeGreaterThanOrEqual(380);
+    const cb = await boxOf(credit);
+    expect(Math.round(cb.y + cb.height)).toBe(380);
     await page.evaluate(() =>
       document.documentElement.setAttribute("data-theme", "light"),
     );
-    expect(await bg(back)).toBe("rgb(255, 255, 255)");
+    expect(await bg(back)).toBe("rgba(255, 255, 255, 0.85)");
     await back.focus();
     await page.keyboard.press("Tab");
     await expect(menu).toBeFocused();
@@ -1652,7 +1653,7 @@ test("2225-S3 the plain route fills the 380 px map area with Back on it", async 
   const back = await boxOf(
     page.getByRole("button", { name: "Back", exact: true }),
   );
-  expect(Math.round(back.x)).toBe(12);
+  expect(Math.round(back.x)).toBe(16);
   expect(Math.round(back.y)).toBe(12);
   const region = page.getByRole("region", { name: "Route map" });
   const status = region.getByRole("status");
@@ -1904,3 +1905,216 @@ for (const width of [390, 1280]) {
     expect(await layoutFaults(page)).toEqual([]);
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`2235-S1 a Ride's page has the approved spacing at ${width}`, async ({
+    page,
+  }) => {
+    await mapSetUp(page, streetRides().slice(0, 1));
+    await page.setViewportSize({ width, height: 800 });
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    await openRideByName(page, "Burst ride");
+    await expect(page.locator(".ride-page-summary")).toBeVisible();
+    const built = page.getByRole("heading", {
+      name: "What it built",
+      exact: true,
+      level: 3,
+    });
+    await expect(built).toBeVisible();
+    const edge = async (
+      sel: Locator,
+      k: "top" | "bottom" | "left" | "right",
+    ) => {
+      const b = await boxOf(sel);
+      return Math.round(
+        k === "top"
+          ? b.y
+          : k === "bottom"
+            ? b.y + b.height
+            : k === "left"
+              ? b.x
+              : b.x + b.width,
+      );
+    };
+    const L = (s: string) => page.locator(s).first();
+    const m = L(".ride-map-box");
+    const numbers = L(".ride-page .ride-card-numbers");
+    const zonesH = L(".ride-zones-section > h3");
+    const debriefP = L(".ride-debrief h3 + p");
+    await expect
+      .poll(async () => [
+        (await edge(L(".ride-page-when"), "top")) - (await edge(m, "bottom")),
+        (await edge(L(".ride-page-name"), "top")) -
+          (await edge(L(".ride-page-when"), "bottom")),
+        (await edge(numbers, "top")) -
+          (await edge(L(".ride-page-name"), "bottom")),
+        (await edge(L(".ride-page-summary"), "top")) -
+          (await edge(numbers, "bottom")),
+        (await edge(built, "top")) -
+          (await edge(L(".ride-bests-section"), "bottom")),
+        (await edge(debriefP, "top")) - (await edge(built, "bottom")),
+        (await edge(zonesH, "top")) -
+          (await edge(L(".history-chart"), "bottom")),
+        (await edge(L(".ride-zones-section > h3 + *"), "top")) -
+          (await edge(zonesH, "bottom")),
+      ])
+      .toEqual([20, 4, 16, 18, 28, 12, 28, 12]);
+    const w = await boxOf(page.locator("main#main"));
+    expect(await edge(L(".ride-page-name"), "left")).toBe(Math.round(w.x) + 20);
+    expect(await edge(L(".ride-page-summary"), "right")).toBe(
+      Math.round(w.x + w.width) - 20,
+    );
+    const css = (l: Locator, p: string) =>
+      l.evaluate((e, q) => getComputedStyle(e).getPropertyValue(q), p);
+    expect(await css(L(".ride-page-name"), "font-size")).toBe("28px");
+    expect(await css(built, "font-size")).toBe("18px");
+    expect(await css(zonesH, "font-size")).toBe("18px");
+    const dt = L(".ride-page .ride-card-numbers dt");
+    expect(await css(dt, "font-size")).toBe("14px");
+    expect(await css(dt, "color")).toBe("rgb(154, 161, 180)");
+    expect(await css(L(".ride-page .ride-card-numbers dd"), "font-size")).toBe(
+      "26px",
+    );
+    expect(await css(L(".ride-page-summary"), "font-size")).toBe("16px");
+    expect(await css(L(".ride-page-summary"), "line-height")).toBe("24px");
+    expect(await layoutFaults(page)).toEqual([]);
+  });
+
+  test(`2235-S2 a Ride's map has glass controls and its credit on it at ${width}`, async ({
+    page,
+  }) => {
+    await mapSetUp(page, streetRides().slice(0, 1));
+    await page.setViewportSize({ width, height: 800 });
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    await openRideByName(page, "Burst ride");
+    const region = page.getByRole("region", { name: "Route map" });
+    await expect(
+      region.locator(".ride-map-view .ride-map-credit"),
+    ).toBeVisible();
+    const m = rounded(await boxOf(region.locator(".ride-map-box")));
+    const back = page.getByRole("button", { name: "Back", exact: true });
+    const menu = page.getByRole("button", { name: "Actions for Burst ride" });
+    const group = region.getByRole("group", { name: "Average over" });
+    const three = group.getByRole("button", { name: "3 s", exact: true });
+    const thirty = group.getByRole("button", { name: "30 s", exact: true });
+    const credit = region.locator(".ride-map-credit");
+    const g = rounded(await boxOf(group));
+    const c = rounded(await boxOf(credit));
+    expect(rounded(await boxOf(back))).toEqual({
+      x: m.x + 16,
+      y: 12,
+      width: 44,
+      height: 44,
+    });
+    const a = rounded(await boxOf(menu));
+    expect([a.x + a.width, a.y, a.width, a.height]).toEqual([
+      m.x + m.width - 16,
+      12,
+      44,
+      44,
+    ]);
+    const css = (l: Locator, p: string) =>
+      l.evaluate((e, q) => getComputedStyle(e).getPropertyValue(q), p);
+    for (const b of [back, menu]) {
+      expect(await css(b, "border-top-width")).toBe("0px");
+      expect(await css(b, "border-top-left-radius")).toBe("50%");
+      expect(await css(b, "background-color")).toBe("rgba(23, 26, 35, 0.85)");
+    }
+    expect(g.x + g.width).toBe(m.x + m.width - 16);
+    expect(g.y + g.height).toBe(366);
+    expect(await css(group, "border-top-left-radius")).toBe("999px");
+    expect(await css(group, "background-color")).toBe("rgba(23, 26, 35, 0.85)");
+    const t = rounded(await boxOf(three));
+    const th = rounded(await boxOf(thirty));
+    expect([t.width, t.height, th.width, th.height]).toEqual([48, 44, 48, 44]);
+    expect(th.x).toBe(t.x + t.width);
+    expect(await css(three, "border-top-width")).toBe("0px");
+    expect(await css(thirty, "border-top-width")).toBe("0px");
+    await expect(three).toHaveAttribute("aria-pressed", "true");
+    expect(await css(three, "background-color")).toBe("rgb(124, 156, 255)");
+    expect(await css(thirty, "background-color")).toBe("rgba(0, 0, 0, 0)");
+    expect(c.x).toBe(m.x);
+    expect(c.y + c.height).toBe(m.y + m.height);
+    expect(c.x + c.width).toBeLessThanOrEqual(g.x);
+    expect(await credit.textContent()).toBe(CREDIT);
+    expect(await css(credit, "font-size")).toBe("12px");
+    expect(await css(credit, "color")).toBe("rgb(232, 234, 240)");
+    expect(await css(credit, "background-color")).toBe(
+      "rgba(23, 26, 35, 0.85)",
+    );
+    const zin = region.getByRole("button", { name: "Zoom in" });
+    const zout = region.getByRole("button", { name: "Zoom out" });
+    if (width === 390) {
+      await expect(zin).toBeHidden();
+      await expect(zout).toBeHidden();
+    } else {
+      await expect
+        .poll(async () => {
+          const z = await boxOf(zout);
+          return Math.round(z.y + z.height) <= c.y;
+        })
+        .toBe(true);
+      await expect
+        .poll(async () => Math.round((await boxOf(zin)).x) >= m.x)
+        .toBe(true);
+    }
+    expect(await layoutFaults(page)).toEqual([]);
+    await page.evaluate(() =>
+      document.documentElement.setAttribute("data-theme", "light"),
+    );
+    const glass = "rgba(255, 255, 255, 0.85)";
+    for (const b of [back, menu, group])
+      expect(await css(b, "background-color")).toBe(glass);
+    expect(await css(three, "background-color")).toBe("rgb(40, 73, 201)");
+    expect(await css(credit, "color")).toBe("rgb(26, 29, 38)");
+    expect(await css(credit, "background-color")).toBe(glass);
+  });
+}
+
+test("2235-S3 the phone Calendar card's credit sits on its street map", async ({
+  page,
+}) => {
+  await mapSetUp(page, streetRides());
+  await page.setViewportSize({ width: 390, height: 800 });
+  await completeSetup(page);
+  await page.getByRole("button", { name: "Calendar" }).first().click();
+  const card = page
+    .locator(".ride-menu-host")
+    .filter({ hasText: "Burst ride" });
+  const street = card.getByRole("img", {
+    name: "Street map of the route, coloured by Zone",
+  });
+  const credit = card.locator(".calendar-card-map .calendar-card-map-credit");
+  await expect(street).toBeVisible();
+  await expect.poll(() => credit.count()).toBe(1);
+  await expect
+    .poll(async () => {
+      const s = await boxOf(street);
+      const c = await boxOf(credit);
+      return {
+        x: Math.round(c.x) - Math.round(s.x),
+        bottom: Math.round(c.y + c.height) - Math.round(s.y + s.height),
+      };
+    })
+    .toEqual({ x: 0, bottom: 0 });
+  const s = await boxOf(street);
+  const c = await boxOf(credit);
+  expect(Math.round(c.x + c.width)).toBeLessThanOrEqual(
+    Math.round(s.x + s.width),
+  );
+  expect(Math.round(s.height)).toBe(300);
+  const css = (p: string) =>
+    credit.evaluate((e, q) => getComputedStyle(e).getPropertyValue(q), p);
+  expect(await credit.textContent()).toBe(CREDIT);
+  expect(await css("font-size")).toBe("12px");
+  expect(await css("color")).toBe("rgb(232, 234, 240)");
+  expect(await css("background-color")).toBe("rgba(23, 26, 35, 0.85)");
+  expect(await layoutFaults(page)).toEqual([]);
+  await page.evaluate(() =>
+    document.documentElement.setAttribute("data-theme", "light"),
+  );
+  expect(await css("color")).toBe("rgb(26, 29, 38)");
+  expect(await css("background-color")).toBe("rgba(255, 255, 255, 0.85)");
+});

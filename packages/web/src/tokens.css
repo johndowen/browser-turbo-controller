@@ -51,6 +51,7 @@
   color-scheme: dark;
   --color-bg: #0f1115;
   --color-card: #171a23;
+  --color-map-glass: rgba(23, 26, 35, 0.85);
   --color-border: #6a748a;
   --color-border-subtle: #2b3142;
   --color-surface-raised: #1f2430;
@@ -87,6 +88,7 @@
   color-scheme: light;
   --color-bg: #f6f7fa;
   --color-card: #ffffff;
+  --color-map-glass: rgba(255, 255, 255, 0.85);
   --color-border: #7a8396;
   --color-border-subtle: #d3d8e3;
   --color-surface-raised: #eef0f6;
