@@ -1343,3 +1343,61 @@ for (const width of [390, 1280]) {
     expect(await layoutFaults(page), "outdoor Ride menu").toEqual([]);
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`2222-S1 a Ride's page starts with the day and time, the name and the card's three numbers at ${width}`, async ({
+    page,
+  }) => {
+    await mapSetUp(page, streetRides().slice(0, 1));
+    await page.setViewportSize({ width, height: 800 });
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    await openRideByName(page, "Burst ride");
+    const when = page.locator(".ride-page-when");
+    await expect(when).toBeVisible();
+    const wanted = await page.evaluate(
+      (ms) =>
+        `${new Date(ms).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })} · ${new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
+      START_MS,
+    );
+    await expect(when).toHaveText(wanted);
+    await expect(when).toHaveCSS("font-size", "14px");
+    await expect(when).toHaveCSS("color", "rgb(154, 161, 180)");
+    const name = page.locator(".ride-page-name");
+    await expect(name).toHaveText("Outdoor Ride");
+    expect(await name.evaluate((e) => e.tagName)).toBe("H2");
+    await expect(name).toHaveCSS("font-size", "28px");
+    const main = await page.locator("main#main").boundingBox();
+    const nameBox = await name.boundingBox();
+    if (!main || !nameBox) throw new Error("no boxes");
+    expect(Math.round(nameBox.x)).toBe(Math.round(main.x + 20));
+    const dts = page.locator(".ride-page .ride-card-numbers dt");
+    const dds = page.locator(".ride-page .ride-card-numbers dd");
+    await expect(dts).toHaveText(["Distance", "Time", "Load"]);
+    await expect(dds).toHaveText(["–", "1m", "1"]);
+    for (let i = 0; i < 3; i++) {
+      await expect(dds.nth(i)).toHaveCSS("font-size", "26px");
+      const t = await dts.nth(i).boundingBox();
+      const d = await dds.nth(i).boundingBox();
+      if (!t || !d) throw new Error("no boxes");
+      expect(Math.round(t.y + t.height)).toBeLessThanOrEqual(Math.round(d.y));
+    }
+    const top = async (l: Locator) =>
+      Math.round((await l.boundingBox())?.y ?? 0);
+    const bottom = async (l: Locator) => {
+      const b = await l.boundingBox();
+      return Math.round((b?.y ?? 0) + (b?.height ?? 0));
+    };
+    const numbers = page.locator(".ride-page .ride-card-numbers");
+    expect(await bottom(when)).toBeLessThanOrEqual(await top(name));
+    expect(await bottom(name)).toBeLessThanOrEqual(await top(numbers));
+    expect(await bottom(numbers)).toBeLessThanOrEqual(
+      await top(page.locator(".stat-pill-row").first()),
+    );
+    expect(await layoutFaults(page)).toEqual([]);
+    await page.evaluate(() =>
+      document.documentElement.setAttribute("data-theme", "light"),
+    );
+    await expect(when).toHaveCSS("color", "rgb(84, 93, 112)");
+  });
+}

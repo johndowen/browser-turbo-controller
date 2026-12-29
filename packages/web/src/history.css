@@ -21,10 +21,6 @@
 .history .success {
   color: var(--color-success);
 }
-.history-when {
-  font-weight: normal;
-  color: var(--color-muted);
-}
 .history-group {
   font-weight: 600;
 }
@@ -294,8 +290,36 @@
   touch-action: manipulation;
   margin-block: var(--space-2, 0.5rem);
 }
+.ride-page {
+  padding-inline: calc(var(--space-phone-card) - var(--space-4));
+}
+.ride-page-when {
+  font-size: var(--text-tile-label);
+  color: var(--color-muted);
+  margin: var(--space-3) 0 0;
+}
+.ride-page-name {
+  font-size: var(--text-xl);
+  margin: 0;
+}
+.ride-page-back,
+.ride-page-actions .ride-menu-button {
+  width: 44px;
+  height: 44px;
+  box-sizing: border-box;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--color-card);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
 .ride-page-actions {
   display: flex;
+  justify-content: space-between;
   align-items: center;
   gap: var(--space-2);
 }
@@ -304,8 +328,7 @@
   margin: 0;
 }
 .ride-page-actions .ride-menu-button {
-  position: static;
-  width: 44px;
-  height: 44px;
-  touch-action: manipulation;
+  position: relative;
+  top: auto;
+  right: auto;
 }

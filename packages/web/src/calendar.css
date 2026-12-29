@@ -313,20 +313,24 @@
   font-size: var(--text-xs);
   color: var(--color-muted);
 }
-.calendar-phone-ride .ride-card-numbers {
+.calendar-phone-ride .ride-card-numbers,
+.ride-page .ride-card-numbers {
   display: flex;
   justify-content: space-between;
   gap: var(--space-2);
 }
-.calendar-phone-ride .ride-card-numbers div {
+.calendar-phone-ride .ride-card-numbers div,
+.ride-page .ride-card-numbers div {
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
-.calendar-phone-ride .ride-card-numbers dt {
+.calendar-phone-ride .ride-card-numbers dt,
+.ride-page .ride-card-numbers dt {
   font-size: var(--text-tile-label);
 }
-.calendar-phone-ride .ride-card-numbers dd {
+.calendar-phone-ride .ride-card-numbers dd,
+.ride-page .ride-card-numbers dd {
   font-size: var(--text-phone-figure);
   font-weight: 600;
   text-align: left;

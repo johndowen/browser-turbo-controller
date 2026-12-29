@@ -40,6 +40,7 @@ import {
   cardRideName,
   dayLabel,
   formatDuration,
+  rideWhen,
   weekRangeLabel,
 } from "./format.js";
 import { readGoal } from "./ftpGoal.js";
@@ -53,6 +54,7 @@ import { canPlanDay } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { RideMenu } from "./RideMenu.js";
+import { km, num, RideNumbers } from "./RideNumbers.js";
 import { useRideActions } from "./rideActions.js";
 import {
   type AccountRideAnswer,
@@ -74,9 +76,6 @@ import { Button, Card, Chip, FilterBar } from "./components.js";
 import { AccountContext, ScreenHeader } from "./ScreenHeader.js";
 
 const NARROW_QUERY = "(max-width: 800px)";
-const num = (v: number | null) => (v === null ? "–" : String(Math.round(v)));
-const km = (m: number | null) =>
-  m === null ? "–" : `${(m / 1000).toFixed(1)} km`;
 export function CalendarView({
   waiting,
   commands,
@@ -382,6 +381,7 @@ export function CalendarView({
         onBack={() => setOpen(null)}
         outdoorPanel={panel}
         menu={pageMenu}
+        ride={openRideSummary}
       />
     );
   }
@@ -840,7 +840,7 @@ export function CalendarView({
                                       onSelect={() => void show(r.id)}
                                     >
                                       <span className="ride-card-when">
-                                        {`${dayLabel(d.date)} · ${new Date(r.startedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${phoneStateWords(r.id)}`}
+                                        {`${rideWhen(r.startedAt)}${phoneStateWords(r.id)}`}
                                       </span>
                                       <span className="ride-card-title">
                                         <b>{cardRideName(r.name)}</b>
@@ -856,38 +856,7 @@ export function CalendarView({
                                         ) : null}
                                       </span>
                                       <RideGraph ride={r} phone />
-                                      <dl className="card__facts ride-card-numbers">
-                                        {r.outdoor ? (
-                                          <div>
-                                            <dt>Distance</dt>
-                                            <dd>{km(r.distanceMeters)}</dd>
-                                          </div>
-                                        ) : null}
-                                        <div>
-                                          <dt>Time</dt>
-                                          <dd>
-                                            {formatDuration(r.durationSeconds)}
-                                          </dd>
-                                        </div>
-                                        {r.outdoor ? null : (
-                                          <div>
-                                            <dt>Avg power</dt>
-                                            <dd>
-                                              {r.averagePower === null
-                                                ? "–"
-                                                : `${num(r.averagePower)} W`}
-                                            </dd>
-                                          </div>
-                                        )}
-                                        <div>
-                                          <dt>Load</dt>
-                                          <dd>
-                                            {r.loadSource === "none"
-                                              ? "–"
-                                              : num(r.load)}
-                                          </dd>
-                                        </div>
-                                      </dl>
+                                      <RideNumbers ride={r} />
                                     </Card>
                                   ) : (
                                     <Card compact onSelect={openMenu}>

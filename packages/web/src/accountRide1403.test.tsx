@@ -210,8 +210,9 @@ describe("2065 Laps below the chart", () => {
     );
     expect(html).not.toContain("What the Coach said");
     expect(html).not.toContain("Early line");
-    expect(html).toMatch(
-      /<div class="history-chart"><\/div><section[^>]*aria-label="Laps"/,
+    expect(html.indexOf('<div class="history-chart">')).toBeGreaterThan(-1);
+    expect(html.indexOf('<div class="history-chart">')).toBeLessThan(
+      html.indexOf('aria-label="Laps"'),
     );
   });
   it("2065-S2 the Laps table shows lengths in minutes and seconds", () => {

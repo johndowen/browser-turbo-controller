@@ -32,9 +32,11 @@ import { useBack } from "./confirm.js";
 import { RideDriftTrend } from "./DriftTrend.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
 import {
+  cardRideName,
   formatClock,
   formatDuration,
   heartRateTargetText,
+  rideWhen,
   timeOnTargetText,
 } from "./format.js";
 import { Icon } from "./icons.js";
@@ -45,6 +47,7 @@ import { RideDebriefPanel } from "./RideDebrief.js";
 import { RideDriftPanel } from "./RideDrift.js";
 import { RideMap } from "./RideMap.js";
 import { RideMenuMessage } from "./RideMenu.js";
+import { RideNumbers } from "./RideNumbers.js";
 import { useRideActions } from "./rideActions.js";
 import type { AccountRideAnswer } from "./ridesSync.js";
 import { SyncDot, syncChipText } from "./SyncDot.js";
@@ -526,7 +529,9 @@ export function AnalysisView({
   noPower,
   syncState,
   onAccount,
+  ride,
 }: {
+  ride?: RideSummary | undefined;
   onAccount?: boolean | undefined;
   syncState?: RideSyncState | undefined;
   analysis: Analysis;
@@ -588,17 +593,24 @@ export function AnalysisView({
       </div>
     );
   };
+  const mapFirst = Boolean(driftRideId && onAccount && a.outdoorLoad);
   return (
-    <section className="history">
+    <section className="history ride-page">
       <div className="ride-page-actions">
-        <button type="button" onClick={onBack}>
-          <Icon name="back" /> Back
+        <button
+          type="button"
+          className="ride-page-back"
+          aria-label="Back"
+          onClick={onBack}
+        >
+          <Icon name="back" />
         </button>
         {menu}
       </div>
-      <h2>
-        {a.name} <small className="history-when">{when(a.startedAt)}</small>
-      </h2>
+      {mapFirst ? null : <AnalysisChart analysis={a} />}
+      <p className="ride-page-when">{rideWhen(a.startedAt)}</p>
+      <h2 className="ride-page-name">{cardRideName(a.name)}</h2>
+      {ride ? <RideNumbers ride={ride} /> : null}
       {driftRideId && onAccount && a.outdoorLoad ? (
         <RideMap rideId={driftRideId} />
       ) : null}
@@ -632,7 +644,7 @@ export function AnalysisView({
           . Elapsed time {formatDuration(a.elapsedSeconds)}.
         </p>
       ) : null}
-      <AnalysisChart analysis={a} />
+      {mapFirst ? <AnalysisChart analysis={a} /> : null}
       {a.groups.length > 0 ? (
         <section aria-label="Laps">
           <h3>Laps</h3>
