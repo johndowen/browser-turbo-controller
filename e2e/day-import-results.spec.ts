@@ -920,3 +920,114 @@ for (const width of [390, 1280]) {
     expect(await layoutFaults(page)).toEqual([]);
   });
 }
+
+const CREDIT = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap";
+
+const openBurst = async (page: Page) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await completeSetup(page);
+  await page.getByRole("button", { name: "Calendar" }).first().click();
+  await openRideByName(page, "Burst ride");
+  return page.getByRole("region", { name: "Route map" });
+};
+
+test("2208-S1 a failed tile or picture keeps the streets at 390", async ({
+  page,
+}) => {
+  await mapSetUp(page, burstRide);
+  const broken: string[] = [];
+  await page.route("https://tiles.openfreemap.org/styles/dark", (route) =>
+    route.fulfill({
+      status: 200,
+      headers: { "access-control-allow-origin": "*" },
+      contentType: "application/json",
+      body: JSON.stringify({
+        version: 8,
+        sprite: "https://tiles.openfreemap.org/broken/sprite",
+        sources: {
+          streets: {
+            type: "raster",
+            tiles: ["https://tiles.openfreemap.org/broken/{z}/{x}/{y}.png"],
+            tileSize: 256,
+          },
+        },
+        layers: [
+          {
+            id: "bg",
+            type: "background",
+            paint: { "background-color": "#222222" },
+          },
+          { id: "streets", type: "raster", source: "streets" },
+        ],
+      }),
+    }),
+  );
+  await page.route("https://tiles.openfreemap.org/broken/**", (route) => {
+    broken.push(route.request().url());
+    return route.abort();
+  });
+  const map = await openBurst(page);
+  await expect
+    .poll(() => broken.some((u) => u.includes("/broken/sprite")))
+    .toBe(true);
+  const thirty = map.getByRole("button", { name: "30 s", exact: true });
+  await thirty.click();
+  await expect.poll(() => thirty.getAttribute("aria-pressed")).toBe("true");
+  await expect(map.locator(".maplibregl-canvas")).toHaveCount(1);
+  await expect(map.getByRole("status")).toHaveCount(0);
+  await expect(map.locator("svg.ride-map-plain")).toHaveCount(0);
+  await expect(map.getByText(CREDIT)).toBeVisible();
+  await expect
+    .poll(() => broken.some((u) => /\/broken\/\d+\/\d+\/\d+\.png$/.test(u)))
+    .toBe(true);
+  await expect(map.locator(".maplibregl-canvas")).toHaveCount(1);
+  await expect(map.getByRole("status")).toHaveCount(0);
+});
+
+test("2208-S2 a style that fails twice is tried a third time at 390", async ({
+  page,
+}) => {
+  const seen = await mapSetUp(page, burstRide);
+  let styleTries = 0;
+  await page.route("https://tiles.openfreemap.org/styles/dark", (route) => {
+    styleTries += 1;
+    return styleTries <= 2 ? route.abort() : route.fallback();
+  });
+  const map = await openBurst(page);
+  await expect.poll(() => styleTries).toBe(3);
+  await expect(map.locator(".maplibregl-canvas")).toHaveCount(1);
+  await expect(map.getByRole("status")).toHaveCount(0);
+  await expect(map.locator("svg.ride-map-plain")).toHaveCount(0);
+  await expect(map.getByText(CREDIT)).toBeVisible();
+  expect(seen.tiles).toEqual(["https://tiles.openfreemap.org/styles/dark"]);
+});
+
+test("2208-S3 Try again asks for the style once more at 390", async ({
+  page,
+}) => {
+  await mapSetUp(page, burstRide);
+  let styleTries = 0;
+  let down = true;
+  await page.route("https://tiles.openfreemap.org/styles/dark", (route) => {
+    styleTries += 1;
+    return down ? route.abort() : route.fallback();
+  });
+  const map = await openBurst(page);
+  await expect(map.getByRole("status")).toHaveText(PLAIN_TEXT);
+  const retry = map.getByRole("button", { name: "Try again", exact: true });
+  const box = await retry.boundingBox();
+  expect(box?.width).toBeGreaterThanOrEqual(44);
+  expect(box?.height).toBeGreaterThanOrEqual(44);
+  expect(styleTries).toBe(3);
+  expect(await layoutFaults(page)).toEqual([]);
+  await expect(map.locator(".maplibregl-canvas")).toHaveCount(0);
+  down = false;
+  await retry.click();
+  await expect.poll(() => styleTries).toBe(4);
+  await expect(map.locator(".maplibregl-canvas")).toHaveCount(1);
+  await expect(map.getByRole("status")).toHaveCount(0);
+  await expect(map.getByRole("button", { name: "Try again" })).toHaveCount(0);
+  await expect(map.locator("svg.ride-map-plain")).toHaveCount(0);
+  await expect(map.getByText(CREDIT)).toBeVisible();
+  expect(await layoutFaults(page)).toEqual([]);
+});

@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "0cc91803bd107516de2ac9fdc933c26a9609346731d2bbecf3b97b2790887cf8";
+  "8c8d72a9b00b8242d5dc0c7b422bc11f26dd2bbc5895e9c937403400d13f6f20";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "street-map-retry",
+    date: "2026-12-29",
+    kind: "fix",
+    text: "A Ride's street map no longer loses its streets when one piece fails to load, tries again by itself, and has a Try again button.",
+  },
   {
     id: "calendar-upload-menu",
     date: "2026-12-29",

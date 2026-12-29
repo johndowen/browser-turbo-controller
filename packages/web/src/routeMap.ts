@@ -54,14 +54,12 @@ export function showRouteMap(
     dragRotate: false,
     touchPitch: false,
   });
-  let loaded = false;
+  let styled = false;
   let latest = colouring;
   let removed = false;
   map.addControl(new NavigationControl({ showCompass: false }));
   map.on("error", () => {
-    if (loaded) return;
-    loaded = true;
-    if (removed) return;
+    if (styled || removed) return;
     removed = true;
     map.remove();
     onFail();
@@ -80,8 +78,10 @@ export function showRouteMap(
     });
     if (best >= 0) onPick(best);
   });
+  map.on("style.load", () => {
+    styled = true;
+  });
   map.on("load", () => {
-    loaded = true;
     map.addSource("route", {
       type: "geojson",
       data: routeData(latest, plainColour),
