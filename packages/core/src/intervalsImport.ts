@@ -233,14 +233,17 @@ export async function syncIntervalsIcu(
         options.isDeleted,
       );
       if (!r) return;
-      outcomes.set(
-        a.id,
-        r.status === "imported"
-          ? { ...base, status: "imported" }
-          : r.status === "route-added"
-            ? { ...base, status: "duplicate", message: "Already imported" }
-            : { ...base, status: r.status, message: r.message },
-      );
+      if (r.status === "imported") {
+        outcomes.set(a.id, { ...base, status: "imported" });
+      } else if (r.status === "route-added") {
+        outcomes.set(a.id, {
+          ...base,
+          status: "duplicate",
+          message: "Already imported",
+        });
+      } else {
+        outcomes.set(a.id, { ...base, status: r.status, message: r.message });
+      }
       if (r.status === "imported") existing.push(a.startedAt);
     });
     saving = saved.catch(() => undefined);
