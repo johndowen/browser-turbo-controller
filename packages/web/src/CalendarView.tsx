@@ -969,6 +969,18 @@ export function WeekFitnessValues({
   );
 }
 
+function dayRide(rides: readonly RideSummary[]) {
+  return [...rides].sort((a, b) => b.durationSeconds - a.durationSeconds)[0];
+}
+
+function mostlyZone(ride: RideSummary) {
+  const counts = new Array<number>(ZONES.length).fill(0);
+  for (const s of ride.powerGraph ?? [])
+    counts[s.zone] = (counts[s.zone] ?? 0) + 1;
+  const top = Math.max(...counts);
+  return top > 0 ? ZONES[counts.indexOf(top)] : undefined;
+}
+
 function WeekRow({
   days,
   today,
@@ -980,16 +992,12 @@ function WeekRow({
   return (
     <ol className="calendar-week-row" aria-label="This week">
       {days.map((d, i) => {
-        const longest = [...d.rides].sort(
-          (a, b) => b.durationSeconds - a.durationSeconds,
-        )[0];
-        const counts = new Array<number>(ZONES.length).fill(0);
-        for (const s of longest?.powerGraph ?? [])
-          counts[s.zone] = (counts[s.zone] ?? 0) + 1;
-        const top = Math.max(...counts);
-        const zone = top > 0 ? counts.indexOf(top) : -1;
-        const picked = ZONES[zone];
+        const longest = dayRide(d.rides);
+        const picked = longest ? mostlyZone(longest) : undefined;
         const isToday = d.date === today;
+        let rideLabel = "";
+        if (longest)
+          rideLabel = picked ? `, Ride, mostly ${picked.name}` : ", Ride";
         return (
           <li
             key={d.date}
@@ -1002,11 +1010,7 @@ function WeekRow({
           >
             <span className="visually-hidden">
               {dayLabel(d.date)}
-              {longest
-                ? picked
-                  ? `, Ride, mostly ${picked.name}`
-                  : ", Ride"
-                : ""}
+              {rideLabel}
             </span>
             <b aria-hidden="true">{"MTWTFSS"[i]}</b>
             <span aria-hidden="true">{Number(d.date.slice(8))}</span>
