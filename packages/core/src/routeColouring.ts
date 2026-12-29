@@ -23,15 +23,16 @@ export interface RouteColouring {
   readonly bounds: [number, number, number, number] | null;
 }
 
-const WINDOW = 3;
-
 function windowMean(
   values: readonly (number | null)[],
+  times: readonly number[],
   at: number,
+  seconds: number,
 ): number | null {
   let sum = 0;
   let count = 0;
-  for (let i = Math.max(0, at - WINDOW + 1); i <= at; i++) {
+  const from = (times[at] ?? 0) - seconds * 1000;
+  for (let i = at; i >= 0 && (times[i] ?? 0) > from; i--) {
     const v = values[i];
     if (v !== null && v !== undefined) {
       sum += v;
@@ -41,9 +42,10 @@ function windowMean(
   return count === 0 ? null : sum / count;
 }
 
-export function routeColouring(ride: OutdoorRide): RouteColouring {
+export function routeColouring(ride: OutdoorRide, seconds = 3): RouteColouring {
   const samples = ride.samples;
   const { ftp, thresholdHeartRate } = ride.load;
+  const times = samples.map((s) => s.ts);
   const power = samples.map((s) => s.power);
   const heart = samples.map((s) => s.heartRate);
   const hasPower = (ftp ?? 0) > 0 && power.some((v) => v !== null);
@@ -54,11 +56,11 @@ export function routeColouring(ride: OutdoorRide): RouteColouring {
   else if (hasHeart) by = "heart rate";
   const zoneAt = (i: number): number | null => {
     if (by === "power") {
-      const m = windowMean(power, i);
+      const m = windowMean(power, times, i, seconds);
       return m === null || !ftp ? null : zoneOf((m / ftp) * 100);
     }
     if (by === "heart rate") {
-      const m = windowMean(heart, i);
+      const m = windowMean(heart, times, i, seconds);
       if (m === null) return null;
       const z = heartRateZoneOfBpm(m, thresholdHeartRate);
       return z === null ? null : z - 1;

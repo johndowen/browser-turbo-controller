@@ -193,6 +193,30 @@
   height: 44px;
   touch-action: manipulation;
 }
+.ride-map-average {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+.ride-map-average-button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  touch-action: manipulation;
+}
+.ride-map-average-button[aria-pressed="true"] {
+  background: var(--color-accent);
+  color: var(--color-bg, #000);
+}
+.ride-map-plain {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: 320px;
+}
 .ride-map-credit {
   margin: var(--space-1) 0 0;
   font-size: var(--text-xs);

@@ -134,3 +134,46 @@ describe("2200-S1 route colouring", () => {
     ]);
   });
 });
+
+const LATS = [51.5, 51.501, 51.502, 51.503, 51.504, 51.505];
+const LNGS = [-0.1, -0.101, -0.102, -0.103, -0.104, -0.105];
+
+describe("2202-S1 route colouring over 3 or 30 seconds", () => {
+  it("2202-S1 averages over seconds of ts, not samples", () => {
+    expect(typeof mod?.routeColouring).toBe("function");
+    const pw = [100, 100, 100, 400, 400, 400];
+    const ts = [0, 10000, 20000, 25000, 26000, 27000];
+    const base = ride(pw, nulls, 200);
+    const burst: OutdoorRide = {
+      ...base,
+      samples: base.samples.map((s, i) => ({
+        ...s,
+        ts: ts[i] ?? 0,
+        lat: LATS[i] ?? 0,
+        lng: LNGS[i] ?? 0,
+      })),
+    };
+    const b: [number, number, number, number] = [-0.105, 51.5, -0.1, 51.505];
+    const p = (i: number): [number, number] => [LNGS[i] ?? 0, LATS[i] ?? 0];
+    const short = {
+      by: "power",
+      stretches: [
+        { zone: 0, points: [p(0), p(1), p(2)] },
+        { zone: 6, points: [p(2), p(3), p(4), p(5)] },
+      ],
+      bounds: b,
+    };
+    expect(mod.routeColouring(burst)).toEqual(short);
+    expect(mod.routeColouring(burst, 3)).toEqual(short);
+    expect(mod.routeColouring(burst, 30)).toEqual({
+      by: "power",
+      stretches: [
+        { zone: 0, points: [p(0), p(1), p(2)] },
+        { zone: 2, points: [p(2), p(3)] },
+        { zone: 4, points: [p(3), p(4)] },
+        { zone: 5, points: [p(4), p(5)] },
+      ],
+      bounds: b,
+    });
+  });
+});

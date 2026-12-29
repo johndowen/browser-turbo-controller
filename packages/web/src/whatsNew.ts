@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "63acd753eb8e352ff281638e1cd01788040474b6023e3284c3ddff161fdf189c";
+  "422c93d9f9872a34a1c9341a168c1f3a00bc2ee54b0c99486fc4abf52f98bf9a";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "route-average-and-plain-map",
+    date: "2026-12-29",
+    kind: "feature",
+    text: "A Ride's route map can colour by a 3 or 30 second average, and still shows the route when the street map cannot load.",
+  },
   {
     id: "ride-route-map",
     date: "2026-12-29",
