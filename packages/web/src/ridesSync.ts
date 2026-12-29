@@ -122,6 +122,14 @@ export const httpRecordsClient = (
   };
 };
 
+const isRouteLine = (line: string): boolean => {
+  try {
+    return field(JSON.parse(line), "type") === "outdoor-route";
+  } catch {
+    return false;
+  }
+};
+
 const isFinishLine = (line: string): boolean => {
   try {
     return field(JSON.parse(line), "type") === "finish";
@@ -350,7 +358,12 @@ export function startRidesSync(
         ...file,
         append(line) {
           file.append(line);
-          if (!isFinishLine(line) && !readOutdoorRide([line])) return;
+          if (
+            !isFinishLine(line) &&
+            !isRouteLine(line) &&
+            !readOutdoorRide([line])
+          )
+            return;
           toLocal.set(wireId(id), id);
           sentByHook.add(wireId(id));
           if (options.answers) markAnswersStale(options.answers);

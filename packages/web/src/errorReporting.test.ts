@@ -205,3 +205,27 @@ describe("reporting", () => {
     vi.unstubAllGlobals();
   });
 });
+
+const routeLine = JSON.stringify({
+  type: "outdoor-route",
+  ts: 1700000000000,
+  points: [
+    [1700000000000, 51.5, -0.1],
+    [1700000001000, 51.50001, -0.10002],
+    [1700000002000, 51.50002, -0.10004],
+  ],
+});
+
+it("2194-S3 a route line in an error message is not reported", () => {
+  const message = `Bad line ${routeLine}`;
+  const event: Sentry.ErrorEvent = {
+    type: undefined,
+    message,
+    exception: { values: [{ type: "Error", value: message }] },
+  };
+  const report = scrubEvent(event);
+  const text = JSON.stringify(report);
+  expect(text).not.toContain("51.5");
+  expect(text).not.toContain("0.1");
+  expect(report.message?.startsWith("Bad line")).toBe(true);
+});

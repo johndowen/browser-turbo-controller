@@ -7,7 +7,7 @@ import {
 } from "@turbo/core";
 import { describe, expect, it } from "vitest";
 import { accountPlanLibrary } from "./accountPlans.js";
-import { importFitForDay } from "./dayImportFit.js";
+import { importFitForDay, importResultText } from "./dayImportFit.js";
 
 const accountSettings = await import("./accountSettings.js");
 type Reader = (
@@ -149,4 +149,10 @@ describe("1171 Rider settings through one module", () => {
     expect(accountSettings.rideSettings(lib, {}).ftp).toBeNull();
     if (riderSettings) expect(riderSettings(lib, {}).ftp).toBeNull();
   });
+});
+
+it("2194-S2 a route-added import reads Route added", () => {
+  expect(importResultText({ name: "a.fit", status: "route-added" })).toBe(
+    "Route added",
+  );
 });

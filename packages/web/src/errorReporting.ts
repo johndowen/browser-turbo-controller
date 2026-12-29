@@ -17,8 +17,11 @@ export function urlToPath(url: string): string {
   }
 }
 
+const ROUTE_PATTERN = /\{[^{}]*"type":\s*"outdoor-route"[^{}]*\}/g;
+
 export function scrubText(text: string): string {
   return text
+    .replace(ROUTE_PATTERN, "[redacted]")
     .replace(URL_PATTERN, (u) => urlToPath(u))
     .replace(EMAIL_PATTERN, "[redacted]")
     .replace(BEARER_PATTERN, "[redacted]")

@@ -1,7 +1,13 @@
 // biome-ignore-all lint/suspicious/noFocusedTests: false positive: `fit` is the FIT file test helper, not a focused test
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 import { describe, expect, it } from "vitest";
-import { importFit, importFitFiles, memoryRideFileStore } from "./index.js";
+import {
+  importFit,
+  importFitFiles,
+  memoryRideFileStore,
+  type OutdoorRide,
+  readOutdoorRide,
+} from "./index.js";
 
 const FIT_EPOCH_MS = Date.UTC(1989, 11, 31);
 const START = Math.round((Date.UTC(2026, 10, 1, 8) - FIT_EPOCH_MS) / 1000);
@@ -404,5 +410,69 @@ describe("importFit route", () => {
     const stored: { lat?: number; lng?: number }[] = JSON.parse(lines.join(""))
       .ride.samples;
     expect(stored.map((s) => [s.lat, s.lng])).toEqual(P);
+  });
+});
+
+describe("2194-S1 importing again a Ride without a route adds the route", () => {
+  const P: [number, number][] = [
+    [51.5, -0.1],
+    [51.50001, -0.10002],
+    [51.50002, -0.10004],
+  ];
+  const recs = (withPos: boolean) =>
+    [0, 1, 2].map((t) => ({
+      t,
+      power: 100,
+      hr: 120,
+      ...(withPos ? { pos: P[t] } : {}),
+    }));
+  const strip = (r: OutdoorRide | null | undefined) =>
+    (r?.samples ?? []).map(({ lat: _a, lng: _b, ...rest }) => rest);
+
+  it("2194-S1 the route is added once, then the file is a duplicate", async () => {
+    const store = memoryRideFileStore();
+    const plain = fit({ records: recs(false) });
+    const routed = fit({ records: recs(true) });
+    await importFitFiles([{ name: "a.fit", bytes: plain }], THRESHOLDS, store);
+    const id = (await store.ids())[0] ?? "";
+    const first = await store.read(id);
+    const before = readOutdoorRide(first);
+    const r = await importFitFiles(
+      [{ name: "again.fit", bytes: routed }],
+      THRESHOLDS,
+      store,
+    );
+    expect(r).toEqual([{ name: "again.fit", status: "route-added" }]);
+    expect(await store.ids()).toHaveLength(1);
+    const lines = await store.read(id);
+    expect(lines).toHaveLength(2);
+    expect(lines[0]).toBe(first[0]);
+    expect(JSON.parse(lines[1] ?? "").type).toBe("outdoor-route");
+    const after = readOutdoorRide(lines);
+    expect(after?.samples.map((s) => [s.lat, s.lng])).toEqual(P);
+    expect(strip(after)).toEqual(strip(before));
+    expect(after?.identity).toBe(before?.identity);
+    expect(after?.summary).toEqual(before?.summary);
+    expect(after?.load).toEqual(before?.load);
+    const again = await importFitFiles(
+      [{ name: "again.fit", bytes: routed }],
+      THRESHOLDS,
+      store,
+    );
+    expect(again).toEqual([
+      { name: "again.fit", status: "duplicate", message: "Already imported" },
+    ]);
+    expect(await store.read(id)).toHaveLength(2);
+
+    const fresh = memoryRideFileStore();
+    await importFitFiles([{ name: "a.fit", bytes: routed }], THRESHOLDS, fresh);
+    const fid = (await fresh.ids())[0] ?? "";
+    const d = await importFitFiles(
+      [{ name: "again.fit", bytes: routed }],
+      THRESHOLDS,
+      fresh,
+    );
+    expect(d).toEqual(again);
+    expect(await fresh.read(fid)).toHaveLength(1);
   });
 });

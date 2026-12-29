@@ -1,5 +1,6 @@
 import "fake-indexeddb/auto";
 import {
+  importedServerId,
   memoryDeviceStore,
   memoryRideFileStore,
   Ride,
@@ -282,4 +283,56 @@ it("2101-S3 resend while a PUT is held answers queued and sends no second PUT", 
   await settle();
   expect(again).toBe("queued");
   expect(puts.length).toBe(1);
+});
+
+const rideLine = JSON.stringify({
+  type: "outdoor-ride",
+  ts: 1700000000000,
+  ride: {
+    identity: "1700000000000:serial-1",
+    startedAt: 1700000000000,
+    samples: [0, 1000, 2000].map((d) => ({
+      ts: 1700000000000 + d,
+      power: 200,
+      heartRate: null,
+      cadence: null,
+      speed: null,
+      distance: null,
+    })),
+    summary: {
+      durationSeconds: 3,
+      elapsedSeconds: 3,
+      averagePower: 200,
+      averageHeartRate: null,
+      averageCadence: null,
+      maxPower: 200,
+      maxHeartRate: null,
+      averageSpeed: null,
+      distanceMeters: null,
+    },
+    load: { load: 1, method: "power", ftp: 200, thresholdHeartRate: null },
+  },
+});
+const routeLine = JSON.stringify({
+  type: "outdoor-route",
+  ts: 1700000000000,
+  points: [
+    [1700000000000, 51.5, -0.1],
+    [1700000001000, 51.50001, -0.10002],
+    [1700000002000, 51.50002, -0.10004],
+  ],
+});
+
+it("2194-S2 a route line appended to a synced Ride reaches the account", async () => {
+  const store = memoryRideFileStore();
+  const id = "outdoor:1700000000000:serial-1";
+  store.file(id).append(rideLine);
+  const device = memoryDeviceStore<RideUpload>();
+  const { sync, puts } = world(store, device, auth);
+  await settle();
+  sync.rides.file(id, [rideLine]).append(routeLine);
+  await settle();
+  const last = puts[puts.length - 1];
+  expect(last?.id).toBe(importedServerId(id));
+  expect(last?.lines).toEqual([rideLine, routeLine]);
 });
