@@ -488,3 +488,39 @@ test("2212-S2 swiping back from a Ride shows the Calendar and its menu item at o
   await expect(calendar).toHaveAttribute("aria-current", "page");
   await expect(calendar).toHaveCSS("transition-duration", "0s");
 });
+
+test("2252-S3 the phone Calendar starts with this week's row, today marked, one zone dot", async ({
+  page,
+}) => {
+  await openCalendar(page, PHONE);
+  const row = page.locator(".calendar-week-row");
+  await expect(row).toBeVisible();
+  await expect(row.locator(".calendar-week-row-day")).toHaveCount(7);
+  const today = page.locator(".calendar-week-row-day--today");
+  await expect(today).toHaveCount(1);
+  await expect(row.locator(".calendar-week-row-dot")).toHaveCount(1);
+  await expect(today.locator(".calendar-week-row-dot")).toHaveCount(1);
+  expect(
+    await today.locator("circle").evaluate((c) => getComputedStyle(c).fill),
+  ).toBe("rgb(61, 134, 133)");
+  for (const [theme, bg] of [
+    ["dark", "rgb(34, 42, 68)"],
+    ["light", "rgb(227, 233, 255)"],
+  ] as const) {
+    await page.evaluate(
+      (t) => document.documentElement.setAttribute("data-theme", t),
+      theme,
+    );
+    expect(
+      await today.evaluate((e) => getComputedStyle(e).backgroundColor),
+    ).toBe(bg);
+  }
+  expect(
+    await page.evaluate(
+      () =>
+        document.documentElement.scrollWidth <=
+        document.documentElement.clientWidth,
+    ),
+  ).toBe(true);
+  expect(await layoutFaults(page)).toEqual([]);
+});
