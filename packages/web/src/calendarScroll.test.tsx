@@ -18,6 +18,20 @@ const draw = (n: number) =>
     />,
   );
 
+describe("2190-S2 the weeks drawn at the start", () => {
+  it("2190-S2 initialShown sets how many weeks draw, and the default is WEEK_CHUNK", () => {
+    const html = renderToStaticMarkup(
+      <WeeksScroller
+        weeks={weeks(300)}
+        initialShown={18}
+        renderWeek={(w) => <div key={w.weekStart} className="wk" />}
+      />,
+    );
+    expect(html.match(/class="wk"/g)).toHaveLength(18);
+    expect(draw(300).match(/class="wk"/g)).toHaveLength(WEEK_CHUNK);
+  });
+});
+
 describe("Calendar scrolls back through older weeks", () => {
   it("draws only the weeks near the Rider, not several years at once", () => {
     expect(draw(300).match(/class="wk"/g)).toHaveLength(WEEK_CHUNK);

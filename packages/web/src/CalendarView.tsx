@@ -20,6 +20,7 @@ import {
 } from "@turbo/core";
 import {
   type ReactNode,
+  useCallback,
   useContext,
   useEffect,
   useRef,
@@ -30,6 +31,7 @@ import { riderSettings } from "./accountSettings.js";
 import { CalendarSync, calendarSyncState } from "./CalendarSync.js";
 import { EmptyCalendar } from "./calendarGuide.js";
 import type { CalendarListShown, CalendarRange } from "./calendarRange.js";
+import { WEEK_CHUNK } from "./calendarWindow.js";
 import { DayMenu, ImportResults, UploadFit } from "./DayMenu.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
 import { FtpTestMark } from "./FtpTestMark.js";
@@ -225,6 +227,10 @@ export function CalendarView({
     return () => query.removeEventListener("change", update);
   }, []);
   const narrow = narrowProp ?? narrowMedia;
+  const weeksShown = useRef(WEEK_CHUNK);
+  const rememberWeeksShown = useCallback((n: number) => {
+    weeksShown.current = n;
+  }, []);
   const [open, setOpen] = useState<(OpenedRide & { id: string }) | null>(null);
   const [error, setError] = useState<string | null>(null);
   const listLoading = (
@@ -598,6 +604,8 @@ export function CalendarView({
           ) : (
             <WeeksScroller
               weeks={weeks}
+              initialShown={weeksShown.current}
+              onShownChange={rememberWeeksShown}
               renderWeek={(w) => {
                 const weekPlan = projectionByWeek.get(w.weekStart);
                 const account = accountRange?.weeks?.find(
