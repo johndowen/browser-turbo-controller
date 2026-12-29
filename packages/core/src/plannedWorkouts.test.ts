@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  Library,
-  memoryLibraryStore,
-  memoryRideFileStore,
-  parseBackup,
-  restoreBackup,
-  serialiseBackup,
-} from "./index.js";
+import { Library, memoryLibraryStore } from "./index.js";
 
 const TEXT = "-60m 100%";
 const TODAY = "2026-11-10";
@@ -161,52 +154,5 @@ describe("Planned Workouts", () => {
     const library = await open(store);
     await library.planWorkout("2026-11-12", "A", TEXT);
     expect(await store.listPlans()).toEqual([]);
-  });
-});
-
-describe("Planned Workouts in backup", () => {
-  const input = (library: Library) => ({
-    profile: library.profileData,
-    workouts: library.workouts,
-    plans: library.plans,
-    rideIds: [],
-    readRide: async () => [],
-  });
-
-  it("survive backup and restore", async () => {
-    const library = await open();
-    await library.planWorkout("2026-11-12", "A", TEXT);
-    const parsed = parseBackup(await serialiseBackup(input(library)));
-    if (!parsed.ok) throw new Error(parsed.message);
-    const other = await open();
-    await restoreBackup(parsed.backup, {
-      library: other,
-      rides: memoryRideFileStore(),
-    });
-    expect(other.plans).toEqual(library.plans);
-  });
-
-  it("restores an old backup without plans, clearing existing plans", async () => {
-    const library = await open();
-    await library.planWorkout("2026-11-12", "A", TEXT);
-    const { plans: _p, ...old } = input(library);
-    const parsed = parseBackup(await serialiseBackup(old));
-    if (!parsed.ok) throw new Error(parsed.message);
-    await restoreBackup(parsed.backup, {
-      library,
-      rides: memoryRideFileStore(),
-    });
-    expect(library.plans).toEqual([]);
-  });
-
-  it("refuses a damaged plan", () => {
-    const text = JSON.stringify({
-      version: 1,
-      profile: { ftp: null },
-      workouts: [],
-      plans: [{ date: 1 }],
-      rides: [],
-    });
-    expect(parseBackup(text).ok).toBe(false);
   });
 });

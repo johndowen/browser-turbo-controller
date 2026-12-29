@@ -23,11 +23,6 @@ packages/core/src/analysis.ts | non-null | s.repetition.index !== first.repetiti
 packages/core/src/analysis.ts | non-null | s.repetition.count !== first.repetition!.count
 packages/core/src/analysis.ts | non-null | JSON.parse(lines.find((l) => l.trim() !== "")!) as { ts: number }
 packages/core/src/analysis.ts | cast | JSON.parse(lines.find((l) => l.trim() !== "")!) as { ts: number }
-packages/core/src/backup.ts | cast | ? { riderWeight: v.riderWeight as number }
-packages/core/src/backup.ts | cast | ? { thresholdHeartRate: v.thresholdHeartRate as number }
-packages/core/src/backup.ts | cast | ? { uploadedRides: v.uploadedRides as string[] }
-packages/core/src/backup.ts | cast | if (!Number.isInteger(raw.version) || (raw.version as number) < 1) {
-packages/core/src/backup.ts | cast | if ((raw.version as number) > BACKUP_VERSION) {
 packages/core/src/bluetoothLog.ts | cast | typeof (value as BluetoothLogEntry).at === "number" &&
 packages/core/src/bluetoothLog.ts | cast | typeof (value as BluetoothLogEntry).source === "string" &&
 packages/core/src/bluetoothLog.ts | cast | typeof (value as BluetoothLogEntry).event === "string";
@@ -191,10 +186,6 @@ packages/core/src/outdoorStore.test.ts | non-null | expect(rideWeek!.load).toBeC
 packages/core/src/outdoorStore.test.ts | non-null | series.find((d) => d.date === localDate(rides[0]!.startedAt))!.fitness,
 packages/core/src/outdoorStore.test.ts | non-null | series.find((d) => d.date === localDate(rides[0]!.startedAt))!.fitness,
 packages/core/src/outdoorStore.test.ts | non-null | const analysis = analyseRide(await store.read(id!));
-packages/core/src/outdoorStore.test.ts | non-null | rideIds: [id!],
-packages/core/src/outdoorStore.test.ts | non-null | expect(parsed.ok && parsed.backup.rides[0]!.lines).toEqual(
-packages/core/src/outdoorStore.test.ts | non-null | await store.read(id!),
-packages/core/src/outdoorStore.test.ts | non-null | await enterOutdoorLoad(store, second!, 85, THRESHOLDS);
 packages/core/src/outdoorStore.test.ts | non-null | return { store, id: (await store.ids())[0]! };
 packages/core/src/outdoorStore.test.ts | non-null | loads: dailyLoads([ride!]),
 packages/core/src/outdoorStore.test.ts | non-null | series.find((d) => d.date === localDate(ride!.startedAt))!.fitness,

@@ -10,16 +10,6 @@ export {
   type RideSummary,
 } from "./analysis.js";
 export * from "./appleMusic.js";
-export {
-  BACKUP_VERSION,
-  type Backup,
-  type BackupInput,
-  type BackupParse,
-  backupChunks,
-  parseBackup,
-  restoreBackup,
-  serialiseBackup,
-} from "./backup.js";
 export * from "./bluetoothLog.js";
 export { calculate, type PowerStats } from "./calc.js";
 export * from "./coach.js";

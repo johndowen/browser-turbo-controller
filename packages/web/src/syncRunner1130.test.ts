@@ -319,7 +319,6 @@ const keptSuites = async (names: string[]) => {
 
 it("1130-S8 the Rides sync suites stay in place, unchanged, and no longer touch workoutSync", async () => {
   await keptSuites([
-    "ridesBackup.test.ts",
     "ridesDelete.test.ts",
     "ridesDeleteKept1123.test.tsx",
     "ridesImport.test.ts",
