@@ -1353,9 +1353,11 @@ test("2216-S3 a failing map style leaves the 300 px route shape", async ({
     .filter({ hasText: "Burst ride" });
   const route = card.getByRole("img", { name: "Route, coloured by Zone" });
   await expect(route).toBeVisible();
-  expect(Math.round(((await route.boundingBox())?.height ?? 0) * 10)).toBe(
-    3000,
-  );
+  await expect
+    .poll(async () =>
+      Math.round(((await route.boundingBox())?.height ?? 0) * 10),
+    )
+    .toBe(3000);
   await expect
     .poll(() =>
       card
