@@ -2,11 +2,6 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { fitFile, START } from "./fitFixture";
 import { completeSetup, fakeAccount, layoutFaults } from "./helpers";
 
-const openFromCard = async (page: Page) => {
-  if ((page.viewportSize()?.width ?? 1280) <= 480) return;
-  await page.getByRole("menuitem", { name: "Open", exact: true }).click();
-};
-
 const A =
   "2026-12-24-071500-ELEMNT ROAM 9B68-94-0 morning ride with a long name.fit";
 const B =
@@ -234,7 +229,6 @@ for (const width of [390, 1280]) {
         .filter({ hasNotText: "Seed ride" })
         .first()
         .click();
-      await openFromCard(page);
       await expect(
         page.getByRole("list", { name: "Time in power zones" }),
       ).toBeVisible();
@@ -345,7 +339,6 @@ for (const width of [390, 1280]) {
         .filter({ hasText: new RegExp(`^\\s*${r.name}`) })
         .first()
         .click();
-      await openFromCard(page);
       await expect(
         page.getByRole("list", { name: "Time in power zones" }),
       ).toBeVisible();
@@ -377,7 +370,6 @@ test("2131-S5 an imported outdoor Ride's page shows the Debrief", async ({
     .filter({ hasNotText: "Seed ride" })
     .first()
     .click();
-  await openFromCard(page);
   await expect(page.locator(".ride-page-summary")).toBeVisible();
 });
 
@@ -397,7 +389,6 @@ for (const width of [390, 1280]) {
       .filter({ hasNotText: "Seed ride" })
       .first()
       .click();
-    await openFromCard(page);
     await expect(page.locator(".ride-page-summary")).toBeVisible();
     await expect(
       page.locator(".ride-debrief").getByRole("heading", { level: 3 }),
@@ -535,7 +526,6 @@ const openRideByName = async (page: Page, name: string) => {
     .filter({ hasText: new RegExp(`^\\s*${name}`) })
     .first()
     .click();
-  await openFromCard(page);
 };
 
 for (const width of [390, 1280]) {
@@ -2434,6 +2424,48 @@ for (const width of [1280, 1920]) {
     }
     await cardOf("Sweet").focus();
     await expect(cardOf("Sweet")).toBeFocused();
+    expect(await layoutFaults(page)).toEqual([]);
+  });
+}
+
+const deskCard = (page: Page, name: string) =>
+  page
+    .locator(".ride-menu-host")
+    .filter({ hasText: name })
+    .locator(".calendar-desk-ride");
+
+for (const width of [1280, 1920]) {
+  test(`2241-S1 clicking a big screen Calendar Ride card opens the Ride and its three-dot button keeps the actions at ${width}`, async ({
+    page,
+  }) => {
+    await mapSetUp(page, deskRides());
+    await page.setViewportSize({ width, height: 900 });
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    await deskCard(page, "Sweet").click();
+    await expect(
+      page
+        .getByRole("button", { name: "Back" })
+        .or(page.getByRole("menu", { name: "Actions for Sweet" })),
+    ).toBeVisible();
+    expect(await page.getByRole("menu").count()).toBe(0);
+    await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
+    await page.getByRole("button", { name: "Back" }).click();
+    await deskCard(page, "Flat ride").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
+    await page.getByRole("button", { name: "Back" }).click();
+    await page.getByRole("button", { name: "Actions for Sweet" }).click();
+    const menu = page.getByRole("menu", { name: "Actions for Sweet" });
+    await expect(menu).toBeVisible();
+    expect(await menu.getByRole("menuitem").allTextContents()).toEqual([
+      "Open",
+      "Ride today",
+      "Download .fit",
+      "Upload to intervals.icu",
+      "Strava upload page",
+      "Delete…",
+    ]);
     expect(await layoutFaults(page)).toEqual([]);
   });
 }

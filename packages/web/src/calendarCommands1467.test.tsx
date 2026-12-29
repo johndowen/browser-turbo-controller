@@ -455,7 +455,6 @@ it("1467-S3 an Outdoor Ride's Load and delete go through commands", async () => 
   const id = (await rides.ids())[0] ?? "";
   const { m, calls, log } = await setup(rides);
   await m.clickCard("Outdoor");
-  await m.click("Open");
   await m.type("120");
   await m.submit();
   expect(log.enterLoad).toEqual([

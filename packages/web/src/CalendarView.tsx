@@ -829,7 +829,7 @@ export function CalendarView({
                                 }
                                 actions={actions}
                                 message={message}
-                                card={(openMenu) =>
+                                card={() =>
                                   narrow ? (
                                     <Card
                                       className="calendar-phone-ride"
@@ -857,7 +857,7 @@ export function CalendarView({
                                   ) : (
                                     <Card
                                       className="calendar-desk-ride"
-                                      onSelect={openMenu}
+                                      onSelect={() => void show(r.id)}
                                     >
                                       <span className="ride-card-title">
                                         <b>{r.name}</b>

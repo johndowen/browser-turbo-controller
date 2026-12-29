@@ -90,7 +90,7 @@ test("a Calendar Ride card opens a menu of the list's actions that works from th
   await page.keyboard.press("Escape");
   await expect(menu).toHaveCount(0);
   await expect(button).toBeFocused();
-  await page.locator(".calendar-day .card--select").first().click();
+  await button.click();
   await expect(menu).toBeVisible();
   await page.mouse.click(2, 2);
   await expect(menu).toHaveCount(0);
