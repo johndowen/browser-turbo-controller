@@ -217,6 +217,31 @@
   max-width: 100%;
   height: 320px;
 }
+.ride-map-point-box {
+  margin-top: var(--space-2);
+}
+.ride-map-slider {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  touch-action: manipulation;
+}
+.ride-map-point {
+  margin: var(--space-1) 0 0;
+}
+.ride-map-marker {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid #000000;
+  box-sizing: border-box;
+}
 .ride-map-credit {
   margin: var(--space-1) 0 0;
   font-size: var(--text-xs);

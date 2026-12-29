@@ -105,13 +105,13 @@ describe("2077 What's new lists everything", () => {
     expect(rule).toContain("overscroll-behavior: contain;");
   });
   it("2077-S4 the list starts with the What's new in Settings item", () => {
-    expect(WHATS_NEW[4]).toEqual({
+    expect(WHATS_NEW[5]).toEqual({
       id: "debrief-written",
       date: "2026-12-28",
       kind: "feature",
       text: "Every Ride now has a debrief, worked out by btc itself.",
     });
-    expect(WHATS_NEW.length).toBe(106);
+    expect(WHATS_NEW.length).toBe(107);
   });
   it("2077-S6 each group is newest first and Got it saves the newest item", () => {
     const J = [
@@ -134,7 +134,7 @@ describe("2077 What's new lists everything", () => {
 });
 
 it("2185-S3 the home screen line is in the list", () => {
-  expect(WHATS_NEW[3]).toEqual({
+  expect(WHATS_NEW[4]).toEqual({
     id: "home-screen",
     date: "2026-12-28",
     kind: "feature",
@@ -149,7 +149,7 @@ it("2195-S4 the newest item says a swipe back, Back or the menu closes pages", (
     kind: "feature",
     text: "A Ride, a Workout or your Account page now also closes with a swipe back, the browser's Back or a tap on its screen in the menu.",
   });
-  expect(WHATS_NEW.length).toBe(106);
+  expect(WHATS_NEW.length).toBe(107);
 });
 
 it("2202-S4 the newest item names the route average switch and the plain route", () => {
@@ -158,5 +158,14 @@ it("2202-S4 the newest item names the route average switch and the plain route",
   expect(item?.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   expect(item?.text).toBe(
     "A Ride's route map can colour by a 3 or 30 second average, and still shows the route when the street map cannot load.",
+  );
+});
+
+it("2204-S4 the newest item names the route point readout", () => {
+  const item = WHATS_NEW.find((i) => i.id === "route-point-readout");
+  expect(item?.kind).toBe("feature");
+  expect(item?.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(item?.text).toBe(
+    "Tap or click a Ride's route, or use the slider under the map, to see the power, heart rate and speed at that point.",
   );
 });

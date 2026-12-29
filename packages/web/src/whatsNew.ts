@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "422c93d9f9872a34a1c9341a168c1f3a00bc2ee54b0c99486fc4abf52f98bf9a";
+  "7ae34e9e6ede296a40cfa7617b7fceac07879faf8e4d25098159ed73f6dc2947";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "route-point-readout",
+    date: "2026-12-29",
+    kind: "feature",
+    text: "Tap or click a Ride's route, or use the slider under the map, to see the power, heart rate and speed at that point.",
+  },
   {
     id: "route-average-and-plain-map",
     date: "2026-12-29",

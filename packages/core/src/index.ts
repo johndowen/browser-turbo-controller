@@ -318,8 +318,10 @@ export * from "./ridesModule.js";
 export {
   MAP_ZONE_COLOURS,
   type RouteColouring,
+  type RoutePoint,
   type RouteStretch,
   routeColouring,
+  routePoints,
 } from "./routeColouring.js";
 export * from "./saveModule.js";
 export * from "./seasonPlan.js";

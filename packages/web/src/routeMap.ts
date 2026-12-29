@@ -1,7 +1,12 @@
-import { MAP_ZONE_COLOURS, type RouteColouring } from "@turbo/core";
+import {
+  MAP_ZONE_COLOURS,
+  type RouteColouring,
+  type RoutePoint,
+} from "@turbo/core";
 import {
   GeoJSONSource,
   Map as MapLibreMap,
+  Marker,
   NavigationControl,
   setWorkerUrl,
 } from "maplibre-gl";
@@ -26,6 +31,7 @@ const routeData = (colouring: RouteColouring, plainColour: string) => ({
 
 export interface RouteMapHandle {
   recolour: (colouring: RouteColouring) => void;
+  mark: (point: RoutePoint | null) => void;
   stop: () => void;
 }
 
@@ -34,6 +40,8 @@ export function showRouteMap(
   colouring: RouteColouring,
   theme: "dark" | "light",
   plainColour: string,
+  points: readonly RoutePoint[],
+  onPick: (index: number) => void,
   onFail: () => void,
 ): RouteMapHandle {
   const map = new MapLibreMap({
@@ -58,6 +66,20 @@ export function showRouteMap(
     map.remove();
     onFail();
   });
+  let marker: Marker | null = null;
+  map.on("click", (e) => {
+    let best = -1;
+    let bestD = 22;
+    points.forEach((p, i) => {
+      const px = map.project([p.lng, p.lat]);
+      const d = Math.hypot(px.x - e.point.x, px.y - e.point.y);
+      if (d <= bestD) {
+        bestD = d;
+        best = i;
+      }
+    });
+    if (best >= 0) onPick(best);
+  });
   map.on("load", () => {
     loaded = true;
     map.addSource("route", {
@@ -73,6 +95,20 @@ export function showRouteMap(
     });
   });
   return {
+    mark: (point) => {
+      if (removed) return;
+      if (!point) {
+        marker?.remove();
+        marker = null;
+        return;
+      }
+      if (!marker) {
+        const el = document.createElement("div");
+        el.className = "ride-map-marker";
+        marker = new Marker({ element: el });
+        marker.setLngLat([point.lng, point.lat]).addTo(map);
+      } else marker.setLngLat([point.lng, point.lat]);
+    },
     recolour: (next) => {
       latest = next;
       const source = map.getSource("route");
