@@ -21,6 +21,7 @@ import {
 } from "./ride.js";
 import type { RideFileStore } from "./ridefile.js";
 import { isSameRide, startsSameRide } from "./rideMatch.js";
+import type { RouteShapePoint } from "./routeColouring.js";
 import { zoneOf } from "./zones.js";
 
 export interface LapRow extends HeartRateLapStats {
@@ -320,6 +321,7 @@ export interface RideSummary {
   readonly powerGraph: readonly PowerSlice[];
   readonly laps?: readonly number[] | null;
   readonly possibleDuplicateOf?: readonly string[];
+  readonly routeShape?: readonly RouteShapePoint[];
 }
 
 export interface PowerSlice {

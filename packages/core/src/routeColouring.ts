@@ -42,7 +42,7 @@ function windowMean(
   return count === 0 ? null : sum / count;
 }
 
-export function routeColouring(ride: OutdoorRide, seconds = 3): RouteColouring {
+function zoneWorking(ride: OutdoorRide, seconds: number) {
   const samples = ride.samples;
   const { ftp, thresholdHeartRate } = ride.load;
   const times = samples.map((s) => s.ts);
@@ -67,6 +67,35 @@ export function routeColouring(ride: OutdoorRide, seconds = 3): RouteColouring {
     }
     return null;
   };
+  return { by, zoneAt };
+}
+
+export type RouteShapePoint = readonly [number, number, number | null];
+
+const SHAPE_POINTS = 64;
+const round4 = (v: number) => Math.round(v * 1e4) / 1e4;
+
+export function routeShape(ride: OutdoorRide): RouteShapePoint[] | null {
+  const { zoneAt } = zoneWorking(ride, 30);
+  const placed: { lat: number; lng: number; at: number }[] = [];
+  ride.samples.forEach((s, at) => {
+    if (s.lat !== undefined && s.lng !== undefined)
+      placed.push({ lat: s.lat, lng: s.lng, at });
+  });
+  const n = placed.length;
+  if (n < 2) return null;
+  const chosen =
+    n <= SHAPE_POINTS
+      ? placed
+      : Array.from({ length: SHAPE_POINTS }, (_, i) =>
+          Math.round((i * (n - 1)) / (SHAPE_POINTS - 1)),
+        ).flatMap((index) => placed[index] ?? []);
+  return chosen.map((p) => [round4(p.lng), round4(p.lat), zoneAt(p.at)]);
+}
+
+export function routeColouring(ride: OutdoorRide, seconds = 3): RouteColouring {
+  const samples = ride.samples;
+  const { by, zoneAt } = zoneWorking(ride, seconds);
   const stretches: RouteStretch[] = [];
   let bounds: [number, number, number, number] | null = null;
   let last: RouteStretch | null = null;

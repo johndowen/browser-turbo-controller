@@ -7,6 +7,7 @@ import {
   simulatedTurbo,
 } from "@turbo/core";
 import type { Auth } from "./auth.js";
+import { handleCalendarRange } from "./calendarRange.js";
 import {
   handleRideRecords,
   type RideRecord,
@@ -295,4 +296,134 @@ test("2198-S2 a route line is added to a stored Ride and the rest stays as it wa
     renameLine,
     routeLine,
   ]);
+});
+
+test("2213-S2 a stored Ride gets its route shape from a route line, once, and the Calendar carries it", async () => {
+  const w = world();
+  const T = NOW - 86_400_000;
+  const plans = {
+    list: async () => [],
+    put: async () => {},
+    remove: async () => {},
+  };
+  const load = { load: 1, method: "power", ftp: 200, thresholdHeartRate: null };
+  const rideLine = JSON.stringify({
+    type: "outdoor-ride",
+    ts: T,
+    ride: {
+      identity: "x",
+      startedAt: T,
+      samples: [200, 200, 400].map((power, i) => ({
+        ts: T + i * 1000,
+        power,
+        heartRate: null,
+        cadence: null,
+        speed: null,
+        distance: null,
+      })),
+      summary: {
+        durationSeconds: 3,
+        elapsedSeconds: 3,
+        averagePower: 267,
+        averageHeartRate: null,
+        averageCadence: null,
+        maxPower: 400,
+        maxHeartRate: null,
+        averageSpeed: null,
+        distanceMeters: null,
+      },
+      load,
+    },
+  });
+  const summary = {
+    name: "Loop",
+    startedAt: T,
+    durationSeconds: 3,
+    load: 1,
+    plannedLoad: null,
+    loadSource: "power",
+    outdoor: true,
+    averagePower: 267,
+    averageHeartRate: null,
+    distanceMeters: null,
+    powerGraph: [],
+  };
+  const put = () =>
+    call(
+      w,
+      "PUT",
+      "a",
+      {},
+      {
+        id: "r1",
+        startedAt: T,
+        durationSeconds: 3,
+        load: 1,
+        source: "fit",
+        name: "Loop",
+        lines: [rideLine],
+        summary,
+      },
+    );
+  const routeLine = JSON.stringify({
+    type: "outdoor-route",
+    ts: T,
+    points: [
+      [T, 51.50004, -0.10004],
+      [T + 1000, 51.50126, -0.10049],
+      [T + 2000, 51.502, -0.101],
+    ],
+  });
+  const post = () => call(w, "POST", "a", { route: "r1" }, { line: routeLine });
+  const calendar = async () => {
+    const answer = await handleCalendarRange(
+      {
+        method: "GET",
+        authorization: "Bearer a",
+        query: { from: "2001-09-01", to: "2001-09-30", tz: "0" },
+        now: NOW,
+      },
+      { auth, rides: w.db, plans },
+    );
+    const body: unknown = answer.body;
+    return typeof body === "object" &&
+      body !== null &&
+      "rides" in body &&
+      Array.isArray(body.rides)
+      ? body.rides[0]?.summary
+      : undefined;
+  };
+  const stored = async () => {
+    const row = await w.db.getRecord("u1", "r1");
+    return { version: row?.version, summary: row?.summary, row };
+  };
+  const shapeOf = (v: unknown) =>
+    typeof v === "object" && v !== null && "routeShape" in v
+      ? v.routeShape
+      : undefined;
+  const shape = [
+    [-0.1, 51.5, 3],
+    [-0.1005, 51.5013, 3],
+    [-0.101, 51.502, 5],
+  ];
+  await put();
+  assert.equal(shapeOf((await stored()).summary), undefined);
+  assert.equal(shapeOf(await calendar()), undefined);
+  assert.deepEqual((await post()).body, { added: true, version: 2 });
+  let s = await stored();
+  assert.equal(s.version, 2);
+  assert.deepEqual(s.summary, { ...summary, routeShape: shape });
+  assert.deepEqual(await calendar(), { ...summary, routeShape: shape });
+  assert.deepEqual((await put()).body, { ok: true, version: 2 });
+  s = await stored();
+  assert.deepEqual(shapeOf(s.summary), shape);
+  assert.ok(s.row);
+  await w.db.putRecord("u1", { ...s.row, summary });
+  assert.deepEqual((await post()).body, { added: false });
+  s = await stored();
+  assert.equal(s.version, 3);
+  assert.deepEqual(shapeOf(s.summary), shape);
+  assert.deepEqual(shapeOf(await calendar()), shape);
+  assert.deepEqual((await post()).body, { added: false });
+  assert.equal((await stored()).version, 3);
 });

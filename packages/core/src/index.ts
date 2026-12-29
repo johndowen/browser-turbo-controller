@@ -319,9 +319,11 @@ export {
   MAP_ZONE_COLOURS,
   type RouteColouring,
   type RoutePoint,
+  type RouteShapePoint,
   type RouteStretch,
   routeColouring,
   routePoints,
+  routeShape,
 } from "./routeColouring.js";
 export * from "./saveModule.js";
 export * from "./seasonPlan.js";

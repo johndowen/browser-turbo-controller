@@ -1,5 +1,11 @@
 import { gunzipSync, gzipSync } from "node:zlib";
-import { type Analysis, analyseRide, listRides } from "@turbo/core";
+import {
+  type Analysis,
+  analyseRide,
+  listRides,
+  readOutdoorRide,
+  routeShape,
+} from "@turbo/core";
 import type { Auth } from "./auth.js";
 import { type DailyFitnessDb, recomputeFrom, utcDay } from "./dailyFitness.js";
 import {
@@ -120,6 +126,20 @@ const keep = (s: unknown) => {
       zone: p.zone,
     })),
   };
+};
+
+const withShape = <S extends object | null>(
+  summary: S,
+  lines: readonly string[],
+): S | (S & { routeShape: unknown }) => {
+  if (summary === null) return summary;
+  let shape: unknown = null;
+  try {
+    const ride = readOutdoorRide(lines);
+    shape = ride ? routeShape(ride) : null;
+  } catch {}
+  if (!Array.isArray(shape)) return summary;
+  return { ...summary, routeShape: shape };
 };
 
 const resultOfLinesOrNone = (
@@ -752,13 +772,33 @@ export async function handleRideRecords(
         return { status: 400, body: { error: "Bad route." } };
       const current = await heldLines(deps, row.pointer);
       if (!current) return { status: 404, body: { error: "No such Ride." } };
-      if (current.some(routeLineOf))
+      if (current.some(routeLineOf)) {
+        const held = row.summary;
+        if (
+          typeof held === "object" &&
+          held !== null &&
+          !("routeShape" in held)
+        ) {
+          const summary = withShape(held, current);
+          if ("routeShape" in summary)
+            await deps.db.putRecord(userId, {
+              ...row,
+              summary,
+              seq: await nextSeq(deps.db, userId),
+              version: row.version + 1,
+            });
+        }
         return { status: 200, body: { added: false } };
+      }
       const next = [...current, sent];
       await deps.blobs.put(row.pointer, gzipSync(JSON.stringify(next)));
       const version = row.version + 1;
       await deps.db.putRecord(userId, {
         ...row,
+        summary:
+          typeof row.summary === "object" && row.summary !== null
+            ? withShape(row.summary, next)
+            : row.summary,
         seq: await nextSeq(deps.db, userId),
         version,
       });
@@ -838,6 +878,7 @@ export async function handleRideRecords(
       route.length > 0 && !sentLines.some(routeLineOf)
         ? [...sentLines, ...route]
         : sentLines;
+    const keptSummary = withShape(keep(summary), kept);
     const data = gzipSync(JSON.stringify(kept));
     const old = held && (await deps.blobs.get(pointer));
     const same =
@@ -849,7 +890,7 @@ export async function handleRideRecords(
       held.load === load &&
       held.source === source &&
       held.name === name &&
-      sameSummary(held.summary, keep(summary));
+      sameSummary(held.summary, keptSummary);
     if (held && same)
       return { status: 200, body: { ok: true, version: held.version } };
     await deps.blobs.put(pointer, data);
@@ -863,7 +904,7 @@ export async function handleRideRecords(
       load,
       source,
       name,
-      summary: keep(summary),
+      summary: keptSummary,
       version,
       deleted: false,
       pointer,

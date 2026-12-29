@@ -467,7 +467,13 @@ const outdoorLines = (
 
 const mapSetUp = async (
   page: Page,
-  rides: { id: string; name: string; at: number; lines: string[] }[],
+  rides: {
+    id: string;
+    name: string;
+    at: number;
+    lines: string[];
+    summary?: object;
+  }[],
 ) => {
   const store = await fakeAccount(page, {
     settings: { thresholdHeartRate: 170 },
@@ -518,6 +524,7 @@ const mapSetUp = async (
         source: "fit",
         name: r.name,
         lines: r.lines,
+        ...(r.summary ? { summary: r.summary } : {}),
       }),
     });
   return { tiles, code, workers };
@@ -1031,3 +1038,95 @@ test("2208-S3 Try again asks for the style once more at 390", async ({
   await expect(map.getByText(CREDIT)).toBeVisible();
   expect(await layoutFaults(page)).toEqual([]);
 });
+
+const cardSummary = (
+  name: string,
+  startedAt: number,
+  averagePower: number,
+  powerGraph: object[],
+) => ({
+  name,
+  startedAt,
+  durationSeconds: 60,
+  load: 1,
+  plannedLoad: null,
+  loadSource: "power",
+  outdoor: true,
+  averagePower,
+  averageHeartRate: null,
+  distanceMeters: null,
+  powerGraph,
+});
+
+for (const [width, height] of [
+  [390, 150],
+  [1280, 120],
+] as const) {
+  test(`2213-S3 an outdoor Ride card shows its route shape, coloured by effort, at ${width}`, async ({
+    page,
+  }) => {
+    const requests: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("/api/records-rides")) requests.push(r.url());
+    });
+    const seen = await mapSetUp(page, [
+      {
+        id: "burst",
+        name: "Burst ride",
+        at: START_MS,
+        lines: burstRide.flatMap((r) => r.lines),
+        summary: cardSummary("Burst ride", START_MS, 160, [
+          { percentOfFtp: 50, zone: 0 },
+          { percentOfFtp: 200, zone: 6 },
+        ]),
+      },
+      {
+        id: "flat",
+        name: "Flat ride",
+        at: START_MS + 7_200_000,
+        lines: outdoorLines(START_MS + 7_200_000, {
+          power: 100,
+          heartRate: 150,
+          positioned: false,
+        }),
+        summary: cardSummary("Flat ride", START_MS + 7_200_000, 100, [
+          { percentOfFtp: 50, zone: 0 },
+          { percentOfFtp: 60, zone: 1 },
+        ]),
+      },
+    ]);
+    await page.setViewportSize({ width, height: 800 });
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    const card = page
+      .locator(".ride-menu-host")
+      .filter({ hasText: "Burst ride" });
+    await expect
+      .poll(() =>
+        card
+          .locator("svg.calendar-route polyline")
+          .evaluateAll((els) => els.map((e) => e.getAttribute("stroke"))),
+      )
+      .toEqual(["#81b0b0", "#7eb484", "#bda566", "#d39a6a"]);
+    const route = card.getByRole("img", { name: "Route, coloured by Zone" });
+    await expect(route).toHaveCount(1);
+    await expect(card.locator("svg.calendar-graph")).toHaveCount(0);
+    const box = await route.boundingBox();
+    expect(Math.round(box?.height ?? 0)).toBe(height);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+    const flat = page
+      .locator(".ride-menu-host")
+      .filter({ hasText: "Flat ride" });
+    await expect(flat.locator("svg.calendar-route")).toHaveCount(0);
+    await expect(flat.locator("svg.calendar-graph")).toHaveCount(1);
+    expect(
+      await flat
+        .locator("svg.calendar-graph rect")
+        .evaluateAll((els) => els.map((e) => e.getAttribute("fill"))),
+    ).toEqual(["#3d8685", "#388b42"]);
+    expect(requests.filter((u) => /[?&](stored|ride)=/.test(u))).toEqual([]);
+    expect(seen.code).toEqual([]);
+    expect(seen.tiles).toEqual([]);
+    expect(await layoutFaults(page)).toEqual([]);
+  });
+}

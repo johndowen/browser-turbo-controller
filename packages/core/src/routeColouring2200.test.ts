@@ -223,3 +223,73 @@ describe("2204-S1 route points", () => {
     expect(mod.routePoints(ride(P, H, 200, false))).toEqual([]);
   });
 });
+
+const shapeRide = (
+  ts: number[],
+  power: number[],
+  at: ([number, number] | null)[],
+  ftp: number | null,
+): OutdoorRide => ({
+  ...ride([], [], 200),
+  load: { load: 0, method: "power", ftp, thresholdHeartRate: null },
+  samples: ts.map((t, i) => {
+    const p = at[i];
+    return {
+      ts: t,
+      power: power[i] ?? null,
+      heartRate: null,
+      cadence: null,
+      speed: null,
+      distance: null,
+      ...(p ? { lat: p[0], lng: p[1] } : {}),
+    };
+  }),
+});
+
+it("2213-S1 the route shape is at most 64 points, rounded, with 30-second zones", () => {
+  expect(typeof mod?.routeShape).toBe("function");
+  const at: ([number, number] | null)[] = [
+    [51.500004, -0.100004],
+    null,
+    [51.50126, -0.10049],
+    [51.502, -0.101],
+  ];
+  const trip = shapeRide(
+    [0, 10000, 20000, 50000],
+    [100, 300, 200, 400],
+    at,
+    200,
+  );
+  const bare = shapeRide(
+    [0, 10000, 20000, 50000],
+    [100, 300, 200, 400],
+    at,
+    null,
+  );
+  const idx = Array.from({ length: 127 }, (_, j) => j);
+  const long = shapeRide(
+    idx.map((j) => j * 1000),
+    idx.map(() => 100),
+    idx.map((j) => [51 + j * 0.001, -1 - j * 0.001]),
+    200,
+  );
+  const dot = { ...trip, samples: trip.samples.slice(0, 1) };
+  expect(mod.routeShape(trip)).toEqual([
+    [-0.1, 51.5, 0],
+    [-0.1005, 51.5013, 3],
+    [-0.101, 51.502, 6],
+  ]);
+  expect(mod.routeShape(bare)).toEqual([
+    [-0.1, 51.5, null],
+    [-0.1005, 51.5013, null],
+    [-0.101, 51.502, null],
+  ]);
+  const l = mod.routeShape(long);
+  expect(l?.length).toBe(64);
+  expect([l?.[0], l?.[1], l?.[63]]).toEqual([
+    [-1, 51, 0],
+    [-1.002, 51.002, 0],
+    [-1.126, 51.126, 0],
+  ]);
+  expect(mod.routeShape(dot)).toBeNull();
+});
