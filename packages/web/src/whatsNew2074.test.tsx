@@ -194,3 +194,12 @@ it("2208-S4 the street map retry line is in the list", () => {
     "A Ride's street map no longer loses its streets when one piece fails to load, tries again by itself, and has a Try again button.",
   );
 });
+
+it("2209-S1 a phone week's line of totals leaves 12px below it", () => {
+  const css = readFileSync(new URL("./calendar.css", import.meta.url), "utf8");
+  const tokens = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
+  const rule = /\.calendar-week-line\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+  const margin = /margin:\s*0 0 var\(--(space-\d+)\)/.exec(rule)?.[1] ?? "";
+  const px = new RegExp(`--${margin || "none"}:\\s*(\\d+)px`).exec(tokens)?.[1];
+  expect(px).toBe("12");
+});
