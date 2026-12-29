@@ -175,7 +175,6 @@ test("2160-S4 tapping the phone Ride card opens the Ride; the menu button still 
   await page.getByRole("button", { name: "Back" }).click();
   await page.getByRole("button", { name: "Actions for Sweet" }).first().click();
   await expect(menu.getByRole("menuitem")).toHaveText([
-    "Open",
     "Ride today",
     "Download .fit",
     "Upload to intervals.icu",
@@ -183,6 +182,30 @@ test("2160-S4 tapping the phone Ride card opens the Ride; the menu button still 
     "Delete…",
   ]);
 });
+
+for (const size of [PHONE, { width: 1280, height: 720 }]) {
+  test(`2251-S1 the Ride card menu has no Open at ${size.width} width`, async ({
+    page,
+  }) => {
+    await openCalendar(page, size);
+    await page
+      .getByRole("button", { name: "Actions for Sweet" })
+      .first()
+      .click();
+    const menu = page.getByRole("menu", { name: "Actions for Sweet" });
+    await expect(menu.getByRole("menuitem")).toHaveText([
+      "Ride today",
+      "Download .fit",
+      "Upload to intervals.icu",
+      "Strava upload page",
+      "Delete…",
+    ]);
+    await expect(
+      menu.getByRole("menuitem", { name: "Ride today" }),
+    ).toBeFocused();
+    expect(await layoutFaults(page)).toEqual([]);
+  });
+}
 
 test("2182-S3 the phone Calendar is calm, edge to edge, labels above numbers", async ({
   page,
@@ -367,12 +390,9 @@ test("2190-S4 on a computer the side menu closes a Ride and goes where it points
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
   const openRide = async () => {
     await page
-      .getByRole("button", { name: "Actions for Sweet" })
+      .locator(".calendar-day .calendar-desk-ride")
+      .filter({ hasText: "Sweet" })
       .first()
-      .click();
-    await page
-      .getByRole("menu", { name: "Actions for Sweet" })
-      .getByRole("menuitem", { name: "Open" })
       .click();
     await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
   };
