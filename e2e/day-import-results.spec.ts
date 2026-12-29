@@ -398,3 +398,282 @@ for (const width of [390, 1280]) {
     expect(calls).toBe(0);
   });
 }
+
+const outdoorLines = (
+  at: number,
+  o: { power: number | null; heartRate: number | null; positioned: boolean },
+): string[] => {
+  const samples = Array.from({ length: 60 }, (_, i) => ({
+    ts: at + i * 1000,
+    power: o.power,
+    heartRate: o.heartRate,
+    cadence: null,
+    speed: null,
+    distance: null,
+    ...(o.positioned ? { lat: 51.5 + i * 0.0005, lng: -0.1 - i * 0.0005 } : {}),
+  }));
+  const method =
+    o.power !== null ? "power" : o.heartRate !== null ? "heart rate" : "none";
+  return [
+    JSON.stringify({
+      type: "outdoor-ride",
+      ride: {
+        identity: `${at}:map`,
+        startedAt: at,
+        samples,
+        summary: {
+          durationSeconds: 60,
+          elapsedSeconds: 60,
+          averagePower: o.power,
+          maxPower: o.power,
+          averageHeartRate: o.heartRate,
+          maxHeartRate: o.heartRate,
+          distance: null,
+          averageSpeed: null,
+          maxSpeed: null,
+          averageCadence: null,
+        },
+        load: {
+          load: 1,
+          method,
+          ftp: 200,
+          thresholdHeartRate: 170,
+        },
+      },
+    }),
+  ];
+};
+
+const mapSetUp = async (
+  page: Page,
+  rides: { id: string; name: string; at: number; lines: string[] }[],
+) => {
+  const store = await fakeAccount(page, {
+    settings: { thresholdHeartRate: 170 },
+  });
+  await page.emulateMedia({ colorScheme: "dark" });
+  const tiles: string[] = [];
+  const code: string[] = [];
+  const workers: number[] = [];
+  await page.route("https://tiles.openfreemap.org/**", async (route) => {
+    tiles.push(route.request().url());
+    await route.fulfill({
+      status: 200,
+      headers: { "access-control-allow-origin": "*" },
+      contentType: "application/json",
+      body: JSON.stringify({
+        version: 8,
+        sources: {},
+        layers: [
+          {
+            id: "bg",
+            type: "background",
+            paint: { "background-color": "#222222" },
+          },
+        ],
+      }),
+    });
+  });
+  page.on("request", (r) => {
+    if (/\/assets\/(routeMap|maplibre)[^/]*\.js$/.test(r.url()))
+      code.push(r.url());
+  });
+  page.on("response", (r) => {
+    if (/maplibre-gl-worker[^/]*\.mjs/.test(r.url())) workers.push(r.status());
+  });
+  await page.addInitScript(() => {
+    indexedDB.deleteDatabase("browser-turbo-controller-answers");
+  });
+  await page.clock.install({ time: new Date("2026-11-01T12:00:00Z") });
+  for (const r of rides)
+    store?.answer({
+      method: "PUT",
+      url: "http://127.0.0.1/api/records-rides",
+      body: JSON.stringify({
+        id: r.id,
+        startedAt: r.at,
+        durationSeconds: 60,
+        load: 1,
+        source: "fit",
+        name: r.name,
+        lines: r.lines,
+      }),
+    });
+  return { tiles, code, workers };
+};
+
+const openRideByName = async (page: Page, name: string) => {
+  await page
+    .locator(".ride-card-title")
+    .filter({ hasText: new RegExp(`^\\s*${name}`) })
+    .first()
+    .click();
+  await openFromCard(page);
+};
+
+for (const width of [390, 1280]) {
+  test(`2200-S2 an outdoor Ride with a route shows a map coloured by power zones at ${width}`, async ({
+    page,
+  }) => {
+    const seen = await mapSetUp(page, [
+      {
+        id: "route",
+        name: "Map ride",
+        at: START_MS,
+        lines: outdoorLines(START_MS, {
+          power: 200,
+          heartRate: 150,
+          positioned: true,
+        }),
+      },
+    ]);
+    await page.setViewportSize({ width, height: 800 });
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    const before = seen.code.length;
+    expect(before).toBe(0);
+    await openRideByName(page, "Map ride");
+    const map = page.getByRole("region", { name: "Route map" });
+    await expect(map).toBeVisible();
+    const box = await map.boundingBox();
+    const pills = await page.locator(".stat-pill-row").first().boundingBox();
+    const chart = await page.locator(".history-chart").boundingBox();
+    const h2 = await page.locator("h2").first().boundingBox();
+    expect(box && pills && chart && h2).toBeTruthy();
+    if (box && pills && chart && h2) {
+      expect(box.y + box.height).toBeLessThanOrEqual(pills.y);
+      expect(box.y + box.height).toBeLessThanOrEqual(chart.y);
+      expect(box.y).toBeGreaterThanOrEqual(h2.y + h2.height);
+    }
+    await expect(
+      map
+        .getByRole("list", { name: "Power zones on the map" })
+        .getByRole("listitem"),
+    ).toHaveText([
+      "Z1 Active recovery",
+      "Z2 Endurance",
+      "Z3 Tempo",
+      "Z4 Threshold",
+      "Z5 VO2max",
+      "Z6 Anaerobic",
+      "Z7 Neuromuscular",
+    ]);
+    await expect(
+      map.getByText("OpenFreeMap © OpenMapTiles Data from OpenStreetMap"),
+    ).toBeVisible();
+    await expect.poll(() => seen.code.length).toBeGreaterThan(0);
+    await expect.poll(() => seen.workers).toContain(200);
+    await expect
+      .poll(() => seen.tiles)
+      .toEqual(["https://tiles.openfreemap.org/styles/dark"]);
+    expect(await layoutFaults(page)).toEqual([]);
+    if (width === 390) {
+      for (const n of ["Zoom in", "Zoom out"]) {
+        const b = await page.getByRole("button", { name: n }).boundingBox();
+        expect(b?.width).toBeGreaterThanOrEqual(44);
+        expect(b?.height).toBeGreaterThanOrEqual(44);
+      }
+      const canvas = await map.locator("canvas").boundingBox();
+      const top = (await map.boundingBox())?.y ?? 0;
+      if (canvas)
+        await page.mouse.move(
+          canvas.x + canvas.width / 2,
+          canvas.y + canvas.height / 2,
+        );
+      await page.mouse.wheel(0, 300);
+      await expect
+        .poll(async () => (await map.boundingBox())?.y ?? top)
+        .toBeLessThan(top);
+    } else {
+      await page.emulateMedia({ colorScheme: "light" });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+      await expect
+        .poll(() => seen.tiles)
+        .toContain("https://tiles.openfreemap.org/styles/positron");
+      for (const u of seen.tiles)
+        expect([
+          "https://tiles.openfreemap.org/styles/dark",
+          "https://tiles.openfreemap.org/styles/positron",
+        ]).toContain(u);
+    }
+  });
+}
+
+test("2200-S3 a Ride with heart rate only, none, or no route", async ({
+  page,
+}) => {
+  const seen = await mapSetUp(page, [
+    {
+      id: "noroute",
+      name: "No route ride",
+      at: START_MS,
+      lines: outdoorLines(START_MS, {
+        power: 200,
+        heartRate: 150,
+        positioned: false,
+      }),
+    },
+    {
+      id: "hrroute",
+      name: "HR map ride",
+      at: START_MS + 3_600_000,
+      lines: outdoorLines(START_MS + 3_600_000, {
+        power: null,
+        heartRate: 150,
+        positioned: true,
+      }),
+    },
+    {
+      id: "plainroute",
+      name: "Plain map ride",
+      at: START_MS + 7_200_000,
+      lines: outdoorLines(START_MS + 7_200_000, {
+        power: null,
+        heartRate: null,
+        positioned: true,
+      }),
+    },
+  ]);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await completeSetup(page);
+  await page.getByRole("button", { name: "Calendar" }).first().click();
+  const map = page.getByRole("region", { name: "Route map" });
+  await openRideByName(page, "HR map ride");
+  await expect(map).toBeVisible();
+  await expect(
+    map
+      .getByRole("list", { name: "Heart-rate zones on the map" })
+      .getByRole("listitem"),
+  ).toHaveText([
+    "Z1 Active recovery",
+    "Z2 Endurance",
+    "Z3 Tempo",
+    "Z4 Threshold",
+    "Z5 VO2max",
+  ]);
+  await expect(
+    page.getByRole("list", { name: "Power zones on the map" }),
+  ).toHaveCount(0);
+  expect(await layoutFaults(page)).toEqual([]);
+  await page.getByRole("button", { name: "Back" }).click();
+  await openRideByName(page, "Plain map ride");
+  await expect(map).toBeVisible();
+  await expect(map.getByRole("list")).toHaveCount(0);
+  await expect(
+    map.getByText(
+      "No power or heart-rate zones for this Ride, so the route is one colour.",
+    ),
+  ).toBeVisible();
+  expect(await layoutFaults(page)).toEqual([]);
+  await page.getByRole("button", { name: "Back" }).click();
+  const answer = page.waitForResponse((r) =>
+    r.url().includes("/api/records-rides?stored=noroute"),
+  );
+  const tilesBefore = seen.tiles.length;
+  await openRideByName(page, "No route ride");
+  await answer;
+  await expect.poll(() => page.locator(".ride-map--waiting").count()).toBe(0);
+  await expect(map).toHaveCount(0);
+  expect(seen.tiles.length).toBe(tilesBefore);
+  expect(await layoutFaults(page)).toEqual([]);
+});

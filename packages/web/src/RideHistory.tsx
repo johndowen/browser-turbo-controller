@@ -43,6 +43,7 @@ import { loadAllBests } from "./keptBests.js";
 import { NO_POWER_NOTE, type OpenedRide, openRide } from "./openAccountRide.js";
 import { RideDebriefPanel } from "./RideDebrief.js";
 import { RideDriftPanel } from "./RideDrift.js";
+import { RideMap } from "./RideMap.js";
 import { RideMenuMessage } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
 import type { AccountRideAnswer } from "./ridesSync.js";
@@ -593,6 +594,9 @@ export function AnalysisView({
       <h2>
         {a.name} <small className="history-when">{when(a.startedAt)}</small>
       </h2>
+      {driftRideId && onAccount && a.outdoorLoad ? (
+        <RideMap rideId={driftRideId} />
+      ) : null}
       {outdoorPanel}
       {summary()}
       {driftRideId ? (

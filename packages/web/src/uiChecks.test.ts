@@ -151,7 +151,7 @@ describe("Zone colours and Zone pill contrast", () => {
   );
 });
 
-const LIBRARY_CLASSES = new Set(["u-legend"]);
+const LIBRARY_CLASSES = new Set(["u-legend", "maplibregl-ctrl-group"]);
 
 describe("style rules", () => {
   const sources = readdirSync(dir)
