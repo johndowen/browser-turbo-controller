@@ -2,14 +2,20 @@
 import "fake-indexeddb/auto";
 import {
   importedServerId,
+  importFit,
   memoryDeviceStore,
   memoryRideFileStore,
+  outdoorRideId,
   type RideUpload,
 } from "@turbo/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { AuthClient } from "./auth.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
-import { importFitThroughRides, startRidesSync } from "./ridesSync.js";
+import {
+  httpRecordsClient,
+  importFitThroughRides,
+  startRidesSync,
+} from "./ridesSync.js";
 
 beforeEach(() => {
   const data = new Map<string, string>();
@@ -56,8 +62,10 @@ function fit(
   seconds: number,
   power = 200,
   offset = 0,
+  positions?: readonly (readonly [number, number])[],
 ): Uint8Array {
   const START = BASE + offset;
+  const semi = (deg: number) => le(Math.round((deg * 2 ** 31) / 180) >>> 0, 4);
   const body: number[] = [];
   body.push(0x40, 0, 0, 0, 0, 3, 0, 1, 0x00, 3, 4, 0x8c, 4, 4, 0x86);
   body.push(0, 4, ...le(serial, 4), ...le(START, 4));
@@ -67,7 +75,7 @@ function fit(
     0,
     20,
     0,
-    4,
+    positions ? 6 : 4,
     253,
     4,
     0x86,
@@ -80,6 +88,7 @@ function fit(
     7,
     2,
     0x84,
+    ...(positions ? [0, 4, 0x85, 1, 4, 0x85] : []),
   );
   for (let t = 0; t < seconds; t++)
     body.push(
@@ -88,6 +97,12 @@ function fit(
       130,
       ...le(t * 5 * 100, 4),
       ...le(power, 2),
+      ...(positions
+        ? [
+            ...semi(positions[t % positions.length]?.[0] ?? 0),
+            ...semi(positions[t % positions.length]?.[1] ?? 0),
+          ]
+        : []),
     );
   const header = [
     14,
@@ -256,4 +271,124 @@ it("1785-S2 an outdoor Ride waiting under its account id is the only Ride sent, 
   expect([...api.puts].sort()).toEqual(
     [importedServerId("outdoor:x"), "old"].sort(),
   );
+});
+
+it("2198-S3 addRoute posts the line and maps the answers", async () => {
+  const make = (status: number, body: unknown) => {
+    const seen: [RequestInfo | URL, RequestInit | undefined][] = [];
+    const fetcher: typeof fetch = async (url, init) => {
+      seen.push([url, init]);
+      return new Response(JSON.stringify(body), { status });
+    };
+    return { seen, client: httpRecordsClient("tok", fetcher) };
+  };
+  const ok = make(200, { added: true, version: 2 });
+  expect(typeof ok.client.addRoute).toBe("function");
+  expect(await ok.client.addRoute?.("abc", "L")).toBe("added");
+  expect(ok.seen).toEqual([
+    [
+      "/api/records-rides?route=abc",
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer tok",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ line: "L" }),
+      },
+    ],
+  ]);
+  expect(await make(200, { added: false }).client.addRoute?.("a", "L")).toBe(
+    "held",
+  );
+  expect(await make(404, {}).client.addRoute?.("a", "L")).toBe("absent");
+  const msg = "The route could not reach your account. Try again later.";
+  await expect(make(503, {}).client.addRoute?.("a", "L")).rejects.toThrow(msg);
+  const down = httpRecordsClient("tok", async () => {
+    throw new Error("x");
+  });
+  await expect(down.addRoute?.("a", "L")).rejects.toThrow(msg);
+});
+
+it("2198-S3 importing through the Rides module asks the account about a Ride it does not hold", async () => {
+  const bytes = fit(5, 600);
+  const parsed = importFit(bytes, THRESHOLDS);
+  if (!parsed.ok) throw new Error("fit");
+  const wire = importedServerId(outdoorRideId(parsed.ride));
+  const positions: [number, number][] = [
+    [51.5, -0.1],
+    [51.50001, -0.10002],
+    [51.50002, -0.10004],
+  ];
+  const posBytes = fit(6, 600, 200, 0, positions);
+  const parsed6 = importFit(posBytes, THRESHOLDS);
+  if (!parsed6.ok) throw new Error("fit6");
+  const wire6 = importedServerId(outdoorRideId(parsed6.ride));
+  const posts: string[] = [];
+  const fetcher: typeof fetch = async (url, init) => {
+    if (init?.method === "POST") {
+      posts.push(String(url));
+      return json({ added: true, version: 2 });
+    }
+    const u = new URL(String(url), "http://x");
+    if (u.searchParams.has("stored") || u.searchParams.has("ride"))
+      return json({}, 404);
+    return json({
+      rides: [
+        {
+          id: wire,
+          startedAt: parsed.ride.startedAt,
+          durationSeconds: 600,
+          load: null,
+          source: "fit",
+          name: "Morning loop",
+          version: 1,
+        },
+        {
+          id: wire6,
+          startedAt: parsed6.ride.startedAt,
+          durationSeconds: 600,
+          load: null,
+          source: "fit",
+          name: "Morning loop",
+          version: 1,
+        },
+      ],
+      deleted: [],
+      cursor: 1,
+    });
+  };
+  const store = memoryRideFileStore();
+  const sync = startRidesSync({
+    store,
+    device: memoryDeviceStore<RideUpload>(),
+    load: async () => auth,
+    fetcher,
+    onApplied: () => {},
+    enabled: () => true,
+    signInWaitMs: () => 1000,
+    timeoutMs: 10_000,
+  });
+  sync.trigger();
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(
+    await importFitThroughRides(
+      [{ name: "a.fit", bytes }],
+      THRESHOLDS,
+      sync.rides,
+    ),
+  ).toEqual([
+    { name: "a.fit", status: "duplicate", message: "Already imported" },
+  ]);
+  expect(await sync.rides.ids()).toEqual([]);
+  expect(posts).toEqual([]);
+  expect(
+    await importFitThroughRides(
+      [{ name: "a.fit", bytes: posBytes }],
+      THRESHOLDS,
+      sync.rides,
+    ),
+  ).toEqual([{ name: "a.fit", status: "route-added" }]);
+  expect(await sync.rides.ids()).toEqual([]);
+  expect(posts).toEqual([`/api/records-rides?route=${wire6}`]);
 });

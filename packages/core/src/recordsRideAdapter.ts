@@ -18,6 +18,7 @@ export interface RecordsRideClient {
     ride: RideUpload,
   ): Promise<number | null | { readonly refused: string }>;
   remove(id: string): Promise<void>;
+  addRoute?(id: string, line: string): Promise<"added" | "held" | "absent">;
 }
 
 export interface SyncPosition {

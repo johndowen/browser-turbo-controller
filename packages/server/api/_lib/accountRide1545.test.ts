@@ -164,3 +164,135 @@ test("1545-S2 a Ride whose stored result has no power reads no Ride File copy", 
   assert.deepEqual(got.analysis.chart.heartRate, [120, 125]);
   assert.deepEqual(asked, []);
 });
+
+const linesOf = (body: unknown): unknown[] =>
+  typeof body === "object" &&
+  body !== null &&
+  "lines" in body &&
+  Array.isArray(body.lines)
+    ? body.lines
+    : [];
+
+test("2198-S2 a route line is added to a stored Ride and the rest stays as it was", async () => {
+  const w = world();
+  const T = NOW - 86_400_000;
+  const samples = [0, 1000, 2000].map((d) => ({
+    ts: T + d,
+    power: 200,
+    heartRate: null,
+    cadence: null,
+    speed: null,
+    distance: null,
+  }));
+  const rideLine = JSON.stringify({
+    type: "outdoor-ride",
+    ts: T,
+    ride: {
+      identity: `${T}:serial-1`,
+      startedAt: T,
+      samples,
+      summary: {
+        durationSeconds: 3,
+        elapsedSeconds: 3,
+        averagePower: 200,
+        averageHeartRate: null,
+        averageCadence: null,
+        maxPower: 200,
+        maxHeartRate: null,
+        averageSpeed: null,
+        distanceMeters: null,
+      },
+      load: { load: 0, method: "none", ftp: 200, thresholdHeartRate: null },
+    },
+  });
+  const loadLine = JSON.stringify({
+    type: "outdoor-load",
+    ts: T + 100000,
+    load: { load: 55, method: "manual", ftp: 200, thresholdHeartRate: null },
+  });
+  const metaLine = JSON.stringify({
+    type: "outdoor-meta",
+    ts: T + 200000,
+    name: "Morning loop",
+    indoor: true,
+  });
+  const put = (name: string, lines: string[]) =>
+    call(
+      w,
+      "PUT",
+      "a",
+      {},
+      {
+        id: "r1",
+        startedAt: T,
+        durationSeconds: 3,
+        load: 55,
+        source: "fit",
+        name,
+        lines,
+      },
+    );
+  await put("Morning loop", [rideLine, loadLine, metaLine]);
+  const routeLine = JSON.stringify({
+    type: "outdoor-route",
+    ts: T,
+    points: [
+      [T, 51.5, -0.1],
+      [T + 1000, 51.50001, -0.10002],
+      [T + 2000, 51.50002, -0.10004],
+    ],
+  });
+  const before = await call(w, "GET", "a", { ride: "r1" });
+  const added = await call(
+    w,
+    "POST",
+    "a",
+    { route: "r1" },
+    { line: routeLine },
+  );
+  assert.equal(added.status, 200);
+  assert.deepEqual(added.body, { added: true, version: 2 });
+  const stored = await call(w, "GET", "a", { stored: "r1" });
+  assert.deepEqual(linesOf(stored.body), [
+    rideLine,
+    loadLine,
+    metaLine,
+    routeLine,
+  ]);
+  assert.deepEqual(await call(w, "GET", "a", { ride: "r1" }), before);
+  const again = await call(
+    w,
+    "POST",
+    "a",
+    { route: "r1" },
+    { line: routeLine },
+  );
+  assert.deepEqual(again.body, { added: false });
+  assert.equal(
+    (await call(w, "POST", "a", { route: "nope" }, { line: routeLine })).status,
+    404,
+  );
+  const bad = await call(
+    w,
+    "POST",
+    "a",
+    { route: "r1" },
+    { line: JSON.stringify({ type: "outdoor-meta", ts: T, name: "Other" }) },
+  );
+  assert.equal(bad.status, 400);
+  assert.deepEqual(bad.body, { error: "Bad route." });
+  const renameLine = JSON.stringify({
+    type: "outdoor-meta",
+    ts: T + 300000,
+    name: "Hill loop",
+  });
+  await put("Hill loop", [rideLine, loadLine, metaLine, renameLine]);
+  const last = await call(w, "GET", "a", { stored: "r1" });
+  assert.deepEqual(linesOf(last.body), [
+    rideLine,
+    loadLine,
+    metaLine,
+    renameLine,
+    routeLine,
+  ]);
+});

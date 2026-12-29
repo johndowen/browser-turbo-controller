@@ -266,6 +266,58 @@ const lacksCadence = (analysis: unknown): boolean =>
   analysis.chart !== null &&
   !("cadence" in analysis.chart);
 
+const routeLineOf = (line: string): boolean => {
+  try {
+    const v: unknown = JSON.parse(line);
+    return (
+      typeof v === "object" &&
+      v !== null &&
+      Object.entries(v).find(([k]) => k === "type")?.[1] === "outdoor-route"
+    );
+  } catch {
+    return false;
+  }
+};
+
+const validRouteLine = (line: unknown): line is string => {
+  if (typeof line !== "string") return false;
+  try {
+    const v: unknown = JSON.parse(line);
+    if (typeof v !== "object" || v === null) return false;
+    const get = (k: string) => Object.entries(v).find(([n]) => n === k)?.[1];
+    const points = get("points");
+    return (
+      get("type") === "outdoor-route" &&
+      Array.isArray(points) &&
+      points.length > 0 &&
+      points.every(
+        (p) =>
+          Array.isArray(p) &&
+          p.length === 3 &&
+          p.every((n) => typeof n === "number" && Number.isFinite(n)),
+      )
+    );
+  } catch {
+    return false;
+  }
+};
+
+const heldLines = async (
+  deps: { blobs: RideBlobs },
+  pointer: string,
+): Promise<string[] | null> => {
+  const file = await deps.blobs.get(pointer);
+  if (file === null) return null;
+  try {
+    const parsed: unknown = JSON.parse(gunzipSync(file).toString("utf8"));
+    return Array.isArray(parsed) && parsed.every((l) => typeof l === "string")
+      ? parsed
+      : null;
+  } catch {
+    return null;
+  }
+};
+
 export async function handleRideRecords(
   request: {
     method: string;
@@ -280,6 +332,7 @@ export async function handleRideRecords(
       rideBests?: string;
       ride?: string;
       stored?: string;
+      route?: string;
       from?: string;
       to?: string;
       fill?: string;
@@ -685,6 +738,35 @@ export async function handleRideRecords(
       }
       return { status: 404, body: { error: "No such Ride." } };
     }
+    if (request.method === "POST" && request.query.route !== undefined) {
+      const row = await deps.db.getRecord(userId, request.query.route);
+      if (!row || row.deleted)
+        return { status: 404, body: { error: "No such Ride." } };
+      const sent =
+        typeof request.body === "object" &&
+        request.body !== null &&
+        "line" in request.body
+          ? request.body.line
+          : undefined;
+      if (!validRouteLine(sent))
+        return { status: 400, body: { error: "Bad route." } };
+      const current = await heldLines(deps, row.pointer);
+      if (!current) return { status: 404, body: { error: "No such Ride." } };
+      if (current.some(routeLineOf))
+        return { status: 200, body: { added: false } };
+      const next = [...current, sent];
+      await deps.blobs.put(row.pointer, gzipSync(JSON.stringify(next)));
+      const version = row.version + 1;
+      await deps.db.putRecord(userId, {
+        ...row,
+        seq: await nextSeq(deps.db, userId),
+        version,
+      });
+      await deps.results
+        ?.putResult(userId, resultOfLinesOrNone(row.id, row.startedAt, next))
+        .catch(() => undefined);
+      return { status: 200, body: { added: true, version } };
+    }
     if (request.method === "DELETE") {
       const target = request.query.id;
       if (target === undefined || !ID.test(target))
@@ -749,7 +831,14 @@ export async function handleRideRecords(
     if (held?.deleted)
       return { status: 200, body: { ok: true, deleted: true } };
     const pointer = pointerFor(userId, id);
-    const data = gzipSync(JSON.stringify(lines));
+    const before = held ? await heldLines(deps, pointer) : null;
+    const route = before?.filter(routeLineOf) ?? [];
+    const sentLines = lines.map(String);
+    const kept =
+      route.length > 0 && !sentLines.some(routeLineOf)
+        ? [...sentLines, ...route]
+        : sentLines;
+    const data = gzipSync(JSON.stringify(kept));
     const old = held && (await deps.blobs.get(pointer));
     const same =
       held &&
@@ -780,12 +869,12 @@ export async function handleRideRecords(
       pointer,
     });
     await refreshDays(seq, startedAt, held?.startedAt ?? startedAt);
-    const stored = resultOfLinesOrNone(id, startedAt, lines);
+    const stored = resultOfLinesOrNone(id, startedAt, kept);
     await deps.results?.putResult(userId, stored).catch(() => undefined);
     const results = deps.results;
     if (stored.hasPower && results?.putAnalysis) {
       try {
-        const analysis = analyseRide(lines);
+        const analysis = analyseRide(kept);
         if (analysis.ridden !== null)
           await results.putAnalysis(userId, id, analysis);
       } catch {}

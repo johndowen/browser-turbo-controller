@@ -114,6 +114,24 @@ export const httpRecordsClient = (
       const version = field(await response.json(), "version");
       return typeof version === "number" ? version : null;
     },
+    async addRoute(id, line) {
+      const unreachable =
+        "The route could not reach your account. Try again later.";
+      const response = await fetcher(
+        `${ENDPOINT}?route=${encodeURIComponent(id)}`,
+        {
+          method: "POST",
+          headers: { ...headers, "Content-Type": "application/json" },
+          body: JSON.stringify({ line }),
+        },
+      ).catch(() => {
+        throw new Error(unreachable);
+      });
+      if (response.status === 404) return "absent";
+      if (!response.ok) throw new Error(unreachable);
+      const added = field(await response.json().catch(() => null), "added");
+      return added === true ? "added" : "held";
+    },
     async remove(id) {
       const response = await fetcher(one(id), { method: "DELETE", headers });
       if (response.status === 404) return;
@@ -229,6 +247,7 @@ export function startRidesSync(
     return current;
   };
   const failedUploads = new Set<string>();
+  const accountIds = new Set<string>();
   let accountChanged = false;
   let feedSeen = 0;
   let feedFailed = false;
@@ -239,7 +258,13 @@ export function startRidesSync(
   const client: RecordsRideClient = {
     list: () => {
       accountChanged = true;
-      return active().list();
+      return active()
+        .list()
+        .then((got) => {
+          accountIds.clear();
+          for (const r of got) accountIds.add(r.id);
+          return got;
+        });
     },
     changes: (since) => {
       const c = active();
@@ -250,6 +275,9 @@ export function startRidesSync(
             accountChanged = true;
             feedSeen++;
           }
+          if (got.full) accountIds.clear();
+          for (const r of got.rides) accountIds.add(r.id);
+          for (const d of got.deleted) accountIds.delete(d);
           if (got.deleted.length > 0) changedWhole = true;
           for (const r of got.rides) {
             const day = localDay(r.startedAt);
@@ -492,7 +520,18 @@ export function startRidesSync(
       isDeleted: (id) => rides.isDeleted(id),
     });
   importer = (found, thresholds) =>
-    importFitFilesOnce(found, thresholds, screens, (id) => rides.isDeleted(id));
+    importFitFilesOnce(
+      found,
+      thresholds,
+      screens,
+      (id) => rides.isDeleted(id),
+      async (id, line) => {
+        const wire = wireId(id);
+        if (!current?.addRoute || !accountIds.has(wire)) return "absent";
+        if (line === null) return "held";
+        return current.addRoute(wire, line);
+      },
+    );
   return {
     trigger,
     delete: remove,
