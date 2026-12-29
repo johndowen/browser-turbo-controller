@@ -9,7 +9,7 @@ overrides:
   zod@<4.6.6: '>=4.6.6'
   cross-spawn@>=7.0.0 <7.1.0: '>=7.1.0 <8.0.0'
   ws@>=8.0.0 <8.23.0: '>=8.23.0'
-  tar@<8.0.2: '>=8.0.2'
+  tar@<8.1.6: '>=8.1.6'
   '@vercel/node>path-to-regexp': 6.3.0
 
 patchedDependencies:
@@ -2755,8 +2755,8 @@ packages:
     resolution: {integrity: sha512-SS+jx45GF1QjgEXQx4NJZV9ImqmO2NPz5FNsIHrsDjh2YsHnawpan7SNQ1o8NuhrbHZy9AZhIoCUiCeaW/C80g==}
     engines: {node: '>=18'}
 
-  tar@8.1.0:
-    resolution: {integrity: sha512-0QsCa04wk0hddEWM4hSNMtgewhgvFTW+KzMKJzsSIGO2/snEWyaD9s72p9Is8SXHvbd6sxjInzzT39/yxOWTTw==}
+  tar@8.2.3:
+    resolution: {integrity: sha512-we+Kl9CewW7UKfWyucbG0RaTM19pAroyV7nb1+/nW39rv04rj3Re08IAdsSACxGDbQLWbwTDuToWT0nWVJHBeQ==}
     engines: {node: '>=22'}
 
   throttleit@2.1.0:
@@ -3603,7 +3603,7 @@ snapshots:
       node-fetch: 2.6.9
       nopt: 8.1.0
       semver: 7.8.6
-      tar: 8.1.0
+      tar: 8.2.3
     transitivePeerDependencies:
       - encoding
       - supports-color
@@ -5295,7 +5295,7 @@ snapshots:
 
   supports-color@10.2.2: {}
 
-  tar@8.1.0: {}
+  tar@8.2.3: {}
 
   throttleit@2.1.0: {}
 

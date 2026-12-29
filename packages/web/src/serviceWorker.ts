@@ -14,11 +14,23 @@ export function buildServiceWorker(files: readonly string[]): string {
   return `const CACHE = ${JSON.stringify(cacheName)};
 const FILES = ${JSON.stringify(sorted)};
 
+const clean = (res) =>
+  res && res.redirected
+    ? new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers })
+    : res;
+
 self.addEventListener("install", (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE).then((cache) =>
-      cache.addAll(FILES.map((file) => new Request(file, { cache: "reload" }))),
+      Promise.all(
+        FILES.map((file) =>
+          fetch(new Request(file, { cache: "reload" })).then((res) => {
+            if (!res.ok) throw new Error("cannot cache " + file);
+            return cache.put(file, clean(res));
+          }),
+        ),
+      ),
     ),
   );
 });
@@ -42,12 +54,12 @@ self.addEventListener("fetch", (event) => {
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request).catch(() =>
-        caches.open(CACHE).then((cache) => cache.match("index.html")).then((hit) => hit || Response.error()),
+        caches.open(CACHE).then((cache) => cache.match("index.html")).then((hit) => clean(hit) || Response.error()),
       ),
     );
     return;
   }
-  event.respondWith(caches.match(request).then((hit) => hit || fetch(request)));
+  event.respondWith(caches.match(request).then((hit) => clean(hit) || fetch(request)));
 });
 `;
 }

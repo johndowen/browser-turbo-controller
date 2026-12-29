@@ -12,6 +12,12 @@ export const RIDER_SOURCE =
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
   {
+    id: "opens-when-connection-fails",
+    date: "2026-12-29",
+    kind: "fix",
+    text: "The app opens again on a phone when the connection fails, instead of showing a Safari error page.",
+  },
+  {
     id: "calendar-big-screen",
     date: "2026-12-29",
     kind: "feature",

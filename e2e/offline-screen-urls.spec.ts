@@ -17,11 +17,17 @@ const types: Record<string, string> = {
 
 const screens = ["workouts", "calendar", "fitness", "devices", "settings"];
 
-async function serveApp(): Promise<{ server: Server; origin: string }> {
+async function serveApp(
+  redirectIndex = false,
+): Promise<{ server: Server; origin: string }> {
   const root = mkdtempSync(join(tmpdir(), "offline-"));
   cpSync("packages/web/dist", root, { recursive: true });
   const server = createServer((req, res) => {
     const path = (req.url ?? "/").split("?")[0] ?? "/";
+    if (redirectIndex && path === "/index.html") {
+      res.writeHead(307, { location: "/" }).end();
+      return;
+    }
     const file =
       path.endsWith("/") || !extname(path)
         ? join(root, "index.html")
@@ -65,3 +71,36 @@ for (const screen of screens) {
     }
   });
 }
+
+test("2248-S1 a host that redirects /index.html still leaves a clean saved copy that opens offline after a reload", async ({
+  page,
+  context,
+}) => {
+  const { server, origin } = await serveApp(true);
+  try {
+    await page.goto(`${origin}/`);
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.waitForFunction(async () =>
+      (await caches.keys()).some((k) => k.startsWith("app-shell-")),
+    );
+    await page.reload();
+    const redirected = await page.evaluate(async () => {
+      const name = (await caches.keys()).find((k) =>
+        k.startsWith("app-shell-"),
+      );
+      const hit = name
+        ? await (await caches.open(name)).match("index.html")
+        : undefined;
+      return hit ? hit.redirected : "missing";
+    });
+    expect(redirected).toBe(false);
+    await context.setOffline(true);
+    await page.goto(`${origin}/`);
+    await expect(page.locator("#root")).not.toBeEmpty();
+    await page.goto(`${origin}/calendar`);
+    expect(page.url().endsWith("/calendar")).toBe(true);
+    await expect(page.locator("#root")).not.toBeEmpty();
+  } finally {
+    server.close();
+  }
+});

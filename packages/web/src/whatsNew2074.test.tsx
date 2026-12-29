@@ -105,13 +105,13 @@ describe("2077 What's new lists everything", () => {
     expect(rule).toContain("overscroll-behavior: contain;");
   });
   it("2077-S4 the list starts with the What's new in Settings item", () => {
-    expect(WHATS_NEW[12]).toEqual({
+    expect(WHATS_NEW[13]).toEqual({
       id: "debrief-written",
       date: "2026-12-28",
       kind: "feature",
       text: "Every Ride now has a debrief, worked out by btc itself.",
     });
-    expect(WHATS_NEW.length).toBe(114);
+    expect(WHATS_NEW.length).toBe(115);
   });
   it("2077-S6 each group is newest first and Got it saves the newest item", () => {
     const J = [
@@ -134,7 +134,7 @@ describe("2077 What's new lists everything", () => {
 });
 
 it("2185-S3 the home screen line is in the list", () => {
-  expect(WHATS_NEW[11]).toEqual({
+  expect(WHATS_NEW[12]).toEqual({
     id: "home-screen",
     date: "2026-12-28",
     kind: "feature",
@@ -149,7 +149,7 @@ it("2195-S4 the newest item says a swipe back, Back or the menu closes pages", (
     kind: "feature",
     text: "A Ride, a Workout or your Account page now also closes with a swipe back, the browser's Back or a tap on its screen in the menu.",
   });
-  expect(WHATS_NEW.length).toBe(114);
+  expect(WHATS_NEW.length).toBe(115);
 });
 
 it("2202-S4 the newest item names the route average switch and the plain route", () => {
@@ -282,11 +282,21 @@ it("2235-S3 the Calendar card's credit sits inside the street map box in glass",
 });
 
 it("2241-S2 the newest item names the roomier big-screen Calendar", () => {
-  expect(WHATS_NEW[0]).toEqual({
+  expect(WHATS_NEW[1]).toEqual({
     id: "calendar-big-screen",
     date: "2026-12-29",
     kind: "feature",
     text: "On a computer the Calendar's week is roomier: each Ride is a larger card with three numbers, and clicking it opens the Ride.",
   });
-  expect(WHATS_NEW.length).toBe(114);
+  expect(WHATS_NEW.length).toBe(115);
+});
+
+it("2248-S3 the newest item names the app opening when the connection fails", () => {
+  expect(WHATS_NEW[0]).toEqual({
+    id: "opens-when-connection-fails",
+    date: "2026-12-29",
+    kind: "fix",
+    text: "The app opens again on a phone when the connection fails, instead of showing a Safari error page.",
+  });
+  expect(WHATS_NEW.length).toBe(115);
 });
