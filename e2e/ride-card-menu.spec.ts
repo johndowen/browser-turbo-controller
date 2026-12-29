@@ -393,3 +393,23 @@ test("2190-S4 on a computer the side menu closes a Ride and goes where it points
   await page.goBack();
   await expect(page).toHaveURL(/\/fitness$/);
 });
+
+test("2209-S1 a week's line of totals has 12px of clear space above its first Ride card", async ({
+  page,
+}) => {
+  await openCalendar(page, PHONE);
+  const week = page
+    .locator(".calendar-week", { has: page.locator(".calendar-phone-ride") })
+    .first();
+  await expect
+    .poll(async () => {
+      const card = await week
+        .locator(".calendar-phone-ride")
+        .first()
+        .boundingBox();
+      const line = await week.locator(".calendar-week-line").boundingBox();
+      return card && line ? card.y - (line.y + line.height) : null;
+    })
+    .toBe(12);
+  expect(await layoutFaults(page)).toEqual([]);
+});
