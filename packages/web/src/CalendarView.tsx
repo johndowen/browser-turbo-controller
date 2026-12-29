@@ -827,7 +827,9 @@ export function CalendarView({
                                 onOpenChange={(o) =>
                                   setMenuRide(o ? r.id : null)
                                 }
-                                actions={actions}
+                                actions={actions.filter(
+                                  (a) => a.key !== "open",
+                                )}
                                 message={message}
                                 card={() =>
                                   narrow ? (

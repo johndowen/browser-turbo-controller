@@ -76,7 +76,6 @@ test("a Calendar Ride card opens a menu of the list's actions that works from th
   const menu = page.getByRole("menu", { name: "Actions for Sweet" });
   const items = menu.getByRole("menuitem");
   await expect(items).toHaveText([
-    "Open",
     "Ride today",
     "Download .fit",
     "Upload to intervals.icu",
@@ -94,7 +93,13 @@ test("a Calendar Ride card opens a menu of the list's actions that works from th
   await expect(menu).toBeVisible();
   await page.mouse.click(2, 2);
   await expect(menu).toHaveCount(0);
-  await button.click();
+  await page
+    .locator(
+      ".calendar-day .calendar-phone-ride, .calendar-day .calendar-desk-ride",
+    )
+    .filter({ hasText: "Sweet" })
+    .first()
+    .focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
 });
@@ -151,10 +156,12 @@ for (const size of sizes) {
     await seed(page, "solo", new Date().setHours(8, 0, 0, 0));
     await page.goto(page.url());
     await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
-    await page.getByRole("button", { name: "Actions for Sweet" }).click();
     await page
-      .getByRole("menu", { name: "Actions for Sweet" })
-      .getByRole("menuitem", { name: "Open" })
+      .locator(
+        ".calendar-day .calendar-phone-ride, .calendar-day .calendar-desk-ride",
+      )
+      .filter({ hasText: "Sweet" })
+      .first()
       .click();
     const button = page.getByRole("button", { name: "Actions for Sweet" });
     await expect(button).toBeVisible();
@@ -203,8 +210,13 @@ for (const size of sizes) {
       .getByRole("dialog")
       .getByRole("button", { name: "Cancel" })
       .click();
-    await buttons.first().click();
-    await menu.getByRole("menuitem", { name: "Open" }).click();
+    await page
+      .locator(
+        ".calendar-day .calendar-phone-ride, .calendar-day .calendar-desk-ride",
+      )
+      .filter({ hasText: "Sweet" })
+      .first()
+      .click();
     await expect(
       page.getByRole("button", { name: "Back", exact: true }),
     ).toBeVisible({ timeout: 15_000 });

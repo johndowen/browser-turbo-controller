@@ -2489,7 +2489,6 @@ for (const width of [1280, 1920]) {
     const menu = page.getByRole("menu", { name: "Actions for Sweet" });
     await expect(menu).toBeVisible();
     expect(await menu.getByRole("menuitem").allTextContents()).toEqual([
-      "Open",
       "Ride today",
       "Download .fit",
       "Upload to intervals.icu",
