@@ -134,18 +134,16 @@ export function CardRouteMap({
   }, [near, theme, tries]);
   if (failed) return <RouteShape points={points} />;
   return (
-    <>
-      <span className="calendar-card-map">
-        <span
-          ref={box}
-          className="calendar-card-map-box"
-          role="img"
-          aria-label="Street map of the route, coloured by Zone"
-        />
-        <span className="calendar-card-map-credit">
-          OpenFreeMap © OpenMapTiles Data from OpenStreetMap
-        </span>
+    <span className="calendar-card-map">
+      <span
+        ref={box}
+        className="calendar-card-map-box"
+        role="img"
+        aria-label="Street map of the route, coloured by Zone"
+      />
+      <span className="calendar-card-map-credit">
+        OpenFreeMap © OpenMapTiles Data from OpenStreetMap
       </span>
-    </>
+    </span>
   );
 }
