@@ -565,12 +565,11 @@ describe("2125-S2 the Debrief shows on a Ride opened from Fitness", () => {
     );
   };
   const title = '<h3 id="ride-debrief-title">Debrief</h3>';
-  it("2125-S2 figuresId alone and rideId alone each show it once", () => {
+  it("2125-S2 figuresId alone and rideId alone each show the page once, with no Debrief heading", () => {
     for (const props of [{ figuresId: "r1" }, { rideId: "r1" }]) {
       const html = render(props);
-      expect(html).toContain(title);
-      expect(html).toContain("1 minute.");
-      expect(html.split(title).length).toBe(2);
+      expect(html).not.toContain(title);
+      expect(html.split("More numbers").length).toBe(2);
     }
   });
 });

@@ -30,7 +30,7 @@ import {
   zoneOf,
 } from "@turbo/core";
 import type { CalendarRange } from "./calendarRange.js";
-import { Button, EmptyState, StatPill } from "./components.js";
+import { Button, EmptyState } from "./components.js";
 import { useBack } from "./confirm.js";
 import { RideDriftTrend } from "./DriftTrend.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
@@ -562,37 +562,41 @@ export function AnalysisView({
   const summaryBody = (): ReactNode => {
     if (noPower) return <p>{NO_POWER_NOTE}</p>;
     if (!r) return <p>Nothing was recorded in this Ride.</p>;
+    return null;
+  };
+  const moreNumbers = (): ReactNode => {
+    if (noPower || !r) return null;
+    const rows: [string, string][] = [
+      ["Duration (ridden)", formatDuration(r.durationSeconds)],
+      ["Average power", `${num(r.averagePower)} W`],
+      ["Normalized power", `${num(r.normalizedPower)} W`],
+      [
+        "Work",
+        r.averagePower === null
+          ? "-"
+          : energyText((r.averagePower * r.durationSeconds) / 1000),
+      ],
+      ["Intensity", num(r.intensityFactor, 2)],
+      ["Load", num(r.load)],
+    ];
+    if (p) {
+      rows.push(["Planned Load", num(p.load)]);
+      rows.push([
+        "Ridden vs planned",
+        a.loadDifference === null
+          ? "-"
+          : `${a.loadDifference >= 0 ? "+" : ""}${a.loadDifference.toFixed(1)}`,
+      ]);
+    }
     return (
-      <div className="stat-pill-row">
-        <StatPill
-          label="Duration (ridden)"
-          value={formatDuration(r.durationSeconds)}
-        />
-        <StatPill label="Average power" value={`${num(r.averagePower)} W`} />
-        <StatPill
-          label="Normalized power"
-          value={`${num(r.normalizedPower)} W`}
-        />
-        <StatPill
-          label="Work"
-          value={
-            r.averagePower === null
-              ? "-"
-              : energyText((r.averagePower * r.durationSeconds) / 1000)
-          }
-        />
-        <StatPill label="IF" value={num(r.intensityFactor, 2)} />
-        <StatPill label="Load" value={num(r.load)} />
-        <StatPill label="Planned Load" value={p ? num(p.load) : "-"} />
-        <StatPill
-          label="Ridden vs planned"
-          value={
-            a.loadDifference === null
-              ? "-"
-              : `${a.loadDifference >= 0 ? "+" : ""}${a.loadDifference.toFixed(1)}`
-          }
-        />
-      </div>
+      <dl className="ride-more-numbers">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
     );
   };
   const [noRoute, setNoRoute] = useState(false);
@@ -634,8 +638,10 @@ export function AnalysisView({
         <p className="ride-page-when">{rideWhen(a.startedAt)}</p>
         <h2 className="ride-page-name">{cardRideName(a.name)}</h2>
         {ride ? <RideNumbers ride={ride} /> : null}
-        {outdoorPanel}
         {summary()}
+        {driftRideId ? (
+          <RideDebriefPanel rideId={driftRideId} analysis={a} part="summary" />
+        ) : null}
         {driftRideId ? (
           <RideDriftPanel
             rideId={driftRideId}
@@ -643,9 +649,6 @@ export function AnalysisView({
             hasPower={!noPower}
             hasHeartRate={a.averageHeartRate !== null}
           />
-        ) : null}
-        {driftRideId ? (
-          <RideDebriefPanel rideId={driftRideId} analysis={a} />
         ) : null}
         {a.gaps.length > 0 ? (
           <p>
@@ -708,6 +711,14 @@ export function AnalysisView({
           <RideHeartRateZones analysis={a} />
         </section>
         <RideBestsOnPage analysis={a} rideId={driftRideId} />
+        {driftRideId ? (
+          <RideDebriefPanel rideId={driftRideId} analysis={a} part="built" />
+        ) : null}
+        <details className="ride-more">
+          <summary>More numbers</summary>
+          {moreNumbers()}
+          {outdoorPanel}
+        </details>
       </div>
     </section>
   );

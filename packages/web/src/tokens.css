@@ -26,6 +26,7 @@
   --text-timer: 3rem;
   --text-tile: 2.75rem;
   --text-tile-label: 0.875rem;
+  --text-ride-section: 1.125rem;
   --text-display: clamp(5rem, 28vw, 9rem);
 
   --radius-sm: 6px;

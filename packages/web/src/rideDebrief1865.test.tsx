@@ -401,3 +401,34 @@ describe("2177-S2 the debrief module holds no AI call", () => {
     ).not.toContain("/api/coach-debrief");
   });
 });
+
+describe("2232-S2 DebriefSection parts", () => {
+  const full = {
+    summary:
+      "Easy riding with repeated hard efforts. 1 minute, 150 W average, load 1.",
+    bests: "5 seconds: 400 W",
+    built: "Sprint power: more power for a few seconds.",
+    takeaway:
+      "This was hard work. Take an easy day before your next hard Ride.",
+  };
+  const bare2 = { summary: "1 minute.", built: " ", takeaway: "" };
+  const html = (debrief: object, part: "summary" | "built") =>
+    mod
+      ? renderToStaticMarkup(
+          <mod.DebriefSection
+            debrief={{ summary: "", takeaway: "", ...debrief }}
+            part={part}
+          />,
+        )
+      : "";
+  it("2232-S2 the summary part and the built part", () => {
+    expect(html(full, "summary")).toBe(
+      '<p class="ride-page-summary">Easy riding with repeated hard efforts. This was hard work. Take an easy day before your next hard Ride.</p>',
+    );
+    expect(html(full, "built")).toBe(
+      '<section class="ride-debrief" aria-labelledby="ride-built-title"><h3 id="ride-built-title">What it built</h3><p>Sprint power: more power for a few seconds.</p></section>',
+    );
+    expect(html(bare2, "summary")).toBe("");
+    expect(html(bare2, "built")).toBe("");
+  });
+});
