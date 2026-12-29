@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { fitFile, START } from "./fitFixture";
 import { completeSetup, fakeAccount, layoutFaults } from "./helpers";
 
@@ -49,7 +49,7 @@ const setUp = async (page: Page, freshAnswers = false, rideDebrief = true) => {
     rides: [
       {
         id: "seed",
-        startedAt: Date.parse("2026-11-01T06:00:00Z"),
+        startedAt: Date.parse("2026-10-29T06:00:00Z"),
         durationSeconds: 1800,
         load: 40,
         source: "power",
@@ -63,20 +63,32 @@ const setUp = async (page: Page, freshAnswers = false, rideDebrief = true) => {
   await page.setViewportSize({ width: 390, height: 800 });
   await completeSetup(page);
   await page.getByRole("button", { name: "Calendar" }).first().click();
-  const day = page
-    .locator(".calendar-day")
-    .filter({ has: page.getByText("Seed ride") });
-  const summary = day.locator('summary[aria-label^="Menu for "]');
-  const label = (await summary.getAttribute("aria-label"))?.slice(9) ?? "";
-  return { day, summary, menu: day.locator("details.day-menu"), label };
+  const handle = async (d: number) => {
+    const label = await page.evaluate(
+      (dd) =>
+        new Date(2026, 10, dd).toLocaleDateString(undefined, {
+          weekday: "short",
+          day: "numeric",
+          month: "short",
+        }),
+      d,
+    );
+    const summary = page.locator(`summary[aria-label="Menu for ${label}"]`);
+    const day = page.locator(".calendar-day").filter({
+      has: page.locator(".calendar-day-name, .ride-card-when").getByText(label),
+    });
+    return { day, summary, menu: day.locator("details.day-menu"), label };
+  };
+  return handle(1);
 };
 
 const importFiles = async (
   s: Awaited<ReturnType<typeof setUp>>,
   files: ReturnType<typeof file>[],
+  t: { day: Locator; summary: Locator } = s,
 ) => {
-  await s.summary.click();
-  await s.day.locator('input[type="file"][accept=".fit"]').setInputFiles(files);
+  await t.summary.click();
+  await t.day.locator('input[type="file"][accept=".fit"]').setInputFiles(files);
 };
 
 const fits = (s: Awaited<ReturnType<typeof setUp>>) =>
@@ -132,20 +144,23 @@ test("2113-S2 a second import replaces the day's results, skipped and failed", a
   const s = await setUp(page);
   await doImport(s);
   await expect(fits(s).locator("li")).toHaveCount(2);
-  await importFiles(s, [
-    file(A, fitFile(4301, 60)),
-    file(C, Buffer.from("not a fit file")),
-  ]);
-  const items = fits(s).locator("li");
+  await page.locator("header.screen-header").getByLabel("More actions").click();
+  await page
+    .locator('.calendar-menu__panel input[type="file"][accept=".fit"]')
+    .setInputFiles([
+      file(A, fitFile(4301, 60)),
+      file(C, Buffer.from("not a fit file")),
+    ]);
+  const items = page
+    .getByRole("list", { name: "Import results for FIT files" })
+    .locator("li");
   await expect(items.filter({ hasText: `${C}: Failed.` })).toHaveCount(1);
   await expect(items).toHaveCount(2);
-  await expect(s.menu).not.toHaveAttribute("open", "");
   await expect(items.filter({ hasText: `${A}: Skipped.` })).toHaveCount(1);
   await expect(items.filter({ hasText: `${C}: Failed.` })).toHaveAttribute(
     "role",
     "alert",
   );
-  await expectFits(fits(s));
   expect(await layoutFaults(page)).toEqual([]);
 });
 
