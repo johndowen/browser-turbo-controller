@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   Library,
   memoryLibraryStore,
@@ -72,9 +73,7 @@ it("2160-S1 on the phone a Ride is a large card with its day and time, name and 
   for (const bad of ["Avg HR", "Distance", "card--compact", "ride-load-tag"])
     expect(out).not.toContain(bad);
   const wide = html(false);
-  expect(wide).toContain('class="card card--compact card--select"');
-  expect(wide).toContain("<dt>Avg HR</dt>");
-  expect(wide).toContain("ride-load-tag");
+  expect(wide).toContain('class="card calendar-desk-ride card--select"');
   expect(wide).not.toContain("calendar-phone-ride");
 });
 
@@ -176,6 +175,33 @@ it("2182-S2 the big screen keeps the account button, week header, dot and full n
   expect(out).toContain("<b>Outdoor Ride 2030-01-10</b>");
   expect(out).not.toContain("calendar-week--phone");
   expect(out).not.toContain("calendar-week-line");
+});
+
+it("2240-S2 the big screen Ride card is a roomy card with three numbers and today's day marked", () => {
+  const out = phoneHtml([ride, outdoor], {
+    syncStates: refused,
+    narrow: false,
+    today: "2030-01-10",
+  });
+  expect(out).toContain(
+    '<button type="button" class="card calendar-desk-ride card--select"><span class="ride-card-title"><b>Sweet</b></span><dl class="card__facts ride-card-numbers"><div><dt>Time</dt><dd>1h00m</dd></div><div><dt>Avg power</dt><dd>150 W</dd></div><div><dt>Load</dt><dd>50</dd></div></dl></button>',
+  );
+  expect(
+    out.split('<div class="calendar-day calendar-day--today">'),
+  ).toHaveLength(2);
+  expect(out).toContain(
+    '<b>Outdoor Ride 2030-01-10</b><span class="sync-dot" data-sync-dot="red"',
+  );
+  expect(out).toContain(
+    '<dl class="card__facts ride-card-numbers"><div><dt>Distance</dt><dd>42.2 km</dd></div><div><dt>Time</dt><dd>1h30m</dd></div><div><dt>Load</dt><dd>80</dd></div></dl></button>',
+  );
+  for (const bad of ["card--compact", "Avg HR", "ride-load-tag", ">Outdoor<"])
+    expect(out).not.toContain(bad);
+  expect(
+    readFileSync(new URL("./calendar.css", import.meta.url), "utf8"),
+  ).toContain(
+    ".calendar-week-total .calendar-week-fitness {\n  font-size: var(--text-xs);\n  color: var(--color-muted);\n}",
+  );
 });
 
 const planLibrary = async (plans: [string, string][]) => {

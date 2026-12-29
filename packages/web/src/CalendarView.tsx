@@ -54,7 +54,7 @@ import { canPlanDay } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { RideMenu } from "./RideMenu.js";
-import { km, num, RideNumbers } from "./RideNumbers.js";
+import { km, RideNumbers } from "./RideNumbers.js";
 import { useRideActions } from "./rideActions.js";
 import {
   type AccountRideAnswer,
@@ -745,11 +745,7 @@ export function CalendarView({
                         : w.days
                       ).map((d) => (
                         <div
-                          className={
-                            d.rides.length || d.plan || canPlanDay(d, today)
-                              ? "calendar-day"
-                              : "calendar-day calendar-day-empty"
-                          }
+                          className={dayClassName(d, today, narrow)}
                           key={d.date}
                         >
                           {narrow && d.rides.length > 0 ? null : (
@@ -859,16 +855,16 @@ export function CalendarView({
                                       <RideNumbers ride={r} />
                                     </Card>
                                   ) : (
-                                    <Card compact onSelect={openMenu}>
+                                    <Card
+                                      className="calendar-desk-ride"
+                                      onSelect={openMenu}
+                                    >
                                       <span className="ride-card-title">
                                         <b>{r.name}</b>
                                         {percentText(d) ? (
                                           <span className="calendar-achieved">
                                             {percentText(d)}
                                           </span>
-                                        ) : null}
-                                        {r.outdoor ? (
-                                          <Chip>Outdoor</Chip>
                                         ) : null}
                                         {r.id === justFinishedId ? (
                                           <span data-just-finished>
@@ -878,37 +874,7 @@ export function CalendarView({
                                         {syncDot(r.id)}
                                       </span>
                                       <RideGraph ride={r} />
-                                      <dl className="card__facts">
-                                        <dt>Time</dt>
-                                        <dd>
-                                          {formatDuration(r.durationSeconds)}
-                                        </dd>
-                                        <dt>Distance</dt>
-                                        <dd>{km(r.distanceMeters)}</dd>
-                                        <dt>Avg power</dt>
-                                        <dd>
-                                          {r.averagePower === null
-                                            ? "–"
-                                            : `${num(r.averagePower)} W`}
-                                        </dd>
-                                        <dt>Avg HR</dt>
-                                        <dd>
-                                          {r.averageHeartRate === null
-                                            ? "–"
-                                            : `${num(r.averageHeartRate)} bpm`}
-                                        </dd>
-                                        <dt>Load</dt>
-                                        <dd>
-                                          {r.loadSource === "none"
-                                            ? "–"
-                                            : num(r.load)}
-                                          {r.loadSource === "none" ? null : (
-                                            <span className="ride-load-tag">
-                                              {loadTag(r.loadSource)}
-                                            </span>
-                                          )}
-                                        </dd>
-                                      </dl>
+                                      <RideNumbers ride={r} />
                                     </Card>
                                   )
                                 }
@@ -929,7 +895,17 @@ export function CalendarView({
   );
 }
 
-const loadTag = (source: string) => (source === "heart rate" ? "HR" : source);
+const dayClassName = (
+  d: { date: string; plan: unknown; rides: readonly unknown[] },
+  today: string,
+  narrow: boolean,
+) => {
+  const classes = ["calendar-day"];
+  if (!(d.rides.length || d.plan || canPlanDay(d, today)))
+    classes.push("calendar-day-empty");
+  if (!narrow && d.date === today) classes.push("calendar-day--today");
+  return classes.join(" ");
+};
 
 const oneDecimal = (v: number) => v.toFixed(1);
 const signed = (v: number) => `${v > 0 ? "+" : ""}${oneDecimal(v)}`;
