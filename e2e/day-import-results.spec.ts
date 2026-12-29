@@ -352,9 +352,7 @@ for (const width of [390, 1280]) {
       await expect(
         page.getByRole("list", { name: "Your bests" }),
       ).toBeVisible();
-      await expect(
-        page.getByRole("heading", { name: "Take away" }),
-      ).toBeVisible();
+      await expect(page.locator(".ride-page-summary")).toBeVisible();
       const hrTable = page.getByRole("list", {
         name: "Time in heart-rate zones",
       });
@@ -380,7 +378,7 @@ test("2131-S5 an imported outdoor Ride's page shows the Debrief", async ({
     .first()
     .click();
   await openFromCard(page);
-  await expect(page.getByRole("heading", { name: "Take away" })).toBeVisible();
+  await expect(page.locator(".ride-page-summary")).toBeVisible();
 });
 
 for (const width of [390, 1280]) {
@@ -400,9 +398,10 @@ for (const width of [390, 1280]) {
       .first()
       .click();
     await openFromCard(page);
+    await expect(page.locator(".ride-page-summary")).toBeVisible();
     await expect(
-      page.locator(".ride-debrief").getByRole("heading", { level: 4 }),
-    ).toHaveText(["The Ride", "What it built", "Take away"]);
+      page.locator(".ride-debrief").getByRole("heading", { level: 3 }),
+    ).toHaveText(["What it built"]);
     expect(
       await page.evaluate(
         () =>
@@ -564,7 +563,10 @@ for (const width of [390, 1280]) {
     const map = page.getByRole("region", { name: "Route map" });
     await expect(map).toBeVisible();
     const box = await map.boundingBox();
-    const pills = await page.locator(".stat-pill-row").first().boundingBox();
+    const pills = await page
+      .locator(".ride-page-summary")
+      .first()
+      .boundingBox();
     const chart = await page.locator(".history-chart").boundingBox();
     expect(box && pills && chart).toBeTruthy();
     if (box && pills && chart) {
@@ -1478,7 +1480,7 @@ for (const width of [390, 1280]) {
     expect(await bottom(when)).toBeLessThanOrEqual(await top(name));
     expect(await bottom(name)).toBeLessThanOrEqual(await top(numbers));
     expect(await bottom(numbers)).toBeLessThanOrEqual(
-      await top(page.locator(".stat-pill-row").first()),
+      await top(page.locator(".ride-page-summary").first()),
     );
     expect(await layoutFaults(page)).toEqual([]);
     await page.evaluate(() =>
