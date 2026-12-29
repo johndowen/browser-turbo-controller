@@ -15,6 +15,8 @@ import {
 } from "./accountAnswers.js";
 import { persistedAnswers } from "./accountCache.js";
 import * as fitness from "./accountFitness.js";
+import { buildServiceWorker } from "./serviceWorker.js";
+import { WHATS_NEW } from "./whatsNew.js";
 
 const now = () => new Date(2026, 11, 22, 12).getTime();
 const ride = (id: string, day: string) => ({
@@ -369,5 +371,55 @@ describe("1711 one cache for opened Rides", () => {
     expect(cal).toContain("storedRideLoader(");
     expect(cal).toContain("accountRideLoader(");
     expect(fit).toContain("accountRideLoader(");
+  });
+});
+
+describe("2200-S4 a stored Ride read again and the map code kept out of the shell", () => {
+  it("2200-S4 the query refreshes lines held before the route, the worker skips map code, What's new names the map", async () => {
+    expect(typeof answers.storedRideQuery).toBe("function");
+    const urls: string[] = [];
+    const fetcher: typeof fetch = async (url) => {
+      urls.push(String(url));
+      return new Response(JSON.stringify({ lines: ["a", "b", "c"] }), {
+        status: 200,
+      });
+    };
+    const client = createAnswerClient(async () => "t", fetcher);
+    client.setQueryData(["storedRide", "s"], ["a", "b"]);
+    const got = await client.fetchQuery(
+      answers.storedRideQuery(async () => "t", "s", fetcher),
+    );
+    expect(got).toEqual(["a", "b", "c"]);
+    expect(urls).toEqual(["/api/records-rides?stored=s"]);
+    expect(
+      await answers.storedRideLoader(client, async () => "t", fetcher)("s"),
+    ).toEqual(["a", "b", "c"]);
+    expect(urls).toHaveLength(1);
+    const script = buildServiceWorker([
+      "index.html",
+      "assets/index-abc.js",
+      "assets/index-abc.css",
+      "assets/routeMap-def.js",
+      "assets/routeMap-def.css",
+      "assets/maplibre-gl-ghi.js",
+      "assets/maplibre-gl-ghi.css",
+      "assets/maplibre-gl-worker-jkl.mjs",
+    ]);
+    expect(script).toContain("assets/index-abc.js");
+    expect(script).toContain("assets/index-abc.css");
+    for (const f of [
+      "routeMap-def.js",
+      "routeMap-def.css",
+      "maplibre-gl-ghi.js",
+      "maplibre-gl-ghi.css",
+      "maplibre-gl-worker-jkl.mjs",
+    ])
+      expect(script).not.toContain(f);
+    const item = WHATS_NEW.find((i) => i.id === "ride-route-map");
+    expect(item?.kind).toBe("feature");
+    expect(item?.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(item?.text).toBe(
+      "An outdoor Ride with a route now shows a street map at the top of its page, coloured by the zones you rode in.",
+    );
   });
 });

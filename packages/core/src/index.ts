@@ -315,6 +315,12 @@ export * from "./rideServerAdapter.js";
 export * from "./rideSuggestions.js";
 export * from "./rideSync.js";
 export * from "./ridesModule.js";
+export {
+  MAP_ZONE_COLOURS,
+  type RouteColouring,
+  type RouteStretch,
+  routeColouring,
+} from "./routeColouring.js";
 export * from "./saveModule.js";
 export * from "./seasonPlan.js";
 export {

@@ -12,6 +12,12 @@ export const RIDER_SOURCE =
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
   {
+    id: "ride-route-map",
+    date: "2026-12-29",
+    kind: "feature",
+    text: "An outdoor Ride with a route now shows a street map at the top of its page, coloured by the zones you rode in.",
+  },
+  {
     id: "back-closes-pages",
     date: "2026-12-29",
     kind: "feature",

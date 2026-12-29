@@ -1,0 +1,94 @@
+import type { OutdoorRide } from "./fitImport.js";
+import { heartRateZoneOfBpm } from "./workout.js";
+import { zoneOf } from "./zones.js";
+
+export const MAP_ZONE_COLOURS: readonly string[] = [
+  "#81b0b0",
+  "#7eb484",
+  "#bda566",
+  "#d39a6a",
+  "#e18d8d",
+  "#be98dc",
+  "#e481b6",
+];
+
+export interface RouteStretch {
+  readonly zone: number | null;
+  readonly points: [number, number][];
+}
+
+export interface RouteColouring {
+  readonly by: "power" | "heart rate" | "none";
+  readonly stretches: RouteStretch[];
+  readonly bounds: [number, number, number, number] | null;
+}
+
+const WINDOW = 3;
+
+function windowMean(
+  values: readonly (number | null)[],
+  at: number,
+): number | null {
+  let sum = 0;
+  let count = 0;
+  for (let i = Math.max(0, at - WINDOW + 1); i <= at; i++) {
+    const v = values[i];
+    if (v !== null && v !== undefined) {
+      sum += v;
+      count++;
+    }
+  }
+  return count === 0 ? null : sum / count;
+}
+
+export function routeColouring(ride: OutdoorRide): RouteColouring {
+  const samples = ride.samples;
+  const { ftp, thresholdHeartRate } = ride.load;
+  const power = samples.map((s) => s.power);
+  const heart = samples.map((s) => s.heartRate);
+  const hasPower = (ftp ?? 0) > 0 && power.some((v) => v !== null);
+  const hasHeart =
+    (thresholdHeartRate ?? 0) > 0 && heart.some((v) => v !== null);
+  const by = hasPower ? "power" : hasHeart ? "heart rate" : "none";
+  const zoneAt = (i: number): number | null => {
+    if (by === "power") {
+      const m = windowMean(power, i);
+      return m === null || !ftp ? null : zoneOf((m / ftp) * 100);
+    }
+    if (by === "heart rate") {
+      const m = windowMean(heart, i);
+      if (m === null) return null;
+      const z = heartRateZoneOfBpm(m, thresholdHeartRate);
+      return z === null ? null : z - 1;
+    }
+    return null;
+  };
+  const stretches: RouteStretch[] = [];
+  let bounds: [number, number, number, number] | null = null;
+  let last: RouteStretch | null = null;
+  samples.forEach((s, i) => {
+    if (s.lat === undefined || s.lng === undefined) {
+      last = null;
+      return;
+    }
+    const point: [number, number] = [s.lng, s.lat];
+    bounds = bounds
+      ? [
+          Math.min(bounds[0], s.lng),
+          Math.min(bounds[1], s.lat),
+          Math.max(bounds[2], s.lng),
+          Math.max(bounds[3], s.lat),
+        ]
+      : [s.lng, s.lat, s.lng, s.lat];
+    const prev = samples[i - 1];
+    if (prev && prev.lat !== undefined && prev.lng !== undefined) {
+      const zone = zoneAt(i);
+      if (last && last.zone === zone) last.points.push(point);
+      else {
+        last = { zone, points: [[prev.lng, prev.lat], point] };
+        stretches.push(last);
+      }
+    }
+  });
+  return { by, stretches, bounds };
+}
