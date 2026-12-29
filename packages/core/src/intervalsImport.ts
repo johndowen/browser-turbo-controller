@@ -237,7 +237,9 @@ export async function syncIntervalsIcu(
         a.id,
         r.status === "imported"
           ? { ...base, status: "imported" }
-          : { ...base, status: r.status, message: r.message },
+          : r.status === "route-added"
+            ? { ...base, status: "duplicate", message: "Already imported" }
+            : { ...base, status: r.status, message: r.message },
       );
       if (r.status === "imported") existing.push(a.startedAt);
     });

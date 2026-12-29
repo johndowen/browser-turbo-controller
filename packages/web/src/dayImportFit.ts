@@ -11,6 +11,8 @@ export const importResultText = (r: FileImport) => {
   switch (r.status) {
     case "imported":
       return "Imported";
+    case "route-added":
+      return "Route added";
     case "duplicate":
     case "recorded":
       return `Skipped. ${r.message}`;

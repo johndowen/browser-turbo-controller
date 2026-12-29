@@ -193,15 +193,23 @@ export const createRidesModule = (options: RidesModuleOptions): RidesModule => {
     open: (id) => engine.open(id),
     finish,
     async importFit(files, thresholds) {
-      const before = new Set(await options.files.ids());
+      const counts = new Map<string, number>();
+      for (const id of await options.files.ids())
+        counts.set(id, (await options.files.read(id)).length);
+      const before = new Set(counts.keys());
       const results = await importFitFilesOnce(
         files,
         thresholds,
         options.files,
         isDeleted,
       );
-      for (const id of await options.files.ids())
-        if (!before.has(id)) await finish(id);
+      for (const id of await options.files.ids()) {
+        if (
+          !before.has(id) ||
+          (await options.files.read(id)).length !== counts.get(id)
+        )
+          await finish(id);
+      }
       return results;
     },
     async delete(id) {

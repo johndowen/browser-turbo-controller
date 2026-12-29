@@ -1,8 +1,10 @@
 import { expect, it } from "vitest";
 import {
   type Analysis,
+  analyseOutdoorRide,
   calculate,
   heartRateZoneOfBpm,
+  readOutdoorRide,
   ZONES,
 } from "./index.js";
 
@@ -409,4 +411,65 @@ it("2150-S5 only zone 2 counts as endurance", () => {
   expect(four?.fourWeeksCompared?.(rides, me, 200)?.last.enduranceHours).toBe(
     1,
   );
+});
+
+const rideLine = JSON.stringify({
+  type: "outdoor-ride",
+  ts: 1700000000000,
+  ride: {
+    identity: "1700000000000:serial-1",
+    startedAt: 1700000000000,
+    samples: [0, 1000, 2000].map((d) => ({
+      ts: 1700000000000 + d,
+      power: 200,
+      heartRate: null,
+      cadence: null,
+      speed: null,
+      distance: null,
+    })),
+    summary: {
+      durationSeconds: 3,
+      elapsedSeconds: 3,
+      averagePower: 200,
+      averageHeartRate: null,
+      averageCadence: null,
+      maxPower: 200,
+      maxHeartRate: null,
+      averageSpeed: null,
+      distanceMeters: null,
+    },
+    load: { load: 1, method: "power", ftp: 200, thresholdHeartRate: null },
+  },
+});
+const routeLine = JSON.stringify({
+  type: "outdoor-route",
+  ts: 1700000000000,
+  points: [
+    [1700000000000, 51.5, -0.1],
+    [1700000001000, 51.50001, -0.10002],
+    [1700000002000, 51.50002, -0.10004],
+  ],
+});
+
+it("2194-S3 a route is read into samples and never reaches the facts", () => {
+  const ride = readOutdoorRide([rideLine, routeLine]);
+  if (!ride) throw new Error("ride");
+  expect(ride.samples.map((s) => ({ lat: s.lat, lng: s.lng }))).toEqual([
+    { lat: 51.5, lng: -0.1 },
+    { lat: 51.50001, lng: -0.10002 },
+    { lat: 51.50002, lng: -0.10004 },
+  ]);
+  const text = JSON.stringify(
+    facts?.rideFacts?.({ ...input, analysis: analyseOutdoorRide(ride) }),
+  );
+  expect(text).toBeDefined();
+  for (const s of [
+    '"lat"',
+    '"lng"',
+    "51.50001",
+    "51.50002",
+    "-0.10002",
+    "-0.10004",
+  ])
+    expect(text).not.toContain(s);
 });

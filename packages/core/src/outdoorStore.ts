@@ -10,6 +10,7 @@ import { isSameRide, type RideFingerprint } from "./rideMatch.js";
 const OUTDOOR_TYPE = "outdoor-ride";
 const LOAD_TYPE = "outdoor-load";
 const META_TYPE = "outdoor-meta";
+const ROUTE_TYPE = "outdoor-route";
 export const MAX_ENTERED_LOAD = 1000;
 const ID_PREFIX = "outdoor:";
 const GAP_MS = 1500;
@@ -44,7 +45,23 @@ export function readOutdoorRide(lines: readonly string[]): OutdoorRide | null {
         load?: OutdoorRide["load"];
         name?: string;
         indoor?: boolean;
+        points?: unknown;
       } | null;
+      if (next?.type === ROUTE_TYPE && Array.isArray(next.points)) {
+        const at = new Map<number, [number, number]>();
+        for (const p of next.points as unknown[]) {
+          if (Array.isArray(p) && p.length === 3) at.set(p[0], [p[1], p[2]]);
+        }
+        ride = {
+          ...ride,
+          samples: ride.samples.map((s) => {
+            const pos = at.get(s.ts);
+            return pos && s.lat === undefined
+              ? { ...s, lat: pos[0], lng: pos[1] }
+              : s;
+          }),
+        };
+      }
       if (next?.type === LOAD_TYPE && next.load)
         ride = { ...ride, load: next.load };
       if (next?.type === META_TYPE)
@@ -210,6 +227,7 @@ export type FileImport =
       readonly status: "duplicate";
       readonly message: string;
     }
+  | { readonly name: string; readonly status: "route-added" }
   | {
       readonly name: string;
       readonly status: "recorded";
@@ -261,6 +279,24 @@ export async function importFitFiles(
         continue;
       }
       if ((await store.ids()).includes(id)) {
+        const lines = await store.read(id);
+        const held = readOutdoorRide(lines);
+        const points = ride.samples
+          .filter((s) => s.lat !== undefined && s.lng !== undefined)
+          .map((s) => [s.ts, s.lat, s.lng]);
+        if (
+          held &&
+          points.length > 0 &&
+          !held.samples.some((s) => s.lat !== undefined)
+        ) {
+          store
+            .file(id, lines)
+            .append(
+              JSON.stringify({ type: ROUTE_TYPE, ts: ride.startedAt, points }),
+            );
+          results.push({ name, status: "route-added" });
+          continue;
+        }
         await classifySyncedRide(store, id, { name: rideName, indoor });
         results.push({
           name,
