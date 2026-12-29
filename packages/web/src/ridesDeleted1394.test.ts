@@ -3,18 +3,14 @@ import { join } from "node:path";
 import {
   createRidesModule,
   importedServerId,
-  Library,
   memoryDeviceStore,
-  memoryLibraryStore,
   memoryRideFileStore,
-  parseBackup,
   type RecordsRideClient,
   Ride,
   type RideUpload,
   simulatedTurbo,
 } from "@turbo/core";
 import { expect, it } from "vitest";
-import { backupThroughRides, restoreThroughRides } from "./ridesBackup.js";
 
 const record = (files: ReturnType<typeof memoryRideFileStore>, id: string) => {
   let now = 1_700_000_000_000;
@@ -91,28 +87,6 @@ it("1394-S2 a deletion listed on the feed in wire form blocks the local id", asy
   expect(await w.rides.isDeleted(importedServerId("outdoor-x"))).toBe(true);
 });
 
-it("1394-S3 a restore skips deleted Rides and returns how many", async () => {
-  const w = world({ deleted: ["r1"], cursor: 2 });
-  await w.rides.sync();
-  const library = await Library.open(memoryLibraryStore(), () => "w1");
-  record(w.files, "r1");
-  record(w.files, "r2");
-  const text = await backupThroughRides(
-    { rides: w.files, isDeleted: (id) => w.rides.isDeleted(id) },
-    library,
-  );
-  const parsed = parseBackup(text);
-  if (!parsed.ok) throw new Error(parsed.message);
-  const target = memoryRideFileStore();
-  const skipped = await restoreThroughRides(
-    parsed.backup,
-    { rides: target, isDeleted: (id) => w.rides.isDeleted(id) },
-    library,
-  );
-  expect(skipped).toBe(1);
-  expect(await target.ids()).toEqual(["r2"]);
-});
-
 it("1394-S4 the first sync reads the feed from 0 once, keeps tombstones and survives a failing feed", async () => {
   const w = world({ deleted: ["a", importedServerId("b")], cursor: 9 });
   record(w.files, "mine");
@@ -140,4 +114,27 @@ it("1394-S4 the first sync reads the feed from 0 once, keeps tombstones and surv
     expect(readFileSync(join(__dirname, f), "utf8")).not.toMatch(
       /deletedRides/,
     );
+});
+
+it("2246-S1 the unused backup and restore files are gone", async () => {
+  const { existsSync } = await import("node:fs");
+  const paths = [
+    "../../core/src/backup.ts",
+    "../../core/src/backup.test.ts",
+    "ridesBackup.ts",
+    "ridesBackup.test.ts",
+  ];
+  expect(paths.filter((p) => existsSync(join(__dirname, p)))).toEqual([]);
+});
+
+it("2246-S2 core no longer exports the backup names", async () => {
+  const core = await import("@turbo/core");
+  const names = [
+    "BACKUP_VERSION",
+    "backupChunks",
+    "parseBackup",
+    "restoreBackup",
+    "serialiseBackup",
+  ];
+  expect(names.filter((n) => n in core)).toEqual([]);
 });
