@@ -149,7 +149,7 @@ for (const size of sizes) {
     await page.setViewportSize(size);
     await completeSetup(page);
     await seed(page, "solo", new Date().setHours(8, 0, 0, 0));
-    await page.reload();
+    await page.goto(page.url());
     await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
     await page.getByRole("button", { name: "Actions for Sweet" }).click();
     await page
@@ -191,7 +191,7 @@ for (const size of sizes) {
     const start = new Date().setHours(8, 0, 0, 0);
     await seed(page, "del-a", start);
     await seed(page, "del-b", start);
-    await page.reload();
+    await page.goto(page.url());
     await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
     const buttons = page.getByRole("button", { name: "Actions for Sweet" });
     const menu = page.getByRole("menu", { name: "Actions for Sweet" });

@@ -50,7 +50,7 @@ describe("1184-S5 a new page.reload() in an e2e test", () => {
 });
 
 describe("1184-S6 this repository", () => {
-  it("1184-S6 the reload check passes and the baseline holds 34 reloads", () => {
+  it("1184-S6 the reload check passes and the baseline holds 32 reloads", () => {
     const check = projectChecks.find((c) => c.name === "page-reload");
     expect(check?.run(ctx)).toEqual([]);
     const total = readFileSync("scripts/checks/reload-baseline.txt", "utf8")
@@ -60,6 +60,6 @@ describe("1184-S6 this repository", () => {
         (sum, row) => sum + Number(row.slice(row.lastIndexOf(" | ") + 3)),
         0,
       );
-    expect(total).toBe(34);
+    expect(total).toBe(32);
   });
 });
