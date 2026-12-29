@@ -2091,15 +2091,14 @@ test("2235-S3 the phone Calendar card's credit sits on its street map", async ({
   await expect.poll(() => credit.count()).toBe(1);
   await expect
     .poll(async () => {
+      const s = await boxOf(street);
       const c = await boxOf(credit);
-      return { x: Math.round(c.x), bottom: Math.round(c.y + c.height) };
+      return {
+        x: Math.round(c.x) - Math.round(s.x),
+        bottom: Math.round(c.y + c.height) - Math.round(s.y + s.height),
+      };
     })
-    .toEqual(
-      await (async () => {
-        const s = await boxOf(street);
-        return { x: Math.round(s.x), bottom: Math.round(s.y + s.height) };
-      })(),
-    );
+    .toEqual({ x: 0, bottom: 0 });
   const s = await boxOf(street);
   const c = await boxOf(credit);
   expect(Math.round(c.x + c.width)).toBeLessThanOrEqual(
