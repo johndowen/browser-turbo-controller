@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { completeSetup, layoutFaults, mainMenu } from "./helpers";
 
 const RIDE_LINES = (start: number) => [
@@ -205,6 +205,9 @@ for (const size of sizes) {
       .click();
     await buttons.first().click();
     await menu.getByRole("menuitem", { name: "Open" }).click();
+    await expect(
+      page.getByRole("button", { name: "Back", exact: true }),
+    ).toBeVisible({ timeout: 15_000 });
     await expect(buttons).toBeVisible();
     await expect(page.getByRole("button", { name: "Delete…" })).toHaveCount(0);
     await expect(
@@ -246,3 +249,72 @@ for (const size of sizes) {
     await expect(buttons).toHaveCount(1);
   });
 }
+
+test("2222-S2 a Ride with no map starts with round Back and menu buttons, then its chart, then the day and time", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await completeSetup(page);
+  await seed(page, "solo", new Date().setHours(8, 0, 0, 0));
+  await page.goto(page.url());
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await page.locator(".calendar-day .calendar-phone-ride").first().click();
+  await expect(page.locator(".ride-page-when")).toBeVisible();
+  const back = page.getByRole("button", { name: "Back", exact: true });
+  const menu = page.getByRole("button", { name: "Actions for Sweet" });
+  const b = await back.boundingBox();
+  const a = await menu.boundingBox();
+  if (!a || !b) throw new Error("no boxes");
+  expect(Math.round(b.x)).toBe(20);
+  expect(Math.round(b.width)).toBe(44);
+  expect(Math.round(b.height)).toBe(44);
+  expect(Math.round(a.x + a.width)).toBe(370);
+  expect(Math.round(a.width)).toBe(44);
+  expect(Math.round(a.height)).toBe(44);
+  for (const button of [back, menu])
+    await expect(button).toHaveCSS("border-top-left-radius", "50%");
+  for (const [theme, colour] of [
+    ["dark", "rgb(23, 26, 35)"],
+    ["light", "rgb(255, 255, 255)"],
+  ] as const) {
+    await page.evaluate(
+      (t) => document.documentElement.setAttribute("data-theme", t),
+      theme,
+    );
+    for (const button of [back, menu])
+      await expect(button).toHaveCSS("background-color", colour);
+  }
+  const chart = page.locator(".ride-page .history-chart").first();
+  const edge = (l: Locator, side: "top" | "bottom") => async () => {
+    const box = await l.boundingBox();
+    return Math.round(
+      side === "top" ? (box?.y ?? 0) : (box?.y ?? 0) + (box?.height ?? 0),
+    );
+  };
+  for (const button of [back, menu])
+    await expect
+      .poll(
+        async () =>
+          (await edge(chart, "top")()) - (await edge(button, "bottom")()),
+      )
+      .toBeGreaterThanOrEqual(0);
+  await expect
+    .poll(
+      async () =>
+        (await edge(page.locator(".ride-page-when"), "top")()) -
+        (await edge(chart, "bottom")()),
+    )
+    .toBeGreaterThanOrEqual(0);
+  await expect(page.locator(".ride-page-name")).toHaveText("Sweet");
+  await expect(page.locator(".ride-page .ride-card-numbers dt")).toHaveText([
+    "Time",
+    "Avg power",
+    "Load",
+  ]);
+  await expect(
+    page.locator(".ride-page .ride-card-numbers dd").nth(1),
+  ).toHaveText("100 W");
+  await expect(page.locator(".history-chart")).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "Route map" })).toHaveCount(0);
+  expect(await layoutFaults(page)).toEqual([]);
+});

@@ -4,6 +4,7 @@ import {
   analyseRide,
   memoryRideFileStore,
   Ride,
+  type RideSummary,
   simulatedTurbo,
 } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -210,8 +211,9 @@ describe("2065 Laps below the chart", () => {
     );
     expect(html).not.toContain("What the Coach said");
     expect(html).not.toContain("Early line");
-    expect(html).toMatch(
-      /<div class="history-chart"><\/div><section[^>]*aria-label="Laps"/,
+    expect(html.indexOf('<div class="history-chart">')).toBeGreaterThan(-1);
+    expect(html.indexOf('<div class="history-chart">')).toBeLessThan(
+      html.indexOf('aria-label="Laps"'),
     );
   });
   it("2065-S2 the Laps table shows lengths in minutes and seconds", () => {
@@ -677,5 +679,70 @@ describe("2219 the Ride page holds the Ride's menu beside Back", () => {
     const html = page("Sweet", false);
     expect(html.match(/Delete this Ride…/g)).toHaveLength(1);
     expect(html).not.toContain(">Delete…<");
+  });
+});
+
+describe("2222 the Ride page starts with the day and time, the name and the card's three numbers", () => {
+  const summary = (outdoor: boolean): RideSummary => ({
+    outdoor,
+    loadSource: "power",
+    id: "r1",
+    name: "Sweet",
+    startedAt: 1,
+    durationSeconds: 60,
+    load: 1,
+    plannedLoad: null,
+    averagePower: outdoor ? null : 100,
+    averageHeartRate: null,
+    distanceMeters: null,
+    powerGraph: [],
+  });
+  const page = (name: string, outdoor: boolean) =>
+    renderToStaticMarkup(
+      <AnalysisView
+        analysis={{
+          ...analysis(name),
+          outdoorLoad: outdoor ? { load: 1, source: "power" } : null,
+        }}
+        ride={summary(outdoor)}
+        onBack={() => undefined}
+        menu={<button type="button">Actions for {name}</button>}
+      />,
+    );
+  const inOrder = (html: string, marks: string[]) => {
+    let at = -1;
+    for (const m of marks) {
+      const i = html.indexOf(m, at + 1);
+      expect(i, m).toBeGreaterThan(at);
+      at = i;
+    }
+  };
+  it("2222-S1 an outdoor Ride's page lists its day, name and Distance, Time, Load", () => {
+    const html = page("Burst ride", true);
+    inOrder(html, [
+      "ride-page-actions",
+      "history-chart",
+      'class="ride-page-when"',
+      '<h2 class="ride-page-name">',
+      "ride-card-numbers",
+      "<dt>Distance</dt>",
+      "<dt>Time</dt>",
+      "<dt>Load</dt>",
+    ]);
+  });
+  it("2222-S2 an indoor Ride's page lists its day, name and Time, Avg power, Load", () => {
+    const html = page("Sweet", false);
+    inOrder(html, [
+      "ride-page-actions",
+      "history-chart",
+      'class="ride-page-when"',
+      '<h2 class="ride-page-name">',
+      "ride-card-numbers",
+      "<dt>Time</dt>",
+      "<dt>Avg power</dt>",
+      "100 W",
+      "<dt>Load</dt>",
+    ]);
+    expect(html).not.toContain("<dt>Distance</dt>");
   });
 });

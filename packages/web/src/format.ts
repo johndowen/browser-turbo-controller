@@ -1,4 +1,4 @@
-import type { HeartRateLapTarget } from "@turbo/core";
+import { type HeartRateLapTarget, localDay } from "@turbo/core";
 
 export function formatDuration(totalSeconds: number): string {
   const s = Math.round(totalSeconds);
@@ -36,6 +36,10 @@ export function dayLabel(key: string): string {
     day: "numeric",
     month: "short",
   });
+}
+
+export function rideWhen(startedAt: number): string {
+  return `${dayLabel(localDay(startedAt))} · ${new Date(startedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
 }
 
 export function weekRangeLabel(monday: string, sunday: string): string {
