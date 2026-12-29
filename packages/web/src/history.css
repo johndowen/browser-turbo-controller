@@ -406,3 +406,37 @@
   background: var(--color-accent);
   color: var(--color-bg, #000);
 }
+
+.ride-page-summary {
+  font-size: var(--text-md);
+  margin: var(--space-3) 0 0;
+}
+.ride-page .ride-debrief h3,
+.ride-more > summary {
+  font-size: var(--text-ride-section);
+}
+.ride-page .ride-debrief h3,
+details.ride-more {
+  margin-top: var(--space-phone-gap);
+}
+.ride-more > summary {
+  cursor: pointer;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+}
+.ride-more-numbers {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--space-3);
+}
+.ride-more-numbers dt {
+  font-size: var(--text-tile-label);
+  color: var(--color-muted);
+}
+.ride-more-numbers dd {
+  font-size: var(--text-md);
+  margin: 0;
+}

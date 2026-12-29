@@ -105,13 +105,13 @@ describe("2077 What's new lists everything", () => {
     expect(rule).toContain("overscroll-behavior: contain;");
   });
   it("2077-S4 the list starts with the What's new in Settings item", () => {
-    expect(WHATS_NEW[10]).toEqual({
+    expect(WHATS_NEW[11]).toEqual({
       id: "debrief-written",
       date: "2026-12-28",
       kind: "feature",
       text: "Every Ride now has a debrief, worked out by btc itself.",
     });
-    expect(WHATS_NEW.length).toBe(112);
+    expect(WHATS_NEW.length).toBe(113);
   });
   it("2077-S6 each group is newest first and Got it saves the newest item", () => {
     const J = [
@@ -134,7 +134,7 @@ describe("2077 What's new lists everything", () => {
 });
 
 it("2185-S3 the home screen line is in the list", () => {
-  expect(WHATS_NEW[9]).toEqual({
+  expect(WHATS_NEW[10]).toEqual({
     id: "home-screen",
     date: "2026-12-28",
     kind: "feature",
@@ -149,7 +149,7 @@ it("2195-S4 the newest item says a swipe back, Back or the menu closes pages", (
     kind: "feature",
     text: "A Ride, a Workout or your Account page now also closes with a swipe back, the browser's Back or a tap on its screen in the menu.",
   });
-  expect(WHATS_NEW.length).toBe(112);
+  expect(WHATS_NEW.length).toBe(113);
 });
 
 it("2202-S4 the newest item names the route average switch and the plain route", () => {
@@ -229,4 +229,13 @@ it("2216-S4 the newest item names the street map on the phone Calendar cards", (
   expect(item?.text).toBe(
     "On a phone, outdoor Ride cards on the Calendar now show the route on a street map, coloured by effort.",
   );
+});
+
+it("2232-S3 the newest item names the calmer Ride page", () => {
+  expect(WHATS_NEW.find((i) => i.id === "calm-ride-page")).toEqual({
+    id: "calm-ride-page",
+    date: "2026-12-29",
+    kind: "feature",
+    text: "A Ride's page is calmer: a short summary under the three numbers, what the Ride built, and More numbers that opens for the rest.",
+  });
 });

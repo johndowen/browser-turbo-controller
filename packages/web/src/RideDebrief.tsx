@@ -23,7 +23,33 @@ export interface Debrief {
   readonly newWorkoutText?: string;
 }
 
-export function DebriefSection({ debrief }: { debrief: Debrief }) {
+const firstSentence = (text: string): string => {
+  const t = text.trim();
+  const i = t.indexOf(". ");
+  return i < 0 ? "" : t.slice(0, i + 1);
+};
+
+export function DebriefSection({
+  debrief,
+  part,
+}: {
+  debrief: Debrief;
+  part?: "summary" | "built";
+}) {
+  if (part === "summary") {
+    const text = [firstSentence(debrief.summary), debrief.takeaway.trim()]
+      .filter((p) => p !== "")
+      .join(" ");
+    return text ? <p className="ride-page-summary">{text}</p> : null;
+  }
+  if (part === "built") {
+    return debrief.built?.trim() ? (
+      <section className="ride-debrief" aria-labelledby="ride-built-title">
+        <h3 id="ride-built-title">What it built</h3>
+        <p>{debrief.built}</p>
+      </section>
+    ) : null;
+  }
   return (
     <section className="ride-debrief" aria-labelledby="ride-debrief-title">
       <h3 id="ride-debrief-title">Debrief</h3>
@@ -52,23 +78,34 @@ export function DebriefSection({ debrief }: { debrief: Debrief }) {
 export function RideDebriefPanel({
   rideId,
   analysis,
+  part,
 }: {
   rideId: string;
   analysis: Analysis;
+  part?: "summary" | "built";
 }) {
   const client = useContext(QueryClientContext);
   if (!client) return null;
-  return <DebriefWritten client={client} rideId={rideId} analysis={analysis} />;
+  return (
+    <DebriefWritten
+      client={client}
+      rideId={rideId}
+      analysis={analysis}
+      {...(part ? { part } : {})}
+    />
+  );
 }
 
 function DebriefWritten({
   client,
   rideId,
   analysis,
+  part,
 }: {
   client: QueryClient;
   rideId: string;
   analysis: Analysis;
+  part?: "summary" | "built";
 }) {
   const { token } = useAccountAuth();
   const values = useAccountSettings(token);
@@ -118,5 +155,7 @@ function DebriefWritten({
       bands: account.data?.bands ?? null,
     }),
   );
-  return debrief ? <DebriefSection debrief={debrief} /> : null;
+  return debrief ? (
+    <DebriefSection debrief={debrief} {...(part ? { part } : {})} />
+  ) : null;
 }

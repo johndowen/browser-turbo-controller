@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "9da5e4fd60067d8107b0f86f5410c7c33c86df45f65f6513996d6340eda086f7";
+  "91319d1ca1de5bff8e15fd8fc3f819867d8de0fb97d6f1f2faf782d46ccfa50f";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "calm-ride-page",
+    date: "2026-12-29",
+    kind: "feature",
+    text: "A Ride's page is calmer: a short summary under the three numbers, what the Ride built, and More numbers that opens for the rest.",
+  },
   {
     id: "calendar-street-map",
     date: "2026-12-29",

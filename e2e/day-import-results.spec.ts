@@ -1807,3 +1807,98 @@ for (const width of [390, 1280]) {
     expect(await layoutFaults(page)).toEqual([]);
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`2232-S1 a Ride's page has a short summary, What it built and More numbers at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await mapSetUp(page, burstRide);
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    await openRideByName(page, "Burst ride");
+    const summary = page.locator(".ride-page-summary");
+    await expect(summary).toBeVisible();
+    await expect(summary).toHaveText(
+      "Easy riding with repeated hard efforts. This was hard work. Take an easy day before your next hard Ride.",
+    );
+    await expect(summary).toHaveCSS("font-size", "16px");
+    const box = async (sel: string) => {
+      const b = await page.locator(sel).first().boundingBox();
+      if (!b) throw new Error(sel);
+      return b;
+    };
+    const nums = await box(".ride-page .ride-card-numbers");
+    const sum = await box(".ride-page-summary");
+    const chart = await box(".history-chart");
+    expect(Math.round(nums.y + nums.height)).toBeLessThanOrEqual(
+      Math.round(sum.y),
+    );
+    expect(Math.round(sum.y + sum.height)).toBeLessThanOrEqual(
+      Math.round(chart.y),
+    );
+    const built = page.getByRole("heading", {
+      name: "What it built",
+      exact: true,
+      level: 3,
+    });
+    await expect(built).toBeVisible();
+    await expect(built).toHaveCSS("font-size", "18px");
+    await expect(built).toHaveCSS("margin-top", "28px");
+    await expect(page.locator(".ride-debrief p")).toHaveText(
+      "Sprint power: more power for a few seconds.",
+    );
+    for (const name of ["Debrief", "The Ride", "Take away"])
+      await expect(
+        page.getByRole("heading", { name, exact: true }),
+      ).toHaveCount(0);
+    const more = page.locator(".ride-more > summary");
+    await expect(more).toBeVisible();
+    await expect(more).toHaveText("More numbers");
+    await expect(more).toHaveCSS("font-size", "18px");
+    await expect(page.locator("details.ride-more")).toHaveCSS(
+      "margin-top",
+      "28px",
+    );
+    await expect(page.locator("details.ride-more")).not.toHaveAttribute(
+      "open",
+      /.*/,
+    );
+    await expect(
+      page.getByText("Normalized power", { exact: true }),
+    ).toBeHidden();
+    await expect(page.locator(".ride-page .stat-pill")).toHaveCount(0);
+    await more.click();
+    await expect(page.locator(".ride-more dt")).toHaveText([
+      "Duration (ridden)",
+      "Average power",
+      "Normalized power",
+      "Work",
+      "Intensity",
+      "Load",
+    ]);
+    await expect(page.locator(".ride-more dd")).toHaveText([
+      "1m",
+      "150 W",
+      "131 W",
+      "9 kJ",
+      "0.65",
+      "1",
+    ]);
+    const dt = page.locator(".ride-more dt").first();
+    await expect(dt).toHaveCSS("font-size", "14px");
+    await expect(dt).toHaveCSS("color", "rgb(154, 161, 180)");
+    await expect(page.locator(".ride-more dd").first()).toHaveCSS(
+      "font-size",
+      "16px",
+    );
+    await page.evaluate(() =>
+      document.documentElement.setAttribute("data-theme", "light"),
+    );
+    await expect(dt).toHaveCSS("color", "rgb(84, 93, 112)");
+    await expect(
+      page.locator(".ride-more .outdoor-panel p").first(),
+    ).toHaveText("Outdoor Ride. Load 1 (from power).");
+    expect(await layoutFaults(page)).toEqual([]);
+  });
+}
