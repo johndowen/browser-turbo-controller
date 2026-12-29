@@ -746,3 +746,40 @@ describe("2222 the Ride page starts with the day and time, the name and the card
     expect(html).not.toContain("<dt>Distance</dt>");
   });
 });
+
+describe("2225 the Ride page opens on the map with Back and the menu on it", () => {
+  const page = (name: string, rideId: string | undefined, onAccount: boolean) =>
+    renderToStaticMarkup(
+      <AnalysisView
+        analysis={{
+          ...analysis(name),
+          outdoorLoad: { load: 1, source: "power" },
+        }}
+        {...(rideId ? { rideId } : {})}
+        onAccount={onAccount}
+        onBack={() => undefined}
+        menu={<button type="button">Actions for {name}</button>}
+      />,
+    );
+  const opensWithRow = (html: string) => {
+    expect(html.startsWith('<section class="ride-page">')).toBe(true);
+    expect(html.slice('<section class="ride-page">'.length)).toMatch(
+      /^<div class="ride-page-actions">/,
+    );
+  };
+  it("2225-S1 an account outdoor Ride's page opens with Back and the menu on the map, full width", () => {
+    const html = page("Burst ride", "r1", true);
+    opensWithRow(html);
+    expect(html).toContain("Actions for Burst ride");
+    expect(html).toContain('<div class="history">');
+  });
+  it("2225-S2 an outdoor Ride with no route puts the chart straight after Back and the menu", () => {
+    const html = page("No route ride", undefined, false);
+    opensWithRow(html);
+    expect(html).toMatch(/ride-page-actions[\s\S]*?<\/div><[^>]*history-chart/);
+    expect(html.match(/history-chart/g)).toHaveLength(1);
+  });
+  it("2225-S3 the Back row is the first thing on the page when the map has not drawn", () => {
+    opensWithRow(page("Burst ride", "r1", true));
+  });
+});
