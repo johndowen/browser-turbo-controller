@@ -1175,8 +1175,12 @@ test("2216-S1 a phone outdoor Ride card shows a still street map of its route", 
     name: "Street map of the route, coloured by Zone",
   });
   await expect(street).toBeVisible();
+  await expect
+    .poll(async () =>
+      Math.round(((await street.boundingBox())?.height ?? 0) * 10),
+    )
+    .toBe(3000);
   const box = await street.boundingBox();
-  expect(box?.height).toBe(300);
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
   await expect.poll(() => card.locator(".maplibregl-canvas").count()).toBe(1);
   await expect(card.locator("svg.calendar-route")).toHaveCount(0);
