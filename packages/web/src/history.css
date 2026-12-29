@@ -287,3 +287,10 @@
 .ride-map-swatch-6 {
   background: #e481b6;
 }
+
+.ride-map-retry {
+  min-width: 44px;
+  min-height: 44px;
+  touch-action: manipulation;
+  margin-block: var(--space-2, 0.5rem);
+}

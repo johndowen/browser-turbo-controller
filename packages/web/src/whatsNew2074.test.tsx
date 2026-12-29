@@ -105,13 +105,13 @@ describe("2077 What's new lists everything", () => {
     expect(rule).toContain("overscroll-behavior: contain;");
   });
   it("2077-S4 the list starts with the What's new in Settings item", () => {
-    expect(WHATS_NEW[6]).toEqual({
+    expect(WHATS_NEW[7]).toEqual({
       id: "debrief-written",
       date: "2026-12-28",
       kind: "feature",
       text: "Every Ride now has a debrief, worked out by btc itself.",
     });
-    expect(WHATS_NEW.length).toBe(108);
+    expect(WHATS_NEW.length).toBe(109);
   });
   it("2077-S6 each group is newest first and Got it saves the newest item", () => {
     const J = [
@@ -134,7 +134,7 @@ describe("2077 What's new lists everything", () => {
 });
 
 it("2185-S3 the home screen line is in the list", () => {
-  expect(WHATS_NEW[5]).toEqual({
+  expect(WHATS_NEW[6]).toEqual({
     id: "home-screen",
     date: "2026-12-28",
     kind: "feature",
@@ -149,7 +149,7 @@ it("2195-S4 the newest item says a swipe back, Back or the menu closes pages", (
     kind: "feature",
     text: "A Ride, a Workout or your Account page now also closes with a swipe back, the browser's Back or a tap on its screen in the menu.",
   });
-  expect(WHATS_NEW.length).toBe(108);
+  expect(WHATS_NEW.length).toBe(109);
 });
 
 it("2202-S4 the newest item names the route average switch and the plain route", () => {
@@ -184,4 +184,13 @@ it("2192-S3 the Calendar upload menu item comes before the home screen line", as
   expect(
     WHATS_NEW.findIndex((i) => i.id === "calendar-upload-menu"),
   ).toBeLessThan(WHATS_NEW.findIndex((i) => i.id === "home-screen"));
+});
+
+it("2208-S4 the street map retry line is in the list", () => {
+  const item = WHATS_NEW.find((i) => i.id === "street-map-retry");
+  expect(item?.kind).toBe("fix");
+  expect(item?.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(item?.text).toBe(
+    "A Ride's street map no longer loses its streets when one piece fails to load, tries again by itself, and has a Try again button.",
+  );
 });

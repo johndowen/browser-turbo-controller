@@ -62,6 +62,8 @@ export function RideMap({ rideId }: { rideId: string }) {
   return <RideMapInner rideId={rideId} />;
 }
 
+const MAP_TRIES = 3;
+
 function RideMapInner({ rideId }: { rideId: string }) {
   const { token, auth } = useAccountAuth();
   const query = useQuery({
@@ -79,7 +81,8 @@ function RideMapInner({ rideId }: { rideId: string }) {
     return () => observer.disconnect();
   }, []);
   const [seconds, setSeconds] = useState<3 | 30>(3);
-  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
+  const failed = tries >= MAP_TRIES;
   const ride = useMemo(
     () => (query.data ? readOutdoorRide(query.data) : null),
     [query.data],
@@ -101,7 +104,7 @@ function RideMapInner({ rideId }: { rideId: string }) {
   useEffect(() => {
     const el = box.current;
     const first = latest.current;
-    if (!shown || !el || !first || failed) return;
+    if (!shown || !el || !first || tries >= MAP_TRIES) return;
     let cancelled = false;
     const accent = getComputedStyle(document.documentElement)
       .getPropertyValue("--color-accent")
@@ -118,20 +121,20 @@ function RideMapInner({ rideId }: { rideId: string }) {
           setPicked,
           () => {
             handle.current = null;
-            setFailed(true);
+            setTries((t) => t + 1);
           },
         );
         const at = pickedRef.current;
         const p = at === null ? undefined : pointsRef.current[at];
         if (p) handle.current.mark(p);
       })
-      .catch(() => setFailed(true));
+      .catch(() => setTries((t) => t + 1));
     return () => {
       cancelled = true;
       handle.current?.stop();
       handle.current = null;
     };
-  }, [shown, theme, failed]);
+  }, [shown, theme, tries]);
   useEffect(() => {
     if (colouring) handle.current?.recolour(colouring);
   }, [colouring]);
@@ -177,6 +180,13 @@ function RideMapInner({ rideId }: { rideId: string }) {
             The street map could not load, so the route is shown without
             streets.
           </p>
+          <button
+            type="button"
+            className="ride-map-retry"
+            onClick={() => setTries(0)}
+          >
+            Try again
+          </button>
           {/* biome-ignore lint/a11y/useKeyWithClickEvents: the slider below is the keyboard way to pick a point */}
           <svg
             className="ride-map-plain"
