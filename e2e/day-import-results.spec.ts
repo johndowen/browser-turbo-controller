@@ -566,12 +566,10 @@ for (const width of [390, 1280]) {
     const box = await map.boundingBox();
     const pills = await page.locator(".stat-pill-row").first().boundingBox();
     const chart = await page.locator(".history-chart").boundingBox();
-    const h2 = await page.locator("h2").first().boundingBox();
-    expect(box && pills && chart && h2).toBeTruthy();
-    if (box && pills && chart && h2) {
+    expect(box && pills && chart).toBeTruthy();
+    if (box && pills && chart) {
       expect(box.y + box.height).toBeLessThanOrEqual(pills.y);
       expect(box.y + box.height).toBeLessThanOrEqual(chart.y);
-      expect(box.y).toBeGreaterThanOrEqual(h2.y + h2.height);
     }
     await expect(
       map
@@ -746,7 +744,8 @@ for (const width of [390, 1280]) {
     const box = await map.locator(".ride-map-box").boundingBox();
     expect(g && box).toBeTruthy();
     if (g && box) {
-      expect(g.y + g.height).toBeLessThanOrEqual(box.y);
+      expect(g.y).toBeGreaterThanOrEqual(box.y);
+      expect(g.y + g.height).toBeLessThanOrEqual(box.y + box.height);
       expect(g.x + g.width).toBeLessThanOrEqual(width);
     }
     for (const b of [three, thirty]) {
@@ -1401,3 +1400,175 @@ for (const width of [390, 1280]) {
     await expect(when).toHaveCSS("color", "rgb(84, 93, 112)");
   });
 }
+
+const rounded = (b: {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}) => ({
+  x: Math.round(b.x),
+  y: Math.round(b.y),
+  width: Math.round(b.width),
+  height: Math.round(b.height),
+});
+
+const boxOf = async (l: Locator) => {
+  const b = await l.boundingBox();
+  if (!b) throw new Error("no box");
+  return b;
+};
+
+for (const width of [390, 1280]) {
+  test(`2225-S1 an outdoor Ride's page opens on a 380 px map with Back, the menu and the switch on it at ${width}`, async ({
+    page,
+  }) => {
+    await mapSetUp(page, streetRides().slice(0, 1));
+    await page.setViewportSize({ width, height: 800 });
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    await openRideByName(page, "Burst ride");
+    await expect(page.locator(".ride-map-view .ride-map-box")).toBeVisible();
+    const region = page.getByRole("region", { name: "Route map" });
+    const mapBox = region.locator(".ride-map-box");
+    const main = page.locator("main#main");
+    await expect
+      .poll(async () => rounded(await boxOf(mapBox)))
+      .toEqual({
+        x: Math.round((await boxOf(main)).x),
+        y: 0,
+        width: Math.round((await boxOf(main)).width),
+        height: 380,
+      });
+    const m = await boxOf(mapBox);
+    const back = page.getByRole("button", { name: "Back", exact: true });
+    expect(rounded(await boxOf(back))).toEqual({
+      x: Math.round(m.x) + 12,
+      y: 12,
+      width: 44,
+      height: 44,
+    });
+    const menu = page.getByRole("button", { name: "Actions for Burst ride" });
+    const a = await boxOf(menu);
+    expect(Math.round(a.x + a.width)).toBe(Math.round(m.x + m.width) - 12);
+    expect(Math.round(a.y)).toBe(12);
+    expect(Math.round(a.width)).toBe(44);
+    expect(Math.round(a.height)).toBe(44);
+    const group = region.getByRole("group", { name: "Average over" });
+    const g = await boxOf(group);
+    expect(Math.round(g.x + g.width)).toBe(Math.round(m.x + m.width) - 12);
+    expect(Math.round(g.y + g.height)).toBe(368);
+    const three = group.getByRole("button", { name: "3 s", exact: true });
+    const thirty = group.getByRole("button", { name: "30 s", exact: true });
+    await expect(three).toHaveAttribute("aria-pressed", "true");
+    const bg = (l: Locator) =>
+      l.evaluate((e) => getComputedStyle(e).backgroundColor);
+    expect(await bg(three)).not.toBe(await bg(thirty));
+    const zoom = region.getByRole("button", { name: "Zoom in" });
+    await expect
+      .poll(async () => {
+        const z = await boxOf(zoom);
+        return (
+          Math.round(z.x) >= Math.round(m.x) &&
+          Math.round(z.x + z.width) <= Math.round(m.x + m.width / 2) &&
+          Math.round(z.y + z.height) <= 380
+        );
+      })
+      .toBe(true);
+    const credit = region.getByText(CREDIT);
+    await expect(credit).toBeVisible();
+    expect(Math.round((await boxOf(credit)).y)).toBeGreaterThanOrEqual(380);
+    await page.evaluate(() =>
+      document.documentElement.setAttribute("data-theme", "light"),
+    );
+    expect(await bg(back)).toBe("rgb(255, 255, 255)");
+    await back.focus();
+    await page.keyboard.press("Tab");
+    await expect(menu).toBeFocused();
+    await page.keyboard.press("Enter");
+    const list = page.getByRole("menu", { name: "Actions for Burst ride" });
+    await expect(list).toBeVisible();
+    await expect(list.getByRole("menuitem").first()).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(list).toHaveCount(0);
+    await expect(back).toBeVisible();
+    expect(await layoutFaults(page)).toEqual([]);
+  });
+}
+
+test("2225-S2 an outdoor Ride with no route starts with its chart under Back and the menu", async ({
+  page,
+}) => {
+  await mapSetUp(page, [
+    {
+      id: "noroute",
+      name: "No route ride",
+      at: START_MS,
+      lines: outdoorLines(START_MS, {
+        power: 200,
+        heartRate: 150,
+        positioned: false,
+      }),
+    },
+  ]);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await completeSetup(page);
+  await page.getByRole("button", { name: "Calendar" }).first().click();
+  const answer = page.waitForResponse((r) =>
+    r.url().includes("/api/records-rides?stored=noroute"),
+  );
+  await openRideByName(page, "No route ride");
+  await answer;
+  await expect(
+    page.locator(".ride-page-actions + .history-chart"),
+  ).toBeVisible();
+  await expect(page.locator(".history-chart")).toHaveCount(1);
+  await expect(page.getByRole("region", { name: "Route map" })).toHaveCount(0);
+  await expect(page.locator(".ride-map--waiting")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Back", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Actions for No route ride" }),
+  ).toBeVisible();
+  await expect
+    .poll(async () => {
+      const c = await boxOf(page.locator(".history-chart").first());
+      const w = await boxOf(page.locator(".ride-page-when"));
+      return c.y + c.height <= w.y;
+    })
+    .toBe(true);
+  expect(await layoutFaults(page)).toEqual([]);
+});
+
+test("2225-S3 the plain route fills the 380 px map area with Back on it", async ({
+  page,
+}) => {
+  await mapSetUp(page, streetRides().slice(0, 1));
+  await page.route("https://tiles.openfreemap.org/**", (route) =>
+    route.abort(),
+  );
+  await page.setViewportSize({ width: 390, height: 800 });
+  await completeSetup(page);
+  await page.getByRole("button", { name: "Calendar" }).first().click();
+  await openRideByName(page, "Burst ride");
+  const plain = page.locator(".ride-map-view svg.ride-map-plain");
+  await expect(plain).toBeVisible();
+  expect(rounded(await boxOf(plain))).toEqual({
+    x: 0,
+    y: 0,
+    width: 390,
+    height: 380,
+  });
+  const back = await boxOf(
+    page.getByRole("button", { name: "Back", exact: true }),
+  );
+  expect(Math.round(back.x)).toBe(12);
+  expect(Math.round(back.y)).toBe(12);
+  const region = page.getByRole("region", { name: "Route map" });
+  const status = region.getByRole("status");
+  await expect(status).toHaveText(PLAIN_TEXT);
+  expect(Math.round((await boxOf(status)).y)).toBeGreaterThanOrEqual(380);
+  await expect(region.getByRole("button", { name: "Try again" })).toBeVisible();
+  expect(await layoutFaults(page)).toEqual([]);
+});
