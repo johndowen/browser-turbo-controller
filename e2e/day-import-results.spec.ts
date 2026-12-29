@@ -249,7 +249,7 @@ for (const width of [390, 1280]) {
       else {
         await expect(
           page.getByText("No heart rate on this Ride, so no heart-rate zones."),
-        ).toBeVisible();
+        ).toHaveCount(0);
         await expect(hrTable).toHaveCount(0);
       }
       expect(await layoutFaults(page)).toEqual([]);
@@ -360,7 +360,7 @@ for (const width of [390, 1280]) {
       else
         await expect(
           page.getByText("No heart rate on this Ride, so no heart-rate zones."),
-        ).toBeVisible();
+        ).toHaveCount(0);
       expect(await layoutFaults(page)).toEqual([]);
       await page.getByRole("button", { name: "Back" }).click();
     }
