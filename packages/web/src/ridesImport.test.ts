@@ -56,8 +56,10 @@ function fit(
   seconds: number,
   power = 200,
   offset = 0,
+  positions?: readonly (readonly [number, number])[],
 ): Uint8Array {
   const START = BASE + offset;
+  const semi = (deg: number) => le(Math.round((deg * 2 ** 31) / 180) >>> 0, 4);
   const body: number[] = [];
   body.push(0x40, 0, 0, 0, 0, 3, 0, 1, 0x00, 3, 4, 0x8c, 4, 4, 0x86);
   body.push(0, 4, ...le(serial, 4), ...le(START, 4));
@@ -67,7 +69,7 @@ function fit(
     0,
     20,
     0,
-    4,
+    positions ? 6 : 4,
     253,
     4,
     0x86,
@@ -80,6 +82,7 @@ function fit(
     7,
     2,
     0x84,
+    ...(positions ? [0, 4, 0x85, 1, 4, 0x85] : []),
   );
   for (let t = 0; t < seconds; t++)
     body.push(
@@ -88,6 +91,12 @@ function fit(
       130,
       ...le(t * 5 * 100, 4),
       ...le(power, 2),
+      ...(positions
+        ? [
+            ...semi(positions[t % positions.length]?.[0] ?? 0),
+            ...semi(positions[t % positions.length]?.[1] ?? 0),
+          ]
+        : []),
     );
   const header = [
     14,
@@ -294,4 +303,89 @@ it("2198-S3 addRoute posts the line and maps the answers", async () => {
     throw new Error("x");
   });
   await expect(down.addRoute?.("a", "L")).rejects.toThrow(msg);
+});
+
+it("2198-S3 importing through the Rides module asks the account about a Ride it does not hold", async () => {
+  const bytes = fit(5, 600);
+  const { importFit } = await import("@turbo/core");
+  const { outdoorRideId } = await import("@turbo/core");
+  const parsed = importFit(bytes, THRESHOLDS);
+  if (!parsed.ok) throw new Error("fit");
+  const wire = importedServerId(outdoorRideId(parsed.ride));
+  const positions: [number, number][] = [
+    [51.5, -0.1],
+    [51.50001, -0.10002],
+    [51.50002, -0.10004],
+  ];
+  const posBytes = fit(6, 600, 200, 0, positions);
+  const parsed6 = importFit(posBytes, THRESHOLDS);
+  if (!parsed6.ok) throw new Error("fit6");
+  const wire6 = importedServerId(outdoorRideId(parsed6.ride));
+  const posts: string[] = [];
+  const fetcher: typeof fetch = async (url, init) => {
+    if (init?.method === "POST") {
+      posts.push(String(url));
+      return json({ added: true, version: 2 });
+    }
+    const u = new URL(String(url), "http://x");
+    if (u.searchParams.has("stored") || u.searchParams.has("ride"))
+      return json({}, 404);
+    return json({
+      rides: [
+        {
+          id: wire,
+          startedAt: parsed.ride.startedAt,
+          durationSeconds: 600,
+          load: null,
+          source: "fit",
+          name: "Morning loop",
+          version: 1,
+        },
+        {
+          id: wire6,
+          startedAt: parsed6.ride.startedAt,
+          durationSeconds: 600,
+          load: null,
+          source: "fit",
+          name: "Morning loop",
+          version: 1,
+        },
+      ],
+      deleted: [],
+      cursor: 1,
+    });
+  };
+  const store = memoryRideFileStore();
+  const sync = startRidesSync({
+    store,
+    device: memoryDeviceStore<RideUpload>(),
+    load: async () => auth,
+    fetcher,
+    onApplied: () => {},
+    enabled: () => true,
+    signInWaitMs: () => 1000,
+    timeoutMs: 10_000,
+  });
+  sync.trigger();
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(
+    await importFitThroughRides(
+      [{ name: "a.fit", bytes }],
+      THRESHOLDS,
+      sync.rides,
+    ),
+  ).toEqual([
+    { name: "a.fit", status: "duplicate", message: "Already imported" },
+  ]);
+  expect(await sync.rides.ids()).toEqual([]);
+  expect(posts).toEqual([]);
+  expect(
+    await importFitThroughRides(
+      [{ name: "a.fit", bytes: posBytes }],
+      THRESHOLDS,
+      sync.rides,
+    ),
+  ).toEqual([{ name: "a.fit", status: "route-added" }]);
+  expect(await sync.rides.ids()).toEqual([]);
+  expect(posts).toEqual([`/api/records-rides?route=${wire6}`]);
 });

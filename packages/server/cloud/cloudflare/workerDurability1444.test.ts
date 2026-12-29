@@ -279,3 +279,19 @@ test("1444-S5 the answer for 200 stored Rides is under 50 KB and holds no sample
   assert.ok(JSON.stringify(raw.body).length < 50_000);
   assert.ok(!JSON.stringify(raw.body).includes("samples"));
 });
+
+test("2198-S2 the worker answers 404 for a route added to a Ride the account lacks", async () => {
+  const w = await neonWorld();
+  const r = await w.api("/api/records-rides?route=nope", {
+    method: "POST",
+    body: JSON.stringify({
+      line: JSON.stringify({
+        type: "outdoor-route",
+        ts: 1,
+        points: [[1, 51.5, -0.1]],
+      }),
+    }),
+  });
+  assert.equal(r.status, 404);
+  assert.deepEqual(r.body, { error: "No such Ride." });
+});
