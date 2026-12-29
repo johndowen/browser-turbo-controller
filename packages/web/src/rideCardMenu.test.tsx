@@ -293,3 +293,11 @@ it("2192-S1 a phone day with a Ride hides its day line and menu", () => {
   ).toBe(1);
   expect(count(wide, 'aria-label="Actions for Late"')).toBe(1);
 });
+
+it("2160-S4 the phone Ride card is a button that opens the Ride, beside the menu button", () => {
+  const out = phoneHtml([ride]);
+  expect(out).toContain(
+    '<button type="button" class="card calendar-phone-ride card--select">',
+  );
+  expect(out).toContain("Actions for Sweet");
+});
