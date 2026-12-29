@@ -745,11 +745,7 @@ export function CalendarView({
                         : w.days
                       ).map((d) => (
                         <div
-                          className={`${
-                            d.rides.length || d.plan || canPlanDay(d, today)
-                              ? "calendar-day"
-                              : "calendar-day calendar-day-empty"
-                          }${!narrow && d.date === today ? " calendar-day--today" : ""}`}
+                          className={dayClassName(d, today, narrow)}
                           key={d.date}
                         >
                           {narrow && d.rides.length > 0 ? null : (
@@ -898,6 +894,18 @@ export function CalendarView({
     </section>
   );
 }
+
+const dayClassName = (
+  d: { date: string; plan: unknown; rides: readonly unknown[] },
+  today: string,
+  narrow: boolean,
+) => {
+  const classes = ["calendar-day"];
+  if (!(d.rides.length || d.plan || canPlanDay(d, today)))
+    classes.push("calendar-day-empty");
+  if (!narrow && d.date === today) classes.push("calendar-day--today");
+  return classes.join(" ");
+};
 
 const oneDecimal = (v: number) => v.toFixed(1);
 const signed = (v: number) => `${v > 0 ? "+" : ""}${oneDecimal(v)}`;
