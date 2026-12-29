@@ -9,12 +9,9 @@ import {
   isOutdoorRideId,
   type Library,
   localDay,
-  MAP_ZONE_COLOURS,
   peakRides,
   type RideBests,
   type RideSummary,
-  type RouteColouring,
-  type RouteShapePoint,
   type StartingForm,
   type StoredWorkout,
   type TrainingWeek,
@@ -32,6 +29,7 @@ import {
 } from "react";
 import { riderSettings } from "./accountSettings.js";
 import { CalendarSync, calendarSyncState } from "./CalendarSync.js";
+import { CardRouteMap, RouteShape } from "./CardRouteMap.js";
 import { EmptyCalendar } from "./calendarGuide.js";
 import type { CalendarListShown, CalendarRange } from "./calendarRange.js";
 import { WEEK_CHUNK } from "./calendarWindow.js";
@@ -54,7 +52,6 @@ import { placePeakRides } from "./placePeakRides.js";
 import { canPlanDay } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
-import { plainRoute } from "./RideMap.js";
 import { RideMenu } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
 import {
@@ -834,7 +831,7 @@ export function CalendarView({
                                           </span>
                                         ) : null}
                                       </span>
-                                      <RideGraph ride={r} />
+                                      <RideGraph ride={r} phone />
                                       <dl className="card__facts ride-card-numbers">
                                         {r.outdoor ? (
                                           <div>
@@ -992,62 +989,14 @@ export function WeekFitnessValues({
   );
 }
 
-function RideGraph({ ride }: { ride: RideSummary }) {
+function RideGraph({ ride, phone }: { ride: RideSummary; phone?: boolean }) {
   if (ride.outdoor && ride.routeShape)
-    return <RouteShape points={ride.routeShape} />;
+    return phone ? (
+      <CardRouteMap points={ride.routeShape} />
+    ) : (
+      <RouteShape points={ride.routeShape} />
+    );
   return <PowerGraph ride={ride} />;
-}
-
-function RouteShape({ points }: { points: readonly RouteShapePoint[] }) {
-  const stretches: RouteColouring["stretches"] = [];
-  let last: RouteColouring["stretches"][number] | null = null;
-  points.forEach((p, i) => {
-    const prev = points[i - 1];
-    if (!prev) return;
-    const at: [number, number] = [p[0], p[1]];
-    if (last && last.zone === p[2]) last.points.push(at);
-    else {
-      last = { zone: p[2], points: [[prev[0], prev[1]], at] };
-      stretches.push(last);
-    }
-  });
-  const lngs = points.map((p) => p[0]);
-  const lats = points.map((p) => p[1]);
-  const plain = plainRoute(
-    {
-      by: "none",
-      stretches,
-      bounds: [
-        Math.min(...lngs),
-        Math.min(...lats),
-        Math.max(...lngs),
-        Math.max(...lats),
-      ],
-    },
-    [],
-  );
-  if (!plain) return null;
-  return (
-    <svg
-      viewBox={plain.viewBox}
-      className="calendar-route"
-      role="img"
-      aria-label="Route, coloured by Zone"
-    >
-      {plain.lines.map((l) => (
-        <polyline
-          key={l.key}
-          points={l.points}
-          fill="none"
-          stroke={l.zone === null ? "#4aa3a0" : MAP_ZONE_COLOURS[l.zone]}
-          strokeWidth="5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      ))}
-    </svg>
-  );
 }
 
 function PowerGraph({ ride }: { ride: RideSummary }) {

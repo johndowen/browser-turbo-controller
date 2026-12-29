@@ -1058,10 +1058,7 @@ const cardSummary = (
   powerGraph,
 });
 
-for (const [width, height] of [
-  [390, 150],
-  [1280, 120],
-] as const) {
+for (const [width, height] of [[1280, 120]] as const) {
   test(`2213-S3 an outdoor Ride card shows its route shape, coloured by effort, at ${width}`, async ({
     page,
   }) => {
@@ -1130,3 +1127,187 @@ for (const [width, height] of [
     expect(await layoutFaults(page)).toEqual([]);
   });
 }
+
+const streetRides = () => [
+  {
+    id: "burst",
+    name: "Burst ride",
+    at: START_MS,
+    lines: burstRide.flatMap((r) => r.lines),
+    summary: cardSummary("Burst ride", START_MS, 160, [
+      { percentOfFtp: 50, zone: 0 },
+      { percentOfFtp: 200, zone: 6 },
+    ]),
+  },
+  {
+    id: "flat",
+    name: "Flat ride",
+    at: START_MS + 7_200_000,
+    lines: outdoorLines(START_MS + 7_200_000, {
+      power: 100,
+      heartRate: 150,
+      positioned: false,
+    }),
+    summary: cardSummary("Flat ride", START_MS + 7_200_000, 100, [
+      { percentOfFtp: 50, zone: 0 },
+      { percentOfFtp: 60, zone: 1 },
+    ]),
+  },
+];
+
+const burstStrokes = ["#81b0b0", "#7eb484", "#bda566", "#d39a6a"];
+
+test("2216-S1 a phone outdoor Ride card shows a still street map of its route", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/records-rides")) requests.push(r.url());
+  });
+  const seen = await mapSetUp(page, streetRides());
+  await page.setViewportSize({ width: 390, height: 800 });
+  await completeSetup(page);
+  await page.getByRole("button", { name: "Calendar" }).first().click();
+  const card = page
+    .locator(".ride-menu-host")
+    .filter({ hasText: "Burst ride" });
+  const street = card.getByRole("img", {
+    name: "Street map of the route, coloured by Zone",
+  });
+  await expect(street).toBeVisible();
+  await expect
+    .poll(async () =>
+      Math.round(((await street.boundingBox())?.height ?? 0) * 10),
+    )
+    .toBe(3000);
+  const box = await street.boundingBox();
+  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(390);
+  await expect.poll(() => card.locator(".maplibregl-canvas").count()).toBe(1);
+  await expect(card.locator("svg.calendar-route")).toHaveCount(0);
+  await expect(card.locator("svg.calendar-graph")).toHaveCount(0);
+  await expect(card.getByRole("button", { name: "Zoom in" })).toHaveCount(0);
+  await expect(card).toContainText(
+    "OpenFreeMap © OpenMapTiles Data from OpenStreetMap",
+  );
+  const flat = page.locator(".ride-menu-host").filter({ hasText: "Flat ride" });
+  await expect(flat.locator("svg.calendar-graph")).toHaveCount(1);
+  await expect(flat.locator(".calendar-card-map")).toHaveCount(0);
+  await expect
+    .poll(() => seen.tiles)
+    .toEqual(["https://tiles.openfreemap.org/styles/dark"]);
+  expect(requests.filter((u) => /[?&](stored|ride)=/.test(u))).toEqual([]);
+  expect(await layoutFaults(page)).toEqual([]);
+  await street.click();
+  await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
+});
+
+test("2216-S2 only cards near the screen hold a street map", async ({
+  page,
+}) => {
+  const seen = await mapSetUp(
+    page,
+    Array.from({ length: 12 }, (_, k) => ({
+      id: `near${k}`,
+      name: `Ride ${k}`,
+      at: START_MS - k * 86_400_000,
+      lines: outdoorLines(START_MS - k * 86_400_000, {
+        power: 100,
+        heartRate: 150,
+        positioned: true,
+      }),
+      summary: cardSummary(`Ride ${k}`, START_MS - k * 86_400_000, 100, [
+        { percentOfFtp: 50, zone: 0 },
+      ]),
+    })),
+  );
+  await page.setViewportSize({ width: 390, height: 800 });
+  await completeSetup(page);
+  await page.getByRole("button", { name: "Calendar" }).first().click();
+  const ride = (k: number) =>
+    page
+      .locator(".ride-menu-host")
+      .filter({ hasText: new RegExp(`Ride ${k}(?!\\d)`) });
+  await expect
+    .poll(() => ride(0).locator(".maplibregl-canvas").count())
+    .toBe(1);
+  await expect(ride(11).locator(".maplibregl-canvas")).toHaveCount(0);
+  expect(seen.tiles.length).toBeLessThan(12);
+  expect(await page.locator(".maplibregl-canvas").count()).toBeLessThanOrEqual(
+    9,
+  );
+  await ride(11).scrollIntoViewIfNeeded();
+  await expect
+    .poll(() => ride(11).locator(".maplibregl-canvas").count())
+    .toBe(1);
+  await expect
+    .poll(() => ride(0).locator(".maplibregl-canvas").count())
+    .toBe(0);
+  expect(await page.locator(".maplibregl-canvas").count()).toBeLessThanOrEqual(
+    9,
+  );
+});
+
+test("2216-S3 a failing map style leaves the 300 px route shape", async ({
+  page,
+}) => {
+  await mapSetUp(page, streetRides().slice(0, 1));
+  let styleTries = 0;
+  await page.route("https://tiles.openfreemap.org/styles/**", (route) => {
+    styleTries += 1;
+    return route.abort();
+  });
+  await page.setViewportSize({ width: 390, height: 800 });
+  await completeSetup(page);
+  await page.getByRole("button", { name: "Calendar" }).first().click();
+  const card = page
+    .locator(".ride-menu-host")
+    .filter({ hasText: "Burst ride" });
+  const route = card.getByRole("img", { name: "Route, coloured by Zone" });
+  await expect(route).toBeVisible();
+  expect(Math.round(((await route.boundingBox())?.height ?? 0) * 10)).toBe(
+    3000,
+  );
+  await expect
+    .poll(() =>
+      card
+        .locator("svg.calendar-route polyline")
+        .evaluateAll((els) => els.map((e) => e.getAttribute("stroke"))),
+    )
+    .toEqual(burstStrokes);
+  expect(styleTries).toBe(3);
+  await expect(card.locator(".maplibregl-canvas")).toHaveCount(0);
+  await expect(card.locator(".calendar-card-map")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Try again" })).toHaveCount(0);
+  expect(await layoutFaults(page)).toEqual([]);
+});
+
+test("2216-S3 map code that cannot load leaves the 300 px route shape", async ({
+  page,
+}) => {
+  const seen = await mapSetUp(page, streetRides().slice(0, 1));
+  await page.route(/\/assets\/(routeMap|maplibre)[^/]*\.js$/, (route) =>
+    route.abort(),
+  );
+  await page.setViewportSize({ width: 390, height: 800 });
+  await completeSetup(page);
+  await page.getByRole("button", { name: "Calendar" }).first().click();
+  const card = page
+    .locator(".ride-menu-host")
+    .filter({ hasText: "Burst ride" });
+  const route = card.getByRole("img", { name: "Route, coloured by Zone" });
+  await expect(route).toBeVisible();
+  await expect
+    .poll(async () =>
+      Math.round(((await route.boundingBox())?.height ?? 0) * 10),
+    )
+    .toBe(3000);
+  await expect
+    .poll(() =>
+      card
+        .locator("svg.calendar-route polyline")
+        .evaluateAll((els) => els.map((e) => e.getAttribute("stroke"))),
+    )
+    .toEqual(burstStrokes);
+  await expect.poll(() => seen.code.length).toBeGreaterThanOrEqual(1);
+  expect(seen.tiles).toEqual([]);
+});

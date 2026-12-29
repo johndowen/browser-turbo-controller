@@ -43,13 +43,15 @@ export function showRouteMap(
   points: readonly RoutePoint[],
   onPick: (index: number) => void,
   onFail: () => void,
+  still = false,
 ): RouteMapHandle {
   const map = new MapLibreMap({
     container,
     style: `https://tiles.openfreemap.org/styles/${theme === "light" ? "positron" : "dark"}`,
     ...(colouring.bounds ? { bounds: colouring.bounds } : {}),
     fitBoundsOptions: { padding: 24, animate: false },
-    cooperativeGestures: true,
+    cooperativeGestures: !still,
+    interactive: !still,
     attributionControl: false,
     dragRotate: false,
     touchPitch: false,
@@ -57,7 +59,7 @@ export function showRouteMap(
   let styled = false;
   let latest = colouring;
   let removed = false;
-  map.addControl(new NavigationControl({ showCompass: false }));
+  if (!still) map.addControl(new NavigationControl({ showCompass: false }));
   map.on("error", () => {
     if (styled || removed) return;
     removed = true;

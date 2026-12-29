@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "b1bcded329eef1e16575d58040f4a1e20392127c0e1c8955cbcd22a8bf6bfcb8";
+  "0e19da8e7b3d7aa4a0a8e207c272d3a1696ec5dd6efcaecf39bd1455fa0f9be1";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "calendar-street-map",
+    date: "2026-12-29",
+    kind: "feature",
+    text: "On a phone, outdoor Ride cards on the Calendar now show the route on a street map, coloured by effort.",
+  },
   {
     id: "calendar-route-shape",
     date: "2026-12-29",
