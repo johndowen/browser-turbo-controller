@@ -727,31 +727,33 @@ export function CalendarView({
                           }
                           key={d.date}
                         >
-                          <div className="calendar-day-head">
-                            <div className="calendar-day-name">
-                              {dayLabel(d.date)}
+                          {narrow && d.rides.length > 0 ? null : (
+                            <div className="calendar-day-head">
+                              <div className="calendar-day-name">
+                                {dayLabel(d.date)}
+                              </div>
+                              <DayMenu
+                                label={dayLabel(d.date)}
+                                date={d.date}
+                                canPlan={canPlanDay(d, today)}
+                                canSync={d.date <= today}
+                                onOpenConnections={onOpenConnections}
+                                onPlan={() => {
+                                  setPlanDate(d.date);
+                                  setPlanKey((k) => k + 1);
+                                }}
+                                commands={commands}
+                                library={library}
+                                onImported={() => setVersion((v) => v + 1)}
+                                onResult={(r) =>
+                                  setImportResults((m) =>
+                                    new Map(m).set(d.date, r),
+                                  )
+                                }
+                                onError={(m) => setError(m)}
+                              />
                             </div>
-                            <DayMenu
-                              label={dayLabel(d.date)}
-                              date={d.date}
-                              canPlan={canPlanDay(d, today)}
-                              canSync={d.date <= today}
-                              onOpenConnections={onOpenConnections}
-                              onPlan={() => {
-                                setPlanDate(d.date);
-                                setPlanKey((k) => k + 1);
-                              }}
-                              commands={commands}
-                              library={library}
-                              onImported={() => setVersion((v) => v + 1)}
-                              onResult={(r) =>
-                                setImportResults((m) =>
-                                  new Map(m).set(d.date, r),
-                                )
-                              }
-                              onError={(m) => setError(m)}
-                            />
-                          </div>
+                          )}
                           {importResults.get(d.date) ? (
                             <ImportResults
                               label={dayLabel(d.date)}

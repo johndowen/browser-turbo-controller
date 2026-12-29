@@ -225,3 +225,45 @@ it("2185-S1 on the phone today's Workout is a large card above the Rides with on
   expect(wide.split('aria-label="Ride Today tempo"').length - 1).toBe(1);
   expect(wide.split("Move to").length - 1).toBe(1);
 });
+
+it("2192-S1 a phone day with a Ride hides its day line and menu", () => {
+  const late = {
+    ...ride,
+    id: "r3",
+    name: "Late",
+    startedAt: new Date(2030, 0, 10, 18).getTime(),
+  };
+  const count = (s: string, t: string) => s.split(t).length - 1;
+  const out = phoneHtml([ride, outdoor, late]);
+  expect(count(out, 'class="calendar-day-name"')).toBe(4);
+  expect(count(out, 'aria-label="Menu for ')).toBe(4);
+  expect(out).not.toContain(`aria-label="Menu for ${dayLabel("2030-01-08")}"`);
+  expect(out).not.toContain(`aria-label="Menu for ${dayLabel("2030-01-10")}"`);
+  expect(out).not.toContain(
+    `<div class="calendar-day-name">${dayLabel("2030-01-10")}</div>`,
+  );
+  expect(
+    count(out, `<span class="ride-card-when">${dayLabel("2030-01-10")} · `),
+  ).toBe(2);
+  expect(count(out, 'aria-label="Actions for Late"')).toBe(1);
+  expect(
+    count(
+      out,
+      `<div class="calendar-day-head"><div class="calendar-day-name">${dayLabel("2030-01-12")}</div><details class="day-menu"><summary aria-label="Menu for ${dayLabel("2030-01-12")}">⋯</summary>`,
+    ),
+  ).toBe(1);
+  expect(
+    count(out, `aria-label="Plan a Workout on ${dayLabel("2030-01-12")}"`),
+  ).toBe(1);
+  expect(count(out, ">Import a FIT file</button>")).toBe(4);
+  expect(count(out, ">Sync this day</button>")).toBe(4);
+  const wide = phoneHtml([ride, outdoor, late], { narrow: false });
+  expect(count(wide, 'aria-label="Menu for ')).toBe(7);
+  expect(
+    count(
+      wide,
+      `<div class="calendar-day-name">${dayLabel("2030-01-10")}</div>`,
+    ),
+  ).toBe(1);
+  expect(count(wide, 'aria-label="Actions for Late"')).toBe(1);
+});

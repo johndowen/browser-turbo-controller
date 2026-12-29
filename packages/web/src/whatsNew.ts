@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "7ae34e9e6ede296a40cfa7617b7fceac07879faf8e4d25098159ed73f6dc2947";
+  "0cc91803bd107516de2ac9fdc933c26a9609346731d2bbecf3b97b2790887cf8";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "calendar-upload-menu",
+    date: "2026-12-29",
+    kind: "feature",
+    text: "The Calendar's main menu now has Upload FIT files, and on a phone a day with a Ride shows only its Ride cards, each with its own menu.",
+  },
   {
     id: "route-point-readout",
     date: "2026-12-29",
