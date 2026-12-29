@@ -587,17 +587,8 @@ export function AnalysisView({
   const driftRideId = rideId ?? figuresId;
   const r = a.ridden;
   const p = a.planned;
-  const summary = (): ReactNode => {
-    if (syncState)
-      return (
-        <>
-          <p role="status">{syncChipText(syncState)}</p>
-          {summaryBody()}
-        </>
-      );
-    return summaryBody();
-  };
-  const summaryBody = (): ReactNode => null;
+  const summary = (): ReactNode =>
+    syncState ? <p role="status">{syncChipText(syncState)}</p> : null;
   const moreNumbers = (): ReactNode => {
     if (noPower || !r) return null;
     const rows: [string, string][] = [
