@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "728217e25c7093df017c07bb81267a1e9e8e87631693f9ad7b65d03c9a65e1f2";
+  "4a52b6ae0d7c209ac4ed31c61cbaf5a5184897fea211b4efa08fc57630144da8";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "back-closes-pages",
+    date: "2026-12-29",
+    kind: "feature",
+    text: "A Ride, a Workout or your Account page now also closes with a swipe back, the browser's Back or a tap on its screen in the menu.",
+  },
   {
     id: "home-screen",
     date: "2026-12-28",

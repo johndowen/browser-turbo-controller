@@ -12,8 +12,11 @@ export interface InnerPageWindow {
   removeEventListener(type: "popstate", listener: () => void): void;
 }
 
+// biome-ignore lint/suspicious/noConfusingVoidType: callers return void
+type Closer = () => boolean | Promise<boolean> | undefined | void;
+
 interface Page {
-  onBack: () => void;
+  onBack: Closer;
 }
 
 const pages: Page[] = [];
@@ -49,7 +52,7 @@ function drop(page: Page): void {
 
 export function openInnerPage(
   win: InnerPageWindow | null,
-  onBack: () => void,
+  onBack: Closer,
 ): () => void {
   const page: Page = { onBack };
   const others = pages.length;
@@ -73,7 +76,25 @@ export function openInnerPage(
   const onPop = () => {
     if (closedByPop || markOf(win.history.state) === mark) return;
     closedByPop = true;
-    onBack();
+    const result = onBack();
+    if (typeof result === "object" && result !== null) {
+      void result.then((closed) => {
+        if (closed || markOf(win.history.state) === mark) return;
+        const now = win.history.state;
+        win.history.pushState(
+          { ...(isRecord(now) ? now : {}), innerPage: mark },
+          "",
+        );
+        closedByPop = false;
+      });
+    } else if (result === false) {
+      const now = win.history.state;
+      win.history.pushState(
+        { ...(isRecord(now) ? now : {}), innerPage: mark },
+        "",
+      );
+      closedByPop = false;
+    }
   };
   win.addEventListener("popstate", onPop);
   return () => {
@@ -103,13 +124,14 @@ export function innerPageOpen(): boolean {
   return pages.length > 0;
 }
 
-export function useInnerPage(onBack: () => void): void {
+export function useInnerPage(onBack: Closer, enabled = true): void {
   const latest = useRef(onBack);
   latest.current = onBack;
   useEffect(() => {
+    if (!enabled) return;
     const usable =
       typeof window.history?.pushState === "function" &&
       typeof window.scrollTo === "function";
     return openInnerPage(usable ? window : null, () => latest.current());
-  }, []);
+  }, [enabled]);
 }

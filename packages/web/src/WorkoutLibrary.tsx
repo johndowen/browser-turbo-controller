@@ -1,4 +1,5 @@
 // biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
+
 import {
   type BuilderMode,
   findStarterWorkout,
@@ -19,6 +20,7 @@ import {
 } from "./accountWorkouts.js";
 import { askConfirm } from "./confirm.js";
 import { Icon } from "./icons.js";
+import { useInnerPage } from "./innerPage.js";
 import { PatternGallery } from "./PatternGallery.js";
 import { downloadText } from "./storage.js";
 import { planStats, WorkoutEditor } from "./WorkoutEditor.js";
@@ -144,6 +146,13 @@ export function WorkoutLibrary({
 
   const leave = async () =>
     !dirty || (await askConfirm("Discard unsaved changes to this Workout?"));
+
+  useInnerPage(async () => {
+    if (!onBack) return true;
+    const ok = await leave();
+    if (ok) onBack();
+    return ok;
+  }, Boolean(onBack));
 
   const [retry, setRetry] = useState<(() => void) | null>(null);
   const send = async (workout: StoredWorkout, done: string | null) => {
