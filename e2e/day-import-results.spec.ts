@@ -401,11 +401,16 @@ for (const width of [390, 1280]) {
 
 const outdoorLines = (
   at: number,
-  o: { power: number | null; heartRate: number | null; positioned: boolean },
+  o: {
+    power: number | null;
+    heartRate: number | null;
+    positioned: boolean;
+    finish?: number;
+  },
 ): string[] => {
   const samples = Array.from({ length: 60 }, (_, i) => ({
     ts: at + i * 1000,
-    power: o.power,
+    power: o.finish !== undefined && i >= 50 ? o.finish : o.power,
     heartRate: o.heartRate,
     cadence: null,
     speed: null,
@@ -676,4 +681,123 @@ test("2200-S3 a Ride with heart rate only, none, or no route", async ({
   await expect(map).toHaveCount(0);
   expect(seen.tiles.length).toBe(tilesBefore);
   expect(await layoutFaults(page)).toEqual([]);
+});
+
+const burstRide = [
+  {
+    id: "burst",
+    name: "Burst ride",
+    at: START_MS,
+    lines: outdoorLines(START_MS, {
+      power: 100,
+      heartRate: 150,
+      positioned: true,
+      finish: 400,
+    }),
+  },
+];
+const PLAIN_TEXT =
+  "The street map could not load, so the route is shown without streets.";
+const strokes = (page: Page) =>
+  page
+    .getByRole("region", { name: "Route map" })
+    .locator("svg.ride-map-plain polyline")
+    .evaluateAll((els) => els.map((e) => e.getAttribute("stroke")));
+
+for (const width of [390, 1280]) {
+  test(`2202-S2 the average switch recolours the route on the same map at ${width}`, async ({
+    page,
+  }) => {
+    const seen = await mapSetUp(page, burstRide);
+    await page.setViewportSize({ width, height: 800 });
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    await openRideByName(page, "Burst ride");
+    const map = page.getByRole("region", { name: "Route map" });
+    const group = map.getByRole("group", { name: "Average over" });
+    const three = group.getByRole("button", { name: "3 s", exact: true });
+    const thirty = group.getByRole("button", { name: "30 s", exact: true });
+    await expect(three).toHaveAttribute("aria-pressed", "true");
+    await expect(thirty).toHaveAttribute("aria-pressed", "false");
+    const g = await group.boundingBox();
+    const box = await map.locator(".ride-map-box").boundingBox();
+    expect(g && box).toBeTruthy();
+    if (g && box) {
+      expect(g.y + g.height).toBeLessThanOrEqual(box.y);
+      expect(g.x + g.width).toBeLessThanOrEqual(width);
+    }
+    for (const b of [three, thirty]) {
+      const r = await b.boundingBox();
+      expect(r?.width).toBeGreaterThanOrEqual(44);
+      expect(r?.height).toBeGreaterThanOrEqual(44);
+    }
+    await expect.poll(() => map.locator("canvas").count()).toBe(1);
+    await expect
+      .poll(() => seen.tiles)
+      .toEqual(["https://tiles.openfreemap.org/styles/dark"]);
+    const canvas = await map.locator("canvas").elementHandle();
+    await thirty.focus();
+    await page.keyboard.press("Enter");
+    await expect.poll(() => thirty.getAttribute("aria-pressed")).toBe("true");
+    await expect.poll(() => three.getAttribute("aria-pressed")).toBe("false");
+    expect(await canvas?.evaluate((c) => c.isConnected)).toBe(true);
+    expect(seen.tiles).toEqual(["https://tiles.openfreemap.org/styles/dark"]);
+    await three.click();
+    await expect.poll(() => three.getAttribute("aria-pressed")).toBe("true");
+    expect(await layoutFaults(page)).toEqual([]);
+  });
+
+  test(`2202-S3 the route shows without streets when the map cannot load at ${width}`, async ({
+    page,
+  }) => {
+    await mapSetUp(page, burstRide);
+    await page.route("https://tiles.openfreemap.org/**", (route) =>
+      route.abort(),
+    );
+    await page.setViewportSize({ width, height: 800 });
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    await openRideByName(page, "Burst ride");
+    const map = page.getByRole("region", { name: "Route map" });
+    await expect(map.getByRole("status")).toHaveText(PLAIN_TEXT);
+    await expect
+      .poll(() => strokes(page))
+      .toEqual(["#81b0b0", "#d39a6a", "#be98dc", "#e481b6"]);
+    await expect(map.locator(".maplibregl-canvas")).toHaveCount(0);
+    await expect(
+      map.getByText("OpenFreeMap © OpenMapTiles Data from OpenStreetMap"),
+    ).toHaveCount(0);
+    await expect(
+      map
+        .getByRole("list", { name: "Power zones on the map" })
+        .getByRole("listitem"),
+    ).toHaveCount(7);
+    const svg = await map.locator("svg.ride-map-plain").boundingBox();
+    expect(svg?.height).toBeGreaterThanOrEqual(300);
+    expect((svg?.x ?? 0) + (svg?.width ?? 0)).toBeLessThanOrEqual(width);
+    await map.getByRole("button", { name: "30 s", exact: true }).click();
+    await expect
+      .poll(() => strokes(page))
+      .toEqual(["#81b0b0", "#7eb484", "#bda566", "#d39a6a"]);
+    expect(await layoutFaults(page)).toEqual([]);
+  });
+}
+
+test("2202-S3 the route shows without streets when the map code is not on the device", async ({
+  page,
+}) => {
+  const seen = await mapSetUp(page, burstRide);
+  await page.route(/\/assets\/(routeMap|maplibre)[^/]*\.js$/, (route) =>
+    route.abort(),
+  );
+  await page.setViewportSize({ width: 390, height: 800 });
+  await completeSetup(page);
+  await page.getByRole("button", { name: "Calendar" }).first().click();
+  await openRideByName(page, "Burst ride");
+  const map = page.getByRole("region", { name: "Route map" });
+  await expect(map.getByRole("status")).toHaveText(PLAIN_TEXT);
+  await expect
+    .poll(() => strokes(page))
+    .toEqual(["#81b0b0", "#d39a6a", "#be98dc", "#e481b6"]);
+  expect(seen.tiles).toEqual([]);
 });

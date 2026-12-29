@@ -1,5 +1,6 @@
 import { MAP_ZONE_COLOURS, type RouteColouring } from "@turbo/core";
 import {
+  GeoJSONSource,
   Map as MapLibreMap,
   NavigationControl,
   setWorkerUrl,
@@ -9,12 +10,32 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 
 setWorkerUrl(workerUrl);
 
+const routeData = (colouring: RouteColouring, plainColour: string) => ({
+  type: "FeatureCollection" as const,
+  features: colouring.stretches.map((s) => ({
+    type: "Feature" as const,
+    properties: {
+      colour:
+        s.zone === null
+          ? plainColour
+          : (MAP_ZONE_COLOURS[s.zone] ?? plainColour),
+    },
+    geometry: { type: "LineString" as const, coordinates: s.points },
+  })),
+});
+
+export interface RouteMapHandle {
+  recolour: (colouring: RouteColouring) => void;
+  stop: () => void;
+}
+
 export function showRouteMap(
   container: HTMLElement,
   colouring: RouteColouring,
   theme: "dark" | "light",
   plainColour: string,
-): () => void {
+  onFail: () => void,
+): RouteMapHandle {
   const map = new MapLibreMap({
     container,
     style: `https://tiles.openfreemap.org/styles/${theme === "light" ? "positron" : "dark"}`,
@@ -25,23 +46,23 @@ export function showRouteMap(
     dragRotate: false,
     touchPitch: false,
   });
+  let loaded = false;
+  let latest = colouring;
+  let removed = false;
   map.addControl(new NavigationControl({ showCompass: false }));
+  map.on("error", () => {
+    if (loaded) return;
+    loaded = true;
+    if (removed) return;
+    removed = true;
+    map.remove();
+    onFail();
+  });
   map.on("load", () => {
+    loaded = true;
     map.addSource("route", {
       type: "geojson",
-      data: {
-        type: "FeatureCollection",
-        features: colouring.stretches.map((s) => ({
-          type: "Feature",
-          properties: {
-            colour:
-              s.zone === null
-                ? plainColour
-                : (MAP_ZONE_COLOURS[s.zone] ?? plainColour),
-          },
-          geometry: { type: "LineString", coordinates: s.points },
-        })),
-      },
+      data: routeData(latest, plainColour),
     });
     map.addLayer({
       id: "route",
@@ -51,5 +72,17 @@ export function showRouteMap(
       paint: { "line-color": ["get", "colour"], "line-width": 5 },
     });
   });
-  return () => map.remove();
+  return {
+    recolour: (next) => {
+      latest = next;
+      const source = map.getSource("route");
+      if (source instanceof GeoJSONSource)
+        source.setData(routeData(next, plainColour));
+    },
+    stop: () => {
+      if (removed) return;
+      removed = true;
+      map.remove();
+    },
+  };
 }
