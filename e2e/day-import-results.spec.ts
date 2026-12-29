@@ -2283,3 +2283,157 @@ for (const width of [390, 1280]) {
     expect(await layoutFaults(page)).toEqual([]);
   });
 }
+
+const deskRides = () => {
+  const day = 86_400_000;
+  const flatAt = START_MS - day;
+  const sweetAt = START_MS - 2 * day;
+  return [
+    ...streetRides().slice(0, 1),
+    {
+      id: "desk-flat",
+      name: "Flat ride",
+      at: flatAt,
+      lines: outdoorLines(flatAt, {
+        power: 100,
+        heartRate: 150,
+        positioned: false,
+      }),
+      summary: {
+        ...cardSummary("Flat ride", flatAt, 100, [
+          { percentOfFtp: 50, zone: 0 },
+          { percentOfFtp: 60, zone: 1 },
+        ]),
+        durationSeconds: 20_000,
+        distanceMeters: 100_500,
+        load: 321,
+      },
+    },
+    {
+      id: "desk-sweet",
+      name: "Sweet",
+      at: sweetAt,
+      lines: outdoorLines(sweetAt, {
+        power: 150,
+        heartRate: 150,
+        positioned: false,
+      }),
+      summary: {
+        ...cardSummary("Sweet", sweetAt, 150, [
+          { percentOfFtp: 70, zone: 1 },
+          { percentOfFtp: 80, zone: 2 },
+        ]),
+        outdoor: false,
+        durationSeconds: 3600,
+        load: 50,
+      },
+    },
+  ];
+};
+
+for (const width of [1280, 1920]) {
+  test(`2240-S1 the big screen Calendar shows roomy 400 px Ride cards with three numbers at ${width}`, async ({
+    page,
+  }) => {
+    await mapSetUp(page, deskRides());
+    await page.setViewportSize({ width, height: 900 });
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    await expect(page.locator(".calendar-desk-ride")).toHaveCount(3);
+    const expected = [
+      [
+        "Burst ride",
+        ["Distance", "Time", "Load"],
+        ["–", "1m", "1"],
+        "svg.calendar-route",
+      ],
+      [
+        "Flat ride",
+        ["Distance", "Time", "Load"],
+        ["100.5 km", "5h33m", "321"],
+        "svg.calendar-graph",
+      ],
+      [
+        "Sweet",
+        ["Time", "Avg power", "Load"],
+        ["1h00m", "150 W", "50"],
+        "svg.calendar-graph",
+      ],
+    ] as const;
+    const cardOf = (name: string) =>
+      page
+        .locator(".ride-menu-host")
+        .filter({ hasText: name })
+        .locator(".calendar-desk-ride");
+    for (const [name, dts, dds, picture] of expected) {
+      const card = cardOf(name);
+      await expect(card).toHaveCSS("min-height", "400px");
+      await expect
+        .poll(async () => Math.round((await card.boundingBox())?.height ?? 0))
+        .toBeGreaterThanOrEqual(400);
+      await expect
+        .poll(async () => Math.round((await card.boundingBox())?.height ?? 0))
+        .toBeLessThanOrEqual(440);
+      await expect(card).toHaveCSS("border-top-width", "0px");
+      await expect(card.locator(".ride-card-title b")).toHaveCSS(
+        "font-size",
+        "17px",
+      );
+      expect(
+        await card.locator(".ride-card-numbers dt").allTextContents(),
+      ).toEqual([...dts]);
+      expect(
+        await card.locator(".ride-card-numbers dd").allTextContents(),
+      ).toEqual([...dds]);
+      for (const dd of await card.locator(".ride-card-numbers dd").all()) {
+        await expect(dd).toHaveCSS("font-size", "18px");
+        await expect(dd).toHaveCSS("font-weight", "600");
+        expect(Math.round((await dd.boundingBox())?.height ?? 0)).toBeLessThan(
+          36,
+        );
+      }
+      expect(
+        Math.round((await card.locator(picture).boundingBox())?.height ?? 0),
+      ).toBe(180);
+      await expect(card.getByText("Avg HR")).toHaveCount(0);
+      await expect(card.getByText("Outdoor", { exact: true })).toHaveCount(0);
+    }
+    const week = page.locator(".calendar-week").filter({
+      has: page.locator(".calendar-desk-ride", { hasText: "Sweet" }),
+    });
+    const boxes = await week.locator(".calendar-day").evaluateAll((els) =>
+      els.map((e) => {
+        const r = e.getBoundingClientRect();
+        return { left: r.left, right: r.right };
+      }),
+    );
+    expect(
+      boxes.slice(1).map((b, i) => Math.round(b.left - (boxes[i]?.right ?? 0))),
+    ).toEqual([16, 16, 16, 16, 16, 16]);
+    const colours = {
+      dark: ["rgb(34, 42, 68)", "rgb(23, 26, 35)"],
+      light: ["rgb(227, 233, 255)", "rgb(255, 255, 255)"],
+    } as const;
+    for (const theme of ["dark", "light"] as const) {
+      await page.evaluate(
+        (t) => document.documentElement.setAttribute("data-theme", t),
+        theme,
+      );
+      await expect(cardOf("Burst ride")).toHaveCSS(
+        "background-color",
+        colours[theme][0],
+      );
+      await expect(cardOf("Sweet")).toHaveCSS(
+        "background-color",
+        colours[theme][1],
+      );
+      await expect(cardOf("Flat ride")).toHaveCSS(
+        "background-color",
+        colours[theme][1],
+      );
+    }
+    await cardOf("Sweet").focus();
+    await expect(cardOf("Sweet")).toBeFocused();
+    expect(await layoutFaults(page)).toEqual([]);
+  });
+}

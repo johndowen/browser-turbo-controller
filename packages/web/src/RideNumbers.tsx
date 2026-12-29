@@ -1,8 +1,7 @@
 import type { RideSummary } from "@turbo/core";
 import { formatDuration } from "./format.js";
 
-export const num = (v: number | null) =>
-  v === null ? "–" : String(Math.round(v));
+const num = (v: number | null) => (v === null ? "–" : String(Math.round(v)));
 export const km = (m: number | null) =>
   m === null ? "–" : `${(m / 1000).toFixed(1)} km`;
 
