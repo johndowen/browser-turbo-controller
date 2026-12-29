@@ -7,8 +7,6 @@ export interface OpenedRide {
   readonly noPower: boolean;
 }
 
-export const NO_POWER_NOTE = "This Ride has no power data in the account.";
-
 export async function openRide(
   waiting: WaitingRides,
   id: string,

@@ -45,7 +45,7 @@ import {
 import { Icon } from "./icons.js";
 import { useInnerPage } from "./innerPage.js";
 import { loadAllBests } from "./keptBests.js";
-import { NO_POWER_NOTE, type OpenedRide, openRide } from "./openAccountRide.js";
+import { type OpenedRide, openRide } from "./openAccountRide.js";
 import { RideDebriefPanel } from "./RideDebrief.js";
 import { RideDriftPanel } from "./RideDrift.js";
 import { nearestIndex, RideMap } from "./RideMap.js";
@@ -352,20 +352,6 @@ function ZoneList({
   );
 }
 
-function PowerZones({ seconds }: { seconds: readonly number[] }) {
-  const total = seconds.reduce((sum, s) => sum + s, 0);
-  return (
-    <>
-      <p className="ride-zones-label">Power</p>
-      {total <= 0 ? (
-        <p>No power on this Ride, so no power zones.</p>
-      ) : (
-        <ZoneList label="Time in power zones" seconds={seconds} />
-      )}
-    </>
-  );
-}
-
 export function HeartRateZonesSection({
   analysis,
   thresholdHeartRate,
@@ -394,25 +380,76 @@ export function HeartRateZonesSection({
   );
 }
 
-function AccountHeartRateZones({ analysis }: { analysis: Analysis }) {
+function ZonesBody({
+  analysis,
+  powerSeconds,
+  thresholdHeartRate,
+}: {
+  analysis: Analysis;
+  powerSeconds: readonly number[];
+  thresholdHeartRate: number | null;
+}) {
+  const hasPower = powerSeconds.reduce((sum, s) => sum + s, 0) > 0;
+  const heartRate = analysis.chart.heartRate;
+  const hrSeconds = heartRate.some((bpm) => bpm !== null)
+    ? heartRateZoneSeconds(heartRate, thresholdHeartRate)
+    : null;
+  if (!hasPower && hrSeconds === null) return null;
+  return (
+    <section className="ride-zones-section">
+      <h3>Time in zones</h3>
+      {hasPower ? (
+        <>
+          <p className="ride-zones-label">Power</p>
+          <ZoneList label="Time in power zones" seconds={powerSeconds} />
+        </>
+      ) : null}
+      {hrSeconds === null ? null : (
+        <>
+          <p className="ride-zones-label">Heart rate</p>
+          <ZoneList label="Time in heart-rate zones" seconds={hrSeconds} />
+        </>
+      )}
+    </section>
+  );
+}
+
+function AccountZones({
+  analysis,
+  powerSeconds,
+}: {
+  analysis: Analysis;
+  powerSeconds: readonly number[];
+}) {
   const { token } = useAccountAuth();
   const values = useAccountSettings(token);
   const value = values?.thresholdHeartRate;
   return (
-    <HeartRateZonesSection
+    <ZonesBody
       analysis={analysis}
+      powerSeconds={powerSeconds}
       thresholdHeartRate={typeof value === "number" ? value : null}
     />
   );
 }
 
-function RideHeartRateZones({ analysis }: { analysis: Analysis }) {
+function RideZones({
+  analysis,
+  powerSeconds,
+}: {
+  analysis: Analysis;
+  powerSeconds: readonly number[];
+}) {
   const client = useContext(QueryClientContext);
   if (!client)
     return (
-      <HeartRateZonesSection analysis={analysis} thresholdHeartRate={null} />
+      <ZonesBody
+        analysis={analysis}
+        powerSeconds={powerSeconds}
+        thresholdHeartRate={null}
+      />
     );
-  return <AccountHeartRateZones analysis={analysis} />;
+  return <AccountZones analysis={analysis} powerSeconds={powerSeconds} />;
 }
 
 const BEST_SHORT: readonly string[] = ["5 s", "1 min", "5 min", "20 min"];
@@ -510,6 +547,7 @@ function RideBestsOnPage({
   rideId?: string | undefined;
 }) {
   const client = useContext(QueryClientContext);
+  if (!analysis.chart.power.some((w) => w !== null)) return null;
   if (!client)
     return (
       <RideBestsSection
@@ -549,21 +587,8 @@ export function AnalysisView({
   const driftRideId = rideId ?? figuresId;
   const r = a.ridden;
   const p = a.planned;
-  const summary = (): ReactNode => {
-    if (syncState)
-      return (
-        <>
-          <p role="status">{syncChipText(syncState)}</p>
-          {summaryBody()}
-        </>
-      );
-    return summaryBody();
-  };
-  const summaryBody = (): ReactNode => {
-    if (noPower) return <p>{NO_POWER_NOTE}</p>;
-    if (!r) return <p>Nothing was recorded in this Ride.</p>;
-    return null;
-  };
+  const summary = (): ReactNode =>
+    syncState ? <p role="status">{syncChipText(syncState)}</p> : null;
   const moreNumbers = (): ReactNode => {
     if (noPower || !r) return null;
     const rows: [string, string][] = [
@@ -599,6 +624,7 @@ export function AnalysisView({
       </dl>
     );
   };
+  const more = moreNumbers();
   const [noRoute, setNoRoute] = useState(false);
   const [at, setAt] = useState<number | null>(null);
   const [route, setRoute] = useState<readonly RoutePoint[]>([]);
@@ -642,14 +668,7 @@ export function AnalysisView({
         {driftRideId ? (
           <RideDebriefPanel rideId={driftRideId} analysis={a} part="summary" />
         ) : null}
-        {driftRideId ? (
-          <RideDriftPanel
-            rideId={driftRideId}
-            onAccount={onAccount ?? false}
-            hasPower={!noPower}
-            hasHeartRate={a.averageHeartRate !== null}
-          />
-        ) : null}
+        {driftRideId ? <RideDriftPanel rideId={driftRideId} /> : null}
         {a.gaps.length > 0 ? (
           <p>
             Gaps, not counted in the averages:{" "}
@@ -671,117 +690,109 @@ export function AnalysisView({
           <AnalysisChart analysis={a} at={at} onPick={setAt} route={route} />
         ) : null}
         {a.groups.length > 0 ? (
-          <section aria-label="Laps">
+          <section className="ride-laps" aria-label="Laps">
             <h3>Laps</h3>
-            <table>
-              <thead>
-                <tr>
-                  <th align="left">Lap</th>
-                  <th>Start</th>
-                  <th>Length</th>
-                  <th>Avg power</th>
-                  <th>Avg HR</th>
-                  <th>Target hit</th>
-                </tr>
-              </thead>
-              <tbody>
-                {a.groups.map((g, i) =>
-                  g.laps.length > 1 ? (
-                    <GroupRows key={i} group={g} />
-                  ) : (
-                    <tr key={i}>
-                      <td>
-                        {g.label}
-                        {g.laps[0]!.skipped ? " (skipped)" : ""}
-                      </td>
-                      <td align="right">
-                        {formatClock(g.laps[0]!.startSecond)}
-                      </td>
-                      <Cells g={g} />
-                    </tr>
-                  ),
-                )}
-              </tbody>
-            </table>
+            <ol className="ride-laps-list">
+              {a.groups.map((g, i) => (
+                <LapItem key={i} group={g} />
+              ))}
+            </ol>
           </section>
         ) : null}
-        <section className="ride-zones-section">
-          <h3>Time in zones</h3>
-          <PowerZones seconds={r?.zoneSeconds ?? []} />
-          <RideHeartRateZones analysis={a} />
-        </section>
+        <RideZones analysis={a} powerSeconds={r?.zoneSeconds ?? []} />
         <RideBestsOnPage analysis={a} rideId={driftRideId} />
         {driftRideId ? (
           <RideDebriefPanel rideId={driftRideId} analysis={a} part="built" />
         ) : null}
-        <details className="ride-more">
-          <summary>More numbers</summary>
-          {moreNumbers()}
-          {outdoorPanel}
-        </details>
+        {more || outdoorPanel ? (
+          <details className="ride-more">
+            <summary>More numbers</summary>
+            {more}
+            {outdoorPanel}
+          </details>
+        ) : null}
       </div>
     </section>
   );
 }
 
-function Cells({
-  g,
-}: {
-  g: HeartRateLapStats & {
-    sampleCount: number;
-    averagePower: number | null;
-    averageHeartRate: number | null;
-    targetAccuracy: number | null;
-  };
-}) {
+type LapFigures = HeartRateLapStats & {
+  sampleCount: number;
+  averagePower: number | null;
+  averageHeartRate: number | null;
+  targetAccuracy: number | null;
+};
+
+function lapFacts(g: LapFigures, startSecond: number): [string, string][] {
   const onTarget = timeOnTargetText(g.secondsOnTarget);
   const accuracy =
-    g.targetAccuracy === null ? "-" : `${g.targetAccuracy.toFixed(0)}%`;
+    g.targetAccuracy === null ? null : `${g.targetAccuracy.toFixed(0)}%`;
   const targetHit =
     onTarget === null
       ? accuracy
       : `${heartRateTargetText(g.heartRateTarget)}, ${onTarget}`;
+  const facts: [string, string][] = [
+    ["Start", formatClock(startSecond)],
+    ["Length", formatClock(g.sampleCount)],
+  ];
+  if (g.averagePower !== null)
+    facts.push(["Avg power", `${num(g.averagePower)}\u00a0W`]);
+  if (g.averageHeartRate !== null)
+    facts.push(["Avg HR", `${num(g.averageHeartRate)}\u00a0bpm`]);
+  if (targetHit !== null) facts.push(["Target hit", targetHit]);
+  return facts;
+}
+
+function LapFacts({ g, startSecond }: { g: LapFigures; startSecond: number }) {
   return (
-    <>
-      <td align="right">{formatClock(g.sampleCount)}</td>
-      <td align="right">{num(g.averagePower)}</td>
-      <td align="right">{num(g.averageHeartRate)}</td>
-      <td align="right">{targetHit}</td>
-    </>
+    <dl className="ride-lap-facts">
+      {lapFacts(g, startSecond).map(([k, v]) => (
+        <div key={k}>
+          <dt>{k}</dt>
+          <dd>{v}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
-function GroupRows({ group: g }: { group: Analysis["groups"][number] }) {
+function LapItem({ group: g }: { group: Analysis["groups"][number] }) {
   const [expanded, setExpanded] = useState(false);
+  const first = g.laps[0];
+  if (!first) return null;
   return (
-    <>
-      <tr className="history-group">
-        <td>
+    <li>
+      <p className="ride-lap-name">
+        {g.label}
+        {g.laps.length === 1 && first.skipped ? " (skipped)" : ""}
+      </p>
+      <LapFacts g={g} startSecond={first.startSecond} />
+      {g.laps.length > 1 ? (
+        <>
           <button
             type="button"
-            onClick={() => setExpanded(!expanded)}
+            className="ride-lap-toggle"
             aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
           >
             <Icon name={expanded ? "down" : "right"} />
-          </button>{" "}
-          {g.label}
-        </td>
-        <td align="right">{formatClock(g.laps[0]!.startSecond)}</td>
-        <Cells g={g} />
-      </tr>
-      {expanded
-        ? g.laps.map((l, i) => (
-            <tr key={i}>
-              <td className="history-lap">
-                {l.label}
-                {l.skipped ? " (skipped)" : ""}
-              </td>
-              <td align="right">{formatClock(l.startSecond)}</td>
-              <Cells g={l} />
-            </tr>
-          ))
-        : null}
-    </>
+          </button>
+          {expanded ? (
+            <ol className="ride-laps-sub">
+              {g.laps.map((l, i) => (
+                <li key={i}>
+                  <p className="ride-lap-name">
+                    {l.label}
+                    {l.skipped ? " (skipped)" : ""}
+                  </p>
+                  <LapFacts g={l} startSecond={l.startSecond} />
+                </li>
+              ))}
+            </ol>
+          ) : null}
+        </>
+      ) : null}
+    </li>
   );
 }
 

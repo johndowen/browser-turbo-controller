@@ -132,7 +132,7 @@ describe("1403 Ride detail loads from the account", () => {
         onBack={() => undefined}
       />,
     );
-    expect(html).toContain("This Ride has no power data in the account.");
+    expect(html).not.toContain("no power data");
     expect(html).not.toContain("Average power");
     expect(html).not.toContain("Nothing was recorded");
   });
@@ -215,43 +215,6 @@ describe("2065 Laps below the chart", () => {
     expect(html.indexOf('<div class="history-chart">')).toBeLessThan(
       html.indexOf('aria-label="Laps"'),
     );
-  });
-  it("2065-S2 the Laps table shows lengths in minutes and seconds", () => {
-    const html = renderToStaticMarkup(
-      <AnalysisView
-        analysis={{ ...analysis("Laps"), groups: twoGroups() }}
-        onBack={() => undefined}
-      />,
-    );
-    expect(cells(html, "th")).toEqual([
-      "Lap",
-      "Start",
-      "Length",
-      "Avg power",
-      "Avg HR",
-      "Target hit",
-    ]);
-    const rows = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)]
-      .slice(1)
-      .map((m) => m[1] ?? "");
-    expect(cells(rows[0] ?? "", "td")).toEqual([
-      "Warmup",
-      "0:00",
-      "1:30",
-      "150",
-      "120",
-      "100%",
-    ]);
-    expect(cells(rows[1] ?? "", "td")).toEqual([
-      "2 x 30s",
-      "1:30",
-      "1:00",
-      "200",
-      "140",
-      "95%",
-    ]);
-    expect(rows[1]).toContain('aria-expanded="false"');
-    expect(cells(html, "td")).not.toContain("90");
   });
   it("2065-S3 an outdoor Ride shows no Laps table", () => {
     const html = renderToStaticMarkup(
@@ -396,9 +359,8 @@ it("2081-S3 an account Ride with no figure says why there is nothing to measure"
     "Nothing to measure: this Ride has no power, so heart rate cannot be compared with it.",
   ];
   [first, second, third].forEach((html, i) => {
-    expect(html).toContain('aria-label="Heart-rate drift"');
-    expect(html).not.toContain("%");
-    expect(html).toContain(said[i] ?? "");
+    expect(html).toBe("");
+    expect(said[i]).toBeDefined();
   });
   expect(panel("r3")).toBe("");
   expect(panel("r3", { onAccount: true }, false)).toBe("");
@@ -426,10 +388,8 @@ it("2081-S4 the Ride page tells an account Ride why there is nothing to measure"
     true,
   );
   const third = page(analysis("Drift"), { rideId: "r3" });
-  expect(first).toContain("Nothing to measure: this Ride has no heart rate.");
-  expect(second).toContain(
-    "Nothing to measure: this Ride has no power, so heart rate cannot be compared with it.",
-  );
+  expect(first).not.toContain("Nothing to measure");
+  expect(second).not.toContain("Nothing to measure");
   expect(third).not.toContain("Nothing to measure");
 });
 
@@ -477,8 +437,8 @@ describe("2121 Time in power zones", () => {
   it("2121-S2 a Ride with no power says so and shows no zone table", () => {
     for (const z of [null, [0, 0, 0, 0, 0, 0, 0]]) {
       const html = zonesPage(z);
-      expect(html).toContain("<h3>Time in zones</h3>");
-      expect(html).toContain("No power on this Ride, so no power zones.");
+      expect(html).not.toContain("Time in zones");
+      expect(html).not.toContain("no power zones");
       expect(html).not.toContain('aria-label="Time in power zones"');
     }
   });
@@ -535,13 +495,8 @@ describe("2124 Time in heart-rate zones", () => {
     const page = renderToStaticMarkup(
       <AnalysisView analysis={analysis("Outdoor")} onBack={() => {}} />,
     );
-    const power = page.indexOf('<p class="ride-zones-label">Power</p>');
-    const hr = page.indexOf('<p class="ride-zones-label">Heart rate</p>');
-    expect(power).toBeGreaterThan(-1);
-    expect(hr).toBeGreaterThan(power);
-    expect(page).toContain(
-      "Set your threshold heart rate in Settings to see heart-rate zones.",
-    );
+    expect(page).not.toContain("ride-zones-label");
+    expect(page).not.toContain("Set your threshold heart rate");
     expect(page).not.toContain('aria-label="Time in heart-rate zones"');
   });
 });
@@ -569,7 +524,7 @@ describe("2125-S2 the Debrief shows on a Ride opened from Fitness", () => {
     for (const props of [{ figuresId: "r1" }, { rideId: "r1" }]) {
       const html = render(props);
       expect(html).not.toContain(title);
-      expect(html.split("More numbers").length).toBe(2);
+      expect(html.split("More numbers").length).toBeLessThanOrEqual(2);
     }
   });
 });
@@ -623,10 +578,7 @@ describe("2127 Bests on this Ride", () => {
     const page = renderToStaticMarkup(
       <AnalysisView analysis={analysis("Outdoor")} onBack={() => {}} />,
     );
-    const hr = page.indexOf('<p class="ride-zones-label">Heart rate</p>');
-    const bests = page.indexOf("<h3>Your bests</h3>");
-    expect(hr).toBeGreaterThanOrEqual(0);
-    expect(bests).toBeGreaterThan(hr);
+    expect(page).not.toContain("Your bests");
   });
 });
 
@@ -801,5 +753,118 @@ describe("2227 the power chart's readout sits under the chart", () => {
   it("2227-S3 an account Ride shows the same hint under the chart", () => {
     const html = page("r1", true);
     expect(html).toContain(`<p class="ride-chart-point">${hint}</p>`);
+  });
+});
+
+describe("2237 empty lines and sections are left out, Laps are a list", () => {
+  const gone = [
+    "No power",
+    "No heart rate",
+    "Set your threshold heart rate",
+    "no power data",
+    "Nothing was recorded",
+    "Time in zones",
+    "Your bests",
+    "Heart-rate drift",
+    "Nothing to measure",
+    "More numbers",
+    "ride-zones-label",
+  ];
+  const quiet = () => ({
+    ...analysis("Quiet"),
+    chart: { ...analysis("Quiet").chart, heartRate: [null, null] },
+  });
+  it("2237-S1 a Ride with nothing to show leaves out every empty line and section", () => {
+    const a = renderToStaticMarkup(
+      <QueryClientProvider client={hardClient()}>
+        <AnalysisView
+          analysis={{
+            ...analysis("Quiet"),
+            chart: { ...analysis("Quiet").chart, heartRate: [100, 110] },
+          }}
+          rideId="r3"
+          onAccount
+          noPower
+          onBack={() => undefined}
+        />
+      </QueryClientProvider>,
+    );
+    const b = renderToStaticMarkup(
+      <AnalysisView analysis={quiet()} onBack={() => undefined} />,
+    );
+    const c = renderToStaticMarkup(
+      <AnalysisView
+        analysis={quiet()}
+        outdoorPanel={<p>Outdoor panel</p>}
+        onBack={() => undefined}
+      />,
+    );
+    for (const html of [a, b]) {
+      expect(html).toContain('<h2 class="ride-page-name">Quiet</h2>');
+      expect(html).toContain('class="history-chart"');
+      for (const text of gone) expect(html).not.toContain(text);
+    }
+    expect(c).toContain(
+      '<details class="ride-more"><summary>More numbers</summary><p>Outdoor panel</p></details>',
+    );
+  });
+  it("2237-S2 the Laps are a list of names with labelled facts", () => {
+    const html = renderToStaticMarkup(
+      <AnalysisView
+        analysis={{ ...analysis("Laps"), groups: twoGroups() }}
+        onBack={() => undefined}
+      />,
+    );
+    expect(html).toContain(
+      '<section class="ride-laps" aria-label="Laps"><h3>Laps</h3><ol class="ride-laps-list">',
+    );
+    for (const t of ["<table", "<th", "<td"]) expect(html).not.toContain(t);
+    const names = [
+      ...html.matchAll(/<p class="ride-lap-name">([\s\S]*?)<\/p>/g),
+    ].map((m) => (m[1] ?? "").replace(/<[^>]*>/g, "").trim());
+    expect(names).toEqual(["Warmup", "2 x 30s"]);
+    const dts = ["Start", "Length", "Avg power", "Avg HR", "Target hit"];
+    expect(cells(html, "dt")).toEqual([...dts, ...dts]);
+    expect(cells(html, "dd")).toEqual([
+      "0:00",
+      "1:30",
+      "150\u00a0W",
+      "120\u00a0bpm",
+      "100%",
+      "1:30",
+      "1:00",
+      "200\u00a0W",
+      "140\u00a0bpm",
+      "95%",
+    ]);
+    expect(
+      html.split(
+        '<button type="button" class="ride-lap-toggle" aria-expanded="false">',
+      ),
+    ).toHaveLength(2);
+    const bare = renderToStaticMarkup(
+      <AnalysisView
+        analysis={{
+          ...analysis("Laps"),
+          groups: [
+            {
+              ...warm,
+              averageHeartRate: null,
+              targetAccuracy: null,
+              laps: [
+                {
+                  ...lap(warm, "Warmup", 0, 0),
+                  averageHeartRate: null,
+                  targetAccuracy: null,
+                },
+              ],
+            },
+          ],
+        }}
+        onBack={() => undefined}
+      />,
+    );
+    expect(cells(bare, "dt")).toEqual(["Start", "Length", "Avg power"]);
+    expect(cells(bare, "dd")).toEqual(["0:00", "1:30", "150\u00a0W"]);
   });
 });
