@@ -62,6 +62,8 @@ export function RideMap({ rideId }: { rideId: string }) {
   return <RideMapInner rideId={rideId} />;
 }
 
+const MAP_TRIES = 3;
+
 function RideMapInner({ rideId }: { rideId: string }) {
   const { token, auth } = useAccountAuth();
   const query = useQuery({
@@ -80,7 +82,7 @@ function RideMapInner({ rideId }: { rideId: string }) {
   }, []);
   const [seconds, setSeconds] = useState<3 | 30>(3);
   const [tries, setTries] = useState(0);
-  const failed = tries >= 3;
+  const failed = tries >= MAP_TRIES;
   const ride = useMemo(
     () => (query.data ? readOutdoorRide(query.data) : null),
     [query.data],
@@ -102,7 +104,7 @@ function RideMapInner({ rideId }: { rideId: string }) {
   useEffect(() => {
     const el = box.current;
     const first = latest.current;
-    if (!shown || !el || !first || tries >= 3) return;
+    if (!shown || !el || !first || tries >= MAP_TRIES) return;
     let cancelled = false;
     const accent = getComputedStyle(document.documentElement)
       .getPropertyValue("--color-accent")
