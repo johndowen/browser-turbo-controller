@@ -136,3 +136,113 @@ for (const size of [
     await expect(buttons).toHaveCount(1);
   });
 }
+
+const sizes = [
+  { name: "phone", width: 390, height: 800 },
+  { name: "desktop", width: 1280, height: 800 },
+];
+
+for (const size of sizes) {
+  test(`2219-S1 the Ride page has its menu beside Back and it works from the keyboard at ${size.name} width`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await completeSetup(page);
+    await seed(page, "solo", new Date().setHours(8, 0, 0, 0));
+    await page.goto(page.url());
+    await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+    await page.getByRole("button", { name: "Actions for Sweet" }).click();
+    await page
+      .getByRole("menu", { name: "Actions for Sweet" })
+      .getByRole("menuitem", { name: "Open" })
+      .click();
+    const button = page.getByRole("button", { name: "Actions for Sweet" });
+    await expect(button).toBeVisible();
+    const back = page.getByRole("button", { name: "Back", exact: true });
+    const b = await back.boundingBox();
+    const a = await button.boundingBox();
+    if (!a || !b) throw new Error("no boxes");
+    expect(a.x).toBeGreaterThanOrEqual(b.x + b.width);
+    expect(a.y).toBeLessThan(b.y + b.height);
+    expect(a.y + a.height).toBeGreaterThan(b.y);
+    expect(a.x).toBeGreaterThanOrEqual(0);
+    expect(a.x + a.width).toBeLessThanOrEqual(size.width);
+    expect(a.width).toBeGreaterThanOrEqual(44);
+    expect(a.height).toBeGreaterThanOrEqual(44);
+    await back.focus();
+    await page.keyboard.press("Tab");
+    await expect(button).toBeFocused();
+    await page.keyboard.press("Enter");
+    const menu = page.getByRole("menu", { name: "Actions for Sweet" });
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole("menuitem").first()).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    await expect(button).toBeFocused();
+    await expect(back).toBeVisible();
+    expect(await layoutFaults(page), "Ride page menu").toEqual([]);
+  });
+
+  test(`2219-S3 Delete this Ride… in the Ride page menu asks the card's question and closes the page at ${size.name} width`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await completeSetup(page);
+    const start = new Date().setHours(8, 0, 0, 0);
+    await seed(page, "del-a", start);
+    await seed(page, "del-b", start);
+    await page.goto(page.url());
+    await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+    const buttons = page.getByRole("button", { name: "Actions for Sweet" });
+    const menu = page.getByRole("menu", { name: "Actions for Sweet" });
+    await buttons.first().click();
+    await menu.getByRole("menuitem", { name: "Delete…" }).click();
+    const message = page.getByRole("dialog").locator(".dialog__message");
+    const asked = await message.textContent();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Cancel" })
+      .click();
+    await buttons.first().click();
+    await menu.getByRole("menuitem", { name: "Open" }).click();
+    await expect(buttons).toBeVisible();
+    await expect(page.getByRole("button", { name: "Delete…" })).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Delete this Ride…" }),
+    ).toHaveCount(0);
+    await buttons.click();
+    const items = menu.getByRole("menuitem");
+    await expect(items).toHaveText([
+      "Ride today",
+      "Download .fit",
+      "Upload to intervals.icu",
+      "Strava upload page",
+      "Delete this Ride…",
+    ]);
+    await expect(items.first()).toBeFocused();
+    expect(await layoutFaults(page), "Ride page menu").toEqual([]);
+    await items.last().click();
+    await expect(message).toHaveText(asked ?? "");
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "Cancel" })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Back", exact: true }),
+    ).toBeVisible();
+    await expect(buttons).toHaveCount(1);
+    await buttons.click();
+    await menu.getByRole("menuitem", { name: "Delete this Ride…" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("button", { name: "OK", exact: true })
+      .click();
+    await expect(
+      page.getByRole("button", { name: "Back", exact: true }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("heading", { name: "Calendar", exact: true }),
+    ).toBeVisible();
+    await expect(buttons).toHaveCount(1);
+  });
+}

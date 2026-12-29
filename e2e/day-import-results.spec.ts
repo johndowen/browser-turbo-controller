@@ -1311,3 +1311,35 @@ test("2216-S3 map code that cannot load leaves the 300 px route shape", async ({
   await expect.poll(() => seen.code.length).toBeGreaterThanOrEqual(1);
   expect(seen.tiles).toEqual([]);
 });
+
+for (const width of [390, 1280]) {
+  test(`2219-S2 an outdoor Ride's page has its menu and no delete button at ${width}`, async ({
+    page,
+  }) => {
+    await mapSetUp(page, streetRides().slice(0, 1));
+    await page.setViewportSize({ width, height: 800 });
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    await openRideByName(page, "Burst ride");
+    const button = page.getByRole("button", { name: "Actions for Burst ride" });
+    await expect(button).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Delete this Ride…" }),
+    ).toHaveCount(0);
+    await expect(page.locator(".outdoor-panel p").first()).toHaveText(
+      "Outdoor Ride. Load 1 (from power).",
+    );
+    await button.click();
+    await expect(
+      page
+        .getByRole("menu", { name: "Actions for Burst ride" })
+        .getByRole("menuitem"),
+    ).toHaveText([
+      "Download .fit",
+      "Upload to intervals.icu",
+      "Strava upload page",
+      "Delete this Ride…",
+    ]);
+    expect(await layoutFaults(page), "outdoor Ride menu").toEqual([]);
+  });
+}

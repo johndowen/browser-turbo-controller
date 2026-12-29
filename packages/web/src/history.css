@@ -294,3 +294,18 @@
   touch-action: manipulation;
   margin-block: var(--space-2, 0.5rem);
 }
+.ride-page-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ride-page-actions .ride-menu-host {
+  position: static;
+  margin: 0;
+}
+.ride-page-actions .ride-menu-button {
+  position: static;
+  width: 44px;
+  height: 44px;
+  touch-action: manipulation;
+}

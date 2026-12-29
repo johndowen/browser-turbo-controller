@@ -522,6 +522,7 @@ export function AnalysisView({
   figuresId,
   onBack,
   outdoorPanel,
+  menu,
   noPower,
   syncState,
   onAccount,
@@ -534,6 +535,7 @@ export function AnalysisView({
   figuresId?: string | undefined;
   onBack: () => void;
   outdoorPanel?: ReactNode;
+  menu?: ReactNode;
 }) {
   useBack(onBack);
   useInnerPage(onBack);
@@ -588,9 +590,12 @@ export function AnalysisView({
   };
   return (
     <section className="history">
-      <button type="button" onClick={onBack}>
-        <Icon name="back" /> Back
-      </button>
+      <div className="ride-page-actions">
+        <button type="button" onClick={onBack}>
+          <Icon name="back" /> Back
+        </button>
+        {menu}
+      </div>
       <h2>
         {a.name} <small className="history-when">{when(a.startedAt)}</small>
       </h2>

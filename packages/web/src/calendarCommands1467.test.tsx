@@ -294,6 +294,8 @@ const mount = async (element: ReactElement) => {
       });
     },
     click: (label: string) => call(button(label), "onClick"),
+    clickWith: (label: string, event: unknown) =>
+      call(button(label), "onClick", event),
     clickCard: (name: string) =>
       call(
         host.find(
@@ -459,8 +461,11 @@ it("1467-S3 an Outdoor Ride's Load and delete go through commands", async () => 
   expect(log.enterLoad).toEqual([
     [id, 120, { ftp: 250, thresholdHeartRate: null }],
   ]);
+  const name = (await listRides(rides))[0]?.name ?? "";
+  await m.clickWith(`Actions for ${name}`, { currentTarget: null });
   await m.click("Delete this Ride…");
-  expect(log.deleteOutdoorRide).toEqual([[id]]);
+  expect(log.deleteRide).toEqual([[id]]);
+  expect(log.deleteOutdoorRide).toEqual([]);
   expect(m.text()).toContain("Weeks");
   expect(calls.n).toBe(0);
 });

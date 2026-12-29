@@ -639,3 +639,43 @@ describe("2127 Bests on this Ride", () => {
     expect(bests).toBeGreaterThan(hr);
   });
 });
+
+describe("2219 the Ride page holds the Ride's menu beside Back", () => {
+  const menu = (name: string) => (
+    <button type="button" aria-label={`Actions for ${name}`}>
+      Delete this Ride…
+    </button>
+  );
+  const page = (name: string, outdoor: boolean) =>
+    renderToStaticMarkup(
+      <AnalysisView
+        analysis={{
+          ...analysis(name),
+          outdoorLoad: outdoor ? { load: 1, source: "power" } : null,
+        }}
+        onBack={() => undefined}
+        menu={menu(name)}
+      />,
+    );
+  const beside = (html: string, name: string) => {
+    const row = html.slice(html.indexOf("ride-page-actions"));
+    const back = row.indexOf("Back");
+    const actions = row.indexOf(`Actions for ${name}`);
+    expect(back).toBeGreaterThan(0);
+    expect(actions).toBeGreaterThan(back);
+    expect(actions).toBeLessThan(row.indexOf("<h2"));
+  };
+  it("2219-S1 the Ride's menu button sits on Back's row after Back", () => {
+    beside(page("Sweet", false), "Sweet");
+  });
+  it("2219-S2 an outdoor Ride's page has the menu with Delete this Ride…", () => {
+    const html = page("Burst ride", true);
+    beside(html, "Burst ride");
+    expect(html.match(/Delete this Ride…/g)).toHaveLength(1);
+  });
+  it("2219-S3 a Ride's page shows Delete this Ride… once, in the menu", () => {
+    const html = page("Sweet", false);
+    expect(html.match(/Delete this Ride…/g)).toHaveLength(1);
+    expect(html).not.toContain(">Delete…<");
+  });
+});

@@ -1,6 +1,5 @@
 import {
   type Analysis,
-  deleteConfirmation,
   type Library,
   type LoadSource,
   MAX_ENTERED_LOAD,
@@ -8,8 +7,6 @@ import {
 import { useState } from "react";
 import { useRiderSettings } from "./accountSettings.js";
 import { Button } from "./components.js";
-import { askConfirm } from "./confirm.js";
-import { isSignedIn } from "./signedIn.js";
 import type { RideCommands } from "./waitingRides.js";
 
 const loadSourceText = (source: LoadSource) =>
@@ -21,14 +18,12 @@ export function OutdoorRidePanel({
   commands,
   library,
   onChanged,
-  onDeleted,
 }: {
   id: string;
   analysis: Analysis;
   commands: RideCommands;
   library: Library;
   onChanged: () => void;
-  onDeleted: () => void;
 }) {
   const rider = useRiderSettings(library);
   const [text, setText] = useState("");
@@ -48,19 +43,6 @@ export function OutdoorRidePanel({
     } else {
       setError(result.message);
     }
-  };
-
-  const remove = async () => {
-    if (
-      !(await askConfirm(
-        deleteConfirmation(analysis.name, "this date", await isSignedIn()),
-      ))
-    )
-      return;
-    const result = await commands.deleteOutdoorRide(id);
-    if (result.ok) {
-      onDeleted();
-    } else setError(result.message);
   };
 
   return (
@@ -93,9 +75,6 @@ export function OutdoorRidePanel({
         </form>
       ) : null}
       {error ? <p role="alert">{error}</p> : null}
-      <Button variant="danger" onClick={() => void remove()}>
-        Delete this Ride…
-      </Button>
     </div>
   );
 }
