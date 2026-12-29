@@ -58,12 +58,15 @@ function RideMapInner({ rideId }: { rideId: string }) {
       return <div className="ride-map ride-map--waiting" aria-hidden="true" />;
     return null;
   }
-  const zones =
-    colouring.by === "power"
-      ? ZONES
-      : colouring.by === "heart rate"
-        ? ZONES.slice(0, 5)
-        : null;
+  let zones: typeof ZONES | null = null;
+  let keyLabel = "";
+  if (colouring.by === "power") {
+    zones = ZONES;
+    keyLabel = "Power zones on the map";
+  } else if (colouring.by === "heart rate") {
+    zones = ZONES.slice(0, 5);
+    keyLabel = "Heart-rate zones on the map";
+  }
   return (
     <section className="ride-map" aria-label="Route map">
       <div className="ride-map-box" ref={box} />
@@ -71,14 +74,7 @@ function RideMapInner({ rideId }: { rideId: string }) {
         OpenFreeMap © OpenMapTiles Data from OpenStreetMap
       </p>
       {zones ? (
-        <ul
-          className="ride-map-key"
-          aria-label={
-            colouring.by === "power"
-              ? "Power zones on the map"
-              : "Heart-rate zones on the map"
-          }
-        >
+        <ul className="ride-map-key" aria-label={keyLabel}>
           {zones.map((z, i) => (
             <li key={z.id}>
               <span

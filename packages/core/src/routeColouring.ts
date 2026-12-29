@@ -49,7 +49,9 @@ export function routeColouring(ride: OutdoorRide): RouteColouring {
   const hasPower = (ftp ?? 0) > 0 && power.some((v) => v !== null);
   const hasHeart =
     (thresholdHeartRate ?? 0) > 0 && heart.some((v) => v !== null);
-  const by = hasPower ? "power" : hasHeart ? "heart rate" : "none";
+  let by: RouteColouring["by"] = "none";
+  if (hasPower) by = "power";
+  else if (hasHeart) by = "heart rate";
   const zoneAt = (i: number): number | null => {
     if (by === "power") {
       const m = windowMean(power, i);
