@@ -38,6 +38,7 @@ import {
   timeOnTargetText,
 } from "./format.js";
 import { Icon } from "./icons.js";
+import { useInnerPage } from "./innerPage.js";
 import { loadAllBests } from "./keptBests.js";
 import { NO_POWER_NOTE, type OpenedRide, openRide } from "./openAccountRide.js";
 import { RideDebriefPanel } from "./RideDebrief.js";
@@ -534,6 +535,7 @@ export function AnalysisView({
   outdoorPanel?: ReactNode;
 }) {
   useBack(onBack);
+  useInnerPage(onBack);
   const driftRideId = rideId ?? figuresId;
   const r = a.ridden;
   const p = a.planned;

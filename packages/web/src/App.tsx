@@ -65,6 +65,7 @@ import { useCopyDeviceRecords } from "./deviceRecordsCopy.js";
 import { indexedDbDeviceStore } from "./deviceStore.js";
 import { reportSpotifyRefusal } from "./errorReporting.js";
 import { GIVE_UP_MS, saveFinishedRide } from "./finishSave.js";
+import { closeInnerPage, innerPageOpen } from "./innerPage.js";
 import { localStorageMemory } from "./knownDevices.js";
 import {
   type Screen,
@@ -250,6 +251,11 @@ export function App() {
   const navigate = useNavigate();
   const screen = screenFromPath(location.pathname);
   const setScreen = (next: Screen) => navigate(screenPath(next));
+  const selectScreen = (s: Screen) => {
+    setOpenConnections(false);
+    if (s === screen && closeInnerPage()) return;
+    navigate(screenPath(s), { replace: innerPageOpen() });
+  };
   const calendarListShown =
     rideFiles !== null &&
     screen === "calendar" &&
@@ -983,19 +989,10 @@ export function App() {
             disabled={sidebarDisabled({ riding: riding !== null })}
             collapsed={navCollapsed}
             onToggle={toggleNav}
-            onSelect={(s) => {
-              setOpenConnections(false);
-              setScreen(s);
-            }}
+            onSelect={selectScreen}
           />
           {showsMenu({ riding: riding !== null }) ? (
-            <BottomMenu
-              current={screen}
-              onSelect={(s) => {
-                setOpenConnections(false);
-                setScreen(s);
-              }}
-            />
+            <BottomMenu current={screen} onSelect={selectScreen} />
           ) : null}
         </main>
       </AccountContext.Provider>

@@ -307,3 +307,89 @@ test("2185-S2 on a phone today's Workout is a large card above the Rides", async
   ).toBeVisible();
   await expect(page.getByRole("button", { name: "Start Ride" })).toBeVisible();
 });
+
+const closed = async (page: Page, y: number | null) => {
+  await expect(page).toHaveURL(/\/calendar$/);
+  await expect(
+    page.getByRole("heading", { name: "Calendar", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Back" })).toHaveCount(0);
+  if (y !== null)
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(y);
+  await expect
+    .poll(() => page.evaluate(() => history.state?.innerPage))
+    .toBeUndefined();
+};
+
+test("2190-S3 swipe back, Back and Calendar close a Ride and keep the Calendar's place", async ({
+  page,
+}) => {
+  await openCalendar(page, PHONE);
+  await mainMenu(page).getByRole("button", { name: "Fitness" }).click();
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await expect(
+    page.getByRole("button", { name: "Actions for Sweet" }),
+  ).toHaveCount(2);
+  const y = await page.evaluate(() => {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    return window.scrollY;
+  });
+  expect(y).toBeGreaterThan(0);
+  const openRide = async () => {
+    await page
+      .locator(".calendar-day .calendar-phone-ride")
+      .last()
+      .dispatchEvent("click");
+    await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  };
+  await openRide();
+  await page.goBack();
+  await closed(page, y);
+  await openRide();
+  await page.getByRole("button", { name: "Back" }).click();
+  await closed(page, y);
+  await openRide();
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await closed(page, y);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/fitness$/);
+  await expect(
+    page.getByRole("heading", { name: "Fitness", exact: true }),
+  ).toBeVisible();
+});
+
+test("2190-S4 on a computer the side menu closes a Ride and goes where it points", async ({
+  page,
+}) => {
+  await openCalendar(page, { width: 1280, height: 720 });
+  await mainMenu(page).getByRole("button", { name: "Fitness" }).click();
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  const openRide = async () => {
+    await page
+      .getByRole("button", { name: "Actions for Sweet" })
+      .first()
+      .click();
+    await page
+      .getByRole("menu", { name: "Actions for Sweet" })
+      .getByRole("menuitem", { name: "Open" })
+      .click();
+    await expect(page.getByRole("button", { name: "Back" })).toBeVisible();
+  };
+  await openRide();
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await closed(page, null);
+  await openRide();
+  await mainMenu(page).getByRole("button", { name: "Fitness" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Fitness", exact: true }),
+  ).toBeVisible();
+  await expect(page).toHaveURL(/\/fitness$/);
+  await expect
+    .poll(() => page.evaluate(() => history.state?.innerPage))
+    .toBeUndefined();
+  await page.goBack();
+  await closed(page, null);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/fitness$/);
+});

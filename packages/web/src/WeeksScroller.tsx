@@ -16,11 +16,18 @@ function endNote(atStart: boolean, loading: boolean): string {
 export function WeeksScroller<T extends { weekStart: string }>({
   weeks,
   renderWeek,
+  initialShown = WEEK_CHUNK,
+  onShownChange,
 }: {
   weeks: readonly T[];
   renderWeek: (week: T) => ReactNode;
+  initialShown?: number | undefined;
+  onShownChange?: ((shown: number) => void) | undefined;
 }) {
-  const [shown, setShown] = useState(WEEK_CHUNK);
+  const [shown, setShown] = useState(initialShown);
+  useEffect(() => {
+    onShownChange?.(shown);
+  }, [shown, onShownChange]);
   const [loading, setLoading] = useState(false);
   const [farBack, setFarBack] = useState(false);
   const end = useRef<HTMLDivElement>(null);
