@@ -87,16 +87,10 @@ export function routeShape(ride: OutdoorRide): RouteShapePoint[] | null {
   const chosen =
     n <= SHAPE_POINTS
       ? placed
-      : Array.from({ length: SHAPE_POINTS }, (_, i) => {
-          const hit = placed[Math.round((i * (n - 1)) / (SHAPE_POINTS - 1))];
-          return hit ?? placed[0];
-        });
-  const out: RouteShapePoint[] = [];
-  for (const p of chosen) {
-    if (!p) continue;
-    out.push([round4(p.lng), round4(p.lat), zoneAt(p.at)]);
-  }
-  return out;
+      : Array.from({ length: SHAPE_POINTS }, (_, i) =>
+          Math.round((i * (n - 1)) / (SHAPE_POINTS - 1)),
+        ).flatMap((index) => placed[index] ?? []);
+  return chosen.map((p) => [round4(p.lng), round4(p.lat), zoneAt(p.at)]);
 }
 
 export function routeColouring(ride: OutdoorRide, seconds = 3): RouteColouring {

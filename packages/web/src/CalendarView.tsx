@@ -54,7 +54,7 @@ import { placePeakRides } from "./placePeakRides.js";
 import { canPlanDay } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
-import { plainRoute } from "./RideMap";
+import { plainRoute } from "./RideMap.js";
 import { RideMenu } from "./RideMenu.js";
 import { useRideActions } from "./rideActions.js";
 import {
@@ -834,11 +834,7 @@ export function CalendarView({
                                           </span>
                                         ) : null}
                                       </span>
-                                      {r.outdoor && r.routeShape ? (
-                                        <RouteShape points={r.routeShape} />
-                                      ) : (
-                                        <PowerGraph ride={r} />
-                                      )}
+                                      <RideGraph ride={r} />
                                       <dl className="card__facts ride-card-numbers">
                                         {r.outdoor ? (
                                           <div>
@@ -891,11 +887,7 @@ export function CalendarView({
                                         ) : null}
                                         {syncDot(r.id)}
                                       </span>
-                                      {r.outdoor && r.routeShape ? (
-                                        <RouteShape points={r.routeShape} />
-                                      ) : (
-                                        <PowerGraph ride={r} />
-                                      )}
+                                      <RideGraph ride={r} />
                                       <dl className="card__facts">
                                         <dt>Time</dt>
                                         <dd>
@@ -998,6 +990,12 @@ export function WeekFitnessValues({
       )}
     </span>
   );
+}
+
+function RideGraph({ ride }: { ride: RideSummary }) {
+  if (ride.outdoor && ride.routeShape)
+    return <RouteShape points={ride.routeShape} />;
+  return <PowerGraph ride={ride} />;
 }
 
 function RouteShape({ points }: { points: readonly RouteShapePoint[] }) {
