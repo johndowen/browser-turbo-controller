@@ -309,3 +309,13 @@ it("2244-S1 a big-screen Calendar Ride card sets no outline width on any side", 
   expect(rule?.[1]).toMatch(/border-width:\s*0;/);
   expect(rule?.[1]).not.toMatch(/border-top-width/);
 });
+
+it("2251-S1 the Calendar Ride card menu is given no Open action, so it starts at Ride today", () => {
+  const src = readFileSync(
+    new URL("./CalendarView.tsx", import.meta.url),
+    "utf8",
+  );
+  expect(src).toMatch(
+    /actions=\{actions\.filter\(\s*\(a\) => a\.key !== "open",?\s*\)\}/,
+  );
+});
