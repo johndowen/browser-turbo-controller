@@ -1,6 +1,8 @@
 e2e/account-ftp-1168.spec.ts | 1168-S8 signed in, Workouts, the editor and the Ride use the account's FTP 276 without visiting Settings | 1
 e2e/calendar-ride-menu.spec.ts | Delete… in the Calendar Ride menu asks first, Cancel keeps the Ride, approval removes only that Ride and it stays gone at ${size.name} width | 1
 e2e/calendar-ride-menu.spec.ts | a Calendar Ride card opens a menu of the list's actions that works from the keyboard and fits the width | 1
+e2e/calendar-ride-menu.spec.ts | 2219-S1 the Ride page has its menu beside Back and it works from the keyboard at ${size.name} width | 1
+e2e/calendar-ride-menu.spec.ts | 2219-S3 Delete this Ride… in the Ride page menu asks the card's question and closes the page at ${size.name} width | 1
 e2e/crash-reports-switch.spec.ts | the crash reports switch is on by default, works by keyboard and survives a reload | 1
 e2e/layout-sweep.spec.ts | dismissing Welcome without signing in behaves as before | 1
 e2e/layout-sweep.spec.ts | helper openFitnessWithRides | 1

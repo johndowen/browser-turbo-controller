@@ -326,6 +326,7 @@ export function CalendarView({
       );
       if (note === null) return;
       setRides((list) => list?.filter((r) => r.id !== ride.id) ?? null);
+      setOpen((o) => (o?.id === ride.id ? null : o));
       setVersion((v) => v + 1);
     } catch (e) {
       setError(shownError(e));
@@ -333,6 +334,33 @@ export function CalendarView({
   };
 
   if (open) {
+    const openRideSummary = rides?.find((r) => r.id === open.id);
+    const pageMenu = openRideSummary
+      ? (() => {
+          const { actions, message } = actionsFor(
+            openRideSummary,
+            () => undefined,
+            () => void remove(openRideSummary),
+            canRetry && syncStates?.get(openRideSummary.id)?.kind === "refused"
+              ? () => void retryRideThroughRides(openRideSummary.id)
+              : undefined,
+          );
+          return (
+            <RideMenu
+              ride={openRideSummary}
+              card={() => null}
+              open={menuRide === openRideSummary.id}
+              onOpenChange={(o) => setMenuRide(o ? openRideSummary.id : null)}
+              actions={actions
+                .filter((a) => a.key !== "open")
+                .map((a) =>
+                  a.key === "delete" ? { ...a, label: "Delete this Ride…" } : a,
+                )}
+              message={message}
+            />
+          );
+        })()
+      : null;
     const panel = open.analysis.outdoorLoad ? (
       <OutdoorRidePanel
         id={open.id}
@@ -341,10 +369,6 @@ export function CalendarView({
         library={library}
         onChanged={() => {
           void show(open.id);
-          setVersion((v) => v + 1);
-        }}
-        onDeleted={() => {
-          setOpen(null);
           setVersion((v) => v + 1);
         }}
       />
@@ -358,6 +382,7 @@ export function CalendarView({
         onAccount={accountIds.has(open.id)}
         onBack={() => setOpen(null)}
         outdoorPanel={panel}
+        menu={pageMenu}
       />
     );
   }
