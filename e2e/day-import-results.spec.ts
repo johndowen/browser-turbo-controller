@@ -406,6 +406,7 @@ const outdoorLines = (
     heartRate: number | null;
     positioned: boolean;
     finish?: number;
+    speed?: number;
   },
 ): string[] => {
   const samples = Array.from({ length: 60 }, (_, i) => ({
@@ -413,7 +414,7 @@ const outdoorLines = (
     power: o.finish !== undefined && i >= 50 ? o.finish : o.power,
     heartRate: o.heartRate,
     cadence: null,
-    speed: null,
+    speed: o.speed ?? null,
     distance: null,
     ...(o.positioned ? { lat: 51.5 + i * 0.0005, lng: -0.1 - i * 0.0005 } : {}),
   }));
@@ -801,3 +802,106 @@ test("2202-S3 the route shows without streets when the map code is not on the de
     .toEqual(["#81b0b0", "#d39a6a", "#be98dc", "#e481b6"]);
   expect(seen.tiles).toEqual([]);
 });
+
+const oneRide = [
+  {
+    id: "burst",
+    name: "Burst ride",
+    at: START_MS,
+    lines: outdoorLines(START_MS, {
+      power: 100,
+      heartRate: 150,
+      positioned: true,
+      finish: 400,
+      speed: 7.5,
+    }),
+  },
+];
+const POINT_HINT =
+  "Tap the route, or use the slider, to see the power, heart rate and speed at a point.";
+
+for (const width of [390, 1280]) {
+  test(`2204-S2 a tap on the plain route or the slider shows the point at ${width}`, async ({
+    page,
+  }) => {
+    await mapSetUp(page, oneRide);
+    await page.route("https://tiles.openfreemap.org/**", (route) =>
+      route.abort(),
+    );
+    await page.setViewportSize({ width, height: 800 });
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    await openRideByName(page, "Burst ride");
+    const map = page.getByRole("region", { name: "Route map" });
+    const slider = map.getByRole("slider", {
+      name: "Point on the route",
+      exact: true,
+    });
+    await expect(slider).toBeVisible();
+    const box = await slider.boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+    await expect(map.getByText(POINT_HINT)).toBeVisible();
+    await expect(map.getByRole("status")).toHaveText(PLAIN_TEXT);
+    await map.locator("svg.ride-map-plain polyline").last().click();
+    const point = map.locator(".ride-map-point");
+    await expect
+      .poll(() => point.textContent())
+      .toBe("Power 400 W, heart rate 150 bpm, speed 27 km/h");
+    await expect.poll(() => slider.getAttribute("aria-valuetext")).toBe("0:55");
+    await expect(map.locator("circle.ride-map-plain-marker")).toHaveCount(1);
+    await slider.focus();
+    await page.keyboard.press("End");
+    await expect.poll(() => slider.getAttribute("aria-valuetext")).toBe("0:59");
+    await expect
+      .poll(() => point.textContent())
+      .toBe("Power 400 W, heart rate 150 bpm, speed 27 km/h");
+    await page.keyboard.press("Home");
+    await expect.poll(() => slider.getAttribute("aria-valuetext")).toBe("0:00");
+    await expect
+      .poll(() => point.textContent())
+      .toBe("Power 100 W, heart rate 150 bpm, speed 27 km/h");
+    await expect
+      .poll(() => strokes(page))
+      .toEqual(["#81b0b0", "#d39a6a", "#be98dc", "#e481b6"]);
+    expect(await layoutFaults(page)).toEqual([]);
+  });
+
+  test(`2204-S3 a tap on the street map shows the point and a tap beside the route picks nothing at ${width}`, async ({
+    page,
+  }) => {
+    const seen = await mapSetUp(page, oneRide);
+    await page.setViewportSize({ width, height: 800 });
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    await openRideByName(page, "Burst ride");
+    const map = page.getByRole("region", { name: "Route map" });
+    const slider = map.getByRole("slider", { name: "Point on the route" });
+    await expect(slider).toBeVisible();
+    await expect.poll(() => map.locator("canvas").count()).toBe(1);
+    await expect
+      .poll(() => seen.tiles)
+      .toEqual(["https://tiles.openfreemap.org/styles/dark"]);
+    const canvas = map.locator("canvas");
+    await canvas.click();
+    await expect
+      .poll(() => map.locator(".ride-map-point").textContent())
+      .toBe("Power 100 W, heart rate 150 bpm, speed 27 km/h");
+    await expect
+      .poll(() => slider.getAttribute("aria-valuetext"))
+      .toMatch(/^0:(29|30)$/);
+    await expect(map.locator(".ride-map-marker")).toHaveCount(1);
+    const before = Number(
+      (await slider.getAttribute("aria-valuetext"))?.split(":")[1],
+    );
+    await canvas.click({ position: { x: 5, y: 5 } });
+    await slider.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect
+      .poll(() => slider.getAttribute("aria-valuetext"))
+      .toBe(`0:${before + 1}`);
+    await expect(map.locator(".ride-map-marker")).toHaveCount(1);
+    expect(seen.tiles).toEqual(["https://tiles.openfreemap.org/styles/dark"]);
+    expect(await layoutFaults(page)).toEqual([]);
+  });
+}

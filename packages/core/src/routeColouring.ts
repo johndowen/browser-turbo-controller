@@ -96,3 +96,29 @@ export function routeColouring(ride: OutdoorRide, seconds = 3): RouteColouring {
   });
   return { by, stretches, bounds };
 }
+
+export interface RoutePoint {
+  readonly at: number;
+  readonly lng: number;
+  readonly lat: number;
+  readonly power: number | null;
+  readonly heartRate: number | null;
+  readonly speed: number | null;
+}
+
+export function routePoints(ride: OutdoorRide): RoutePoint[] {
+  const first = ride.samples[0]?.ts ?? 0;
+  const out: RoutePoint[] = [];
+  for (const s of ride.samples) {
+    if (s.lat === undefined || s.lng === undefined) continue;
+    out.push({
+      at: Math.round((s.ts - first) / 1000),
+      lng: s.lng,
+      lat: s.lat,
+      power: s.power,
+      heartRate: s.heartRate,
+      speed: s.speed,
+    });
+  }
+  return out;
+}

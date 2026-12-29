@@ -177,3 +177,49 @@ describe("2202-S1 route colouring over 3 or 30 seconds", () => {
     });
   });
 });
+
+describe("2204-S1 route points", () => {
+  it("2204-S1 gives each positioned sample with its power, heart rate and speed", () => {
+    expect(typeof mod?.routePoints).toBe("function");
+    const base = ride(P, H, 200);
+    const speeds = [5, 7.5, 6, 8, 10, null];
+    const r = {
+      ...base,
+      startedAt: 60_000,
+      samples: base.samples.map((s, i) => ({
+        ...s,
+        ts: 60_000 + i * 1000,
+        speed: speeds[i] ?? null,
+      })),
+    };
+    expect(mod.routePoints(r)).toEqual([
+      { at: 0, lng: -0.1, lat: 51.5, power: 100, heartRate: 120, speed: 5 },
+      {
+        at: 1,
+        lng: -0.101,
+        lat: 51.501,
+        power: 100,
+        heartRate: 120,
+        speed: 7.5,
+      },
+      { at: 2, lng: -0.102, lat: 51.502, power: 250, heartRate: 150, speed: 6 },
+      {
+        at: 4,
+        lng: -0.104,
+        lat: 51.504,
+        power: 300,
+        heartRate: 170,
+        speed: 10,
+      },
+      {
+        at: 5,
+        lng: -0.105,
+        lat: 51.505,
+        power: 300,
+        heartRate: 170,
+        speed: null,
+      },
+    ]);
+    expect(mod.routePoints(ride(P, H, 200, false))).toEqual([]);
+  });
+});

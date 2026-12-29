@@ -2,8 +2,10 @@ import { QueryClientContext, useQuery } from "@tanstack/react-query";
 import {
   MAP_ZONE_COLOURS,
   type RouteColouring,
+  type RoutePoint,
   readOutdoorRide,
   routeColouring,
+  routePoints,
   ZONES,
 } from "@turbo/core";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -16,7 +18,19 @@ const themeNow = (): "dark" | "light" =>
     ? "light"
     : "dark";
 
-function plainRoute(colouring: RouteColouring) {
+const clock = (at: number) =>
+  `${Math.floor(at / 60)}:${String(at % 60).padStart(2, "0")}`;
+
+const readout = (p: RoutePoint) => {
+  const power = p.power === null ? "no power" : `${Math.round(p.power)} W`;
+  const heart =
+    p.heartRate === null ? "no heart rate" : `${Math.round(p.heartRate)} bpm`;
+  const speed =
+    p.speed === null ? "no speed" : `${Math.round(p.speed * 3.6)} km/h`;
+  return `Power ${power}, heart rate ${heart}, speed ${speed}`;
+};
+
+function plainRoute(colouring: RouteColouring, points: readonly RoutePoint[]) {
   const b = colouring.bounds;
   if (!b) return null;
   const k = Math.cos((((b[1] + b[3]) / 2) * Math.PI) / 180);
@@ -35,7 +49,11 @@ function plainRoute(colouring: RouteColouring) {
       )
       .join(" "),
   }));
-  return { viewBox: `0 0 ${W} ${H}`, lines };
+  const dots = points.map((p) => ({
+    x: 50 + (p.lng - b[0]) * k * scale,
+    y: 50 + (b[3] - p.lat) * scale,
+  }));
+  return { viewBox: `0 0 ${W} ${H}`, lines, dots };
 }
 
 export function RideMap({ rideId }: { rideId: string }) {
@@ -70,6 +88,12 @@ function RideMapInner({ rideId }: { rideId: string }) {
     () => (ride ? routeColouring(ride, seconds) : null),
     [ride, seconds],
   );
+  const points = useMemo(() => (ride ? routePoints(ride) : []), [ride]);
+  const [picked, setPicked] = useState<number | null>(null);
+  const pickedRef = useRef(picked);
+  pickedRef.current = picked;
+  const pointsRef = useRef(points);
+  pointsRef.current = points;
   const shown = colouring !== null && colouring.bounds !== null;
   const latest = useRef(colouring);
   latest.current = colouring;
@@ -90,11 +114,16 @@ function RideMapInner({ rideId }: { rideId: string }) {
           latest.current ?? first,
           theme,
           accent || "#4aa3a0",
+          pointsRef.current,
+          setPicked,
           () => {
             handle.current = null;
             setFailed(true);
           },
         );
+        const at = pickedRef.current;
+        const p = at === null ? undefined : pointsRef.current[at];
+        if (p) handle.current.mark(p);
       })
       .catch(() => setFailed(true));
     return () => {
@@ -106,6 +135,10 @@ function RideMapInner({ rideId }: { rideId: string }) {
   useEffect(() => {
     if (colouring) handle.current?.recolour(colouring);
   }, [colouring]);
+  useEffect(() => {
+    const p = picked === null ? undefined : points[picked];
+    handle.current?.mark(p ?? null);
+  }, [picked, points]);
   if (!shown || !colouring) {
     if (query.data === undefined && auth !== "out" && !query.isError)
       return <div className="ride-map ride-map--waiting" aria-hidden="true" />;
@@ -120,7 +153,7 @@ function RideMapInner({ rideId }: { rideId: string }) {
     zones = ZONES.slice(0, 5);
     keyLabel = "Heart-rate zones on the map";
   }
-  const plain = failed ? plainRoute(colouring) : null;
+  const plain = failed ? plainRoute(colouring, points) : null;
   return (
     <section className="ride-map" aria-label="Route map">
       {colouring.by !== "none" && (
@@ -144,11 +177,30 @@ function RideMapInner({ rideId }: { rideId: string }) {
             The street map could not load, so the route is shown without
             streets.
           </p>
+          {/* biome-ignore lint/a11y/useKeyWithClickEvents: the slider below is the keyboard way to pick a point */}
           <svg
             className="ride-map-plain"
             viewBox={plain.viewBox}
             role="img"
             aria-label="Route without streets"
+            onClick={(e) => {
+              const svg = e.currentTarget;
+              const m = svg.getScreenCTM();
+              if (!m || plain.dots.length === 0) return;
+              const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(
+                m.inverse(),
+              );
+              let best = 0;
+              let bestD = Number.POSITIVE_INFINITY;
+              plain.dots.forEach((d, i) => {
+                const dist = (d.x - pt.x) ** 2 + (d.y - pt.y) ** 2;
+                if (dist < bestD) {
+                  bestD = dist;
+                  best = i;
+                }
+              });
+              setPicked(best);
+            }}
           >
             {plain.lines.map((l) => (
               <polyline
@@ -162,6 +214,18 @@ function RideMapInner({ rideId }: { rideId: string }) {
                 vectorEffect="non-scaling-stroke"
               />
             ))}
+            {picked !== null && plain.dots[picked] && (
+              <circle
+                className="ride-map-plain-marker"
+                cx={plain.dots[picked].x}
+                cy={plain.dots[picked].y}
+                r="9"
+                fill="#ffffff"
+                stroke="#000000"
+                strokeWidth="3"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
           </svg>
         </>
       ) : (
@@ -171,6 +235,26 @@ function RideMapInner({ rideId }: { rideId: string }) {
             OpenFreeMap © OpenMapTiles Data from OpenStreetMap
           </p>
         </>
+      )}
+      {points.length > 0 && (
+        <div className="ride-map-point-box">
+          <input
+            type="range"
+            className="ride-map-slider"
+            aria-label="Point on the route"
+            aria-valuetext={clock(points[picked ?? 0]?.at ?? 0)}
+            min={0}
+            max={points.length - 1}
+            step={1}
+            value={picked ?? 0}
+            onChange={(e) => setPicked(Number(e.target.value))}
+          />
+          <p className="ride-map-point">
+            {picked !== null && points[picked]
+              ? readout(points[picked])
+              : "Tap the route, or use the slider, to see the power, heart rate and speed at a point."}
+          </p>
+        </div>
       )}
       {zones ? (
         <ul className="ride-map-key" aria-label={keyLabel}>
