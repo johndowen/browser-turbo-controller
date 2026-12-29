@@ -622,6 +622,15 @@ export function CalendarView({
               onChange={() => setVersion((v) => v + 1)}
             />
           ) : null}
+          {narrow && rides !== null ? (
+            <WeekRow
+              days={
+                weeks.find((w) => w.days.some((d) => d.date === today))?.days ??
+                []
+              }
+              today={today}
+            />
+          ) : null}
           {(rides === null && !error) || accountList === "loading" ? (
             listLoading
           ) : accountList === "failed" ? (
@@ -957,6 +966,69 @@ export function WeekFitnessValues({
         <span>Ramp {signed(fitness.ramp)}</span>
       )}
     </span>
+  );
+}
+
+function WeekRow({
+  days,
+  today,
+}: {
+  days: ReadonlyArray<{ date: string; rides: readonly RideSummary[] }>;
+  today: string;
+}) {
+  if (days.length !== 7) return null;
+  return (
+    <ol className="calendar-week-row" aria-label="This week">
+      {days.map((d, i) => {
+        const longest = [...d.rides].sort(
+          (a, b) => b.durationSeconds - a.durationSeconds,
+        )[0];
+        const counts = new Array<number>(ZONES.length).fill(0);
+        for (const s of longest?.powerGraph ?? [])
+          counts[s.zone] = (counts[s.zone] ?? 0) + 1;
+        const top = Math.max(...counts);
+        const zone = top > 0 ? counts.indexOf(top) : -1;
+        const picked = ZONES[zone];
+        const isToday = d.date === today;
+        return (
+          <li
+            key={d.date}
+            className={
+              isToday
+                ? "calendar-week-row-day calendar-week-row-day--today"
+                : "calendar-week-row-day"
+            }
+            {...(isToday ? { "aria-current": "date" as const } : {})}
+          >
+            <span className="visually-hidden">
+              {dayLabel(d.date)}
+              {longest
+                ? picked
+                  ? `, Ride, mostly ${picked.name}`
+                  : ", Ride"
+                : ""}
+            </span>
+            <b aria-hidden="true">{"MTWTFSS"[i]}</b>
+            <span aria-hidden="true">{Number(d.date.slice(8))}</span>
+            {longest ? (
+              <svg viewBox="0 0 8 8" aria-hidden="true">
+                <circle
+                  className={
+                    picked
+                      ? "calendar-week-row-dot"
+                      : "calendar-week-row-dot calendar-week-row-dot--plain"
+                  }
+                  cx="4"
+                  cy="4"
+                  r="4"
+                  fill={picked ? picked.colour : "currentColor"}
+                />
+              </svg>
+            ) : null}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

@@ -506,3 +506,36 @@
     background: var(--color-highlight);
   }
 }
+
+.calendar-week-row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: var(--space-1);
+  list-style: none;
+  margin: 0;
+  padding: var(--space-2) var(--space-phone-card);
+}
+.calendar-week-row-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-0);
+  padding: var(--space-1) 0;
+  border-radius: var(--radius-md);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.calendar-week-row-day svg {
+  width: 8px;
+  height: 8px;
+}
+.calendar-week-row-day:not(:has(svg))::after {
+  content: "";
+  height: 8px;
+}
+.calendar-week-row-day--today {
+  background: #222a44;
+}
+:root[data-theme="light"] .calendar-week-row-day--today {
+  background: #e3e9ff;
+}
