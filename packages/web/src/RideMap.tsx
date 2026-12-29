@@ -25,17 +25,18 @@ const themeNow = (): "dark" | "light" =>
     ? "light"
     : "dark";
 
-const clock = (at: number) =>
-  `${Math.floor(at / 60)}:${String(at % 60).padStart(2, "0")}`;
-
-const readout = (p: RoutePoint) => {
-  const power = p.power === null ? "no power" : `${Math.round(p.power)} W`;
-  const heart =
-    p.heartRate === null ? "no heart rate" : `${Math.round(p.heartRate)} bpm`;
-  const speed =
-    p.speed === null ? "no speed" : `${Math.round(p.speed * 3.6)} km/h`;
-  return `Power ${power}, heart rate ${heart}, speed ${speed}`;
-};
+export function nearestIndex(values: readonly number[], at: number): number {
+  let best = -1;
+  let bestD = Number.POSITIVE_INFINITY;
+  values.forEach((v, i) => {
+    const d = Math.abs(v - at);
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  });
+  return best;
+}
 
 export function plainRoute(
   colouring: RouteColouring,
@@ -66,9 +67,23 @@ export function plainRoute(
   return { viewBox: `0 0 ${W} ${H}`, lines, dots };
 }
 
-type MapProps = { rideId: string; bar: ReactNode; onNoRoute: () => void };
+type MapProps = {
+  rideId: string;
+  bar: ReactNode;
+  onNoRoute: () => void;
+  at: number | null;
+  onPick: (at: number) => void;
+  onPoints: (points: readonly RoutePoint[]) => void;
+};
 
-export function RideMap({ rideId, bar, onNoRoute }: MapProps) {
+export function RideMap({
+  rideId,
+  bar,
+  onNoRoute,
+  at,
+  onPick,
+  onPoints,
+}: MapProps) {
   const client = useContext(QueryClientContext);
   const noRoute = useRef(onNoRoute);
   noRoute.current = onNoRoute;
@@ -76,12 +91,28 @@ export function RideMap({ rideId, bar, onNoRoute }: MapProps) {
     if (!client) noRoute.current();
   }, [client]);
   if (!client) return <>{bar}</>;
-  return <RideMapInner rideId={rideId} bar={bar} onNoRoute={onNoRoute} />;
+  return (
+    <RideMapInner
+      rideId={rideId}
+      bar={bar}
+      onNoRoute={onNoRoute}
+      at={at}
+      onPick={onPick}
+      onPoints={onPoints}
+    />
+  );
 }
 
 const MAP_TRIES = 3;
 
-function RideMapInner({ rideId, bar, onNoRoute }: MapProps) {
+function RideMapInner({
+  rideId,
+  bar,
+  onNoRoute,
+  at,
+  onPick,
+  onPoints,
+}: MapProps) {
   const { token, auth } = useAccountAuth();
   const query = useQuery({
     ...storedRideQuery(token ?? (async () => null), rideId),
@@ -109,7 +140,19 @@ function RideMapInner({ rideId, bar, onNoRoute }: MapProps) {
     [ride, seconds],
   );
   const points = useMemo(() => (ride ? routePoints(ride) : []), [ride]);
-  const [picked, setPicked] = useState<number | null>(null);
+  const index =
+    at === null
+      ? -1
+      : nearestIndex(
+          points.map((p) => p.at),
+          at,
+        );
+  const picked = index === -1 ? null : index;
+  const onPickRef = useRef(onPick);
+  onPickRef.current = onPick;
+  useEffect(() => {
+    onPoints(points);
+  }, [points, onPoints]);
   const pickedRef = useRef(picked);
   pickedRef.current = picked;
   const pointsRef = useRef(points);
@@ -135,14 +178,17 @@ function RideMapInner({ rideId, bar, onNoRoute }: MapProps) {
           theme,
           accent || "#4aa3a0",
           pointsRef.current,
-          setPicked,
+          (i) => {
+            const p = pointsRef.current[i];
+            if (p) onPickRef.current(p.at);
+          },
           () => {
             handle.current = null;
             setTries((t) => t + 1);
           },
         );
-        const at = pickedRef.current;
-        const p = at === null ? undefined : pointsRef.current[at];
+        const now = pickedRef.current;
+        const p = now === null ? undefined : pointsRef.current[now];
         if (p) handle.current.mark(p);
       })
       .catch(() => setTries((t) => t + 1));
@@ -190,7 +236,7 @@ function RideMapInner({ rideId, bar, onNoRoute }: MapProps) {
       <div className="ride-map-view">
         {bar}
         {failed && plain ? (
-          // biome-ignore lint/a11y/useKeyWithClickEvents: the slider below is the keyboard way to pick a point
+          // biome-ignore lint/a11y/useKeyWithClickEvents: the chart's slider is the keyboard way to pick a point
           <svg
             className="ride-map-plain"
             viewBox={plain.viewBox}
@@ -212,7 +258,8 @@ function RideMapInner({ rideId, bar, onNoRoute }: MapProps) {
                   best = i;
                 }
               });
-              setPicked(best);
+              const p = points[best];
+              if (p) onPick(p.at);
             }}
           >
             {plain.lines.map((l) => (
@@ -277,26 +324,6 @@ function RideMapInner({ rideId, bar, onNoRoute }: MapProps) {
         <p className="ride-map-credit">
           OpenFreeMap © OpenMapTiles Data from OpenStreetMap
         </p>
-      )}
-      {points.length > 0 && (
-        <div className="ride-map-point-box">
-          <input
-            type="range"
-            className="ride-map-slider"
-            aria-label="Point on the route"
-            aria-valuetext={clock(points[picked ?? 0]?.at ?? 0)}
-            min={0}
-            max={points.length - 1}
-            step={1}
-            value={picked ?? 0}
-            onChange={(e) => setPicked(Number(e.target.value))}
-          />
-          <p className="ride-map-point">
-            {picked !== null && points[picked]
-              ? readout(points[picked])
-              : "Tap the route, or use the slider, to see the power, heart rate and speed at a point."}
-          </p>
-        </div>
       )}
       {zones ? (
         <ul className="ride-map-key" aria-label={keyLabel}>

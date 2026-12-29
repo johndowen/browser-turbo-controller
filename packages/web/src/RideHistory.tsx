@@ -23,8 +23,10 @@ import {
   type RideBests,
   type RideSummary,
   type RideSyncState,
+  type RoutePoint,
   rideBests,
   ZONES,
+  zoneOf,
 } from "@turbo/core";
 import type { CalendarRange } from "./calendarRange.js";
 import { Button, EmptyState, StatPill } from "./components.js";
@@ -45,7 +47,7 @@ import { loadAllBests } from "./keptBests.js";
 import { NO_POWER_NOTE, type OpenedRide, openRide } from "./openAccountRide.js";
 import { RideDebriefPanel } from "./RideDebrief.js";
 import { RideDriftPanel } from "./RideDrift.js";
-import { RideMap } from "./RideMap.js";
+import { nearestIndex, RideMap } from "./RideMap.js";
 import { RideMenuMessage } from "./RideMenu.js";
 import { RideNumbers } from "./RideNumbers.js";
 import { useRideActions } from "./rideActions.js";
@@ -594,6 +596,8 @@ export function AnalysisView({
     );
   };
   const [noRoute, setNoRoute] = useState(false);
+  const [at, setAt] = useState<number | null>(null);
+  const [route, setRoute] = useState<readonly RoutePoint[]>([]);
   const mapFirst =
     Boolean(driftRideId && onAccount && a.outdoorLoad) && !noRoute;
   const row = (
@@ -616,11 +620,14 @@ export function AnalysisView({
           rideId={driftRideId}
           bar={row}
           onNoRoute={() => setNoRoute(true)}
+          at={at}
+          onPick={setAt}
+          onPoints={setRoute}
         />
       ) : (
         <>
           {row}
-          <AnalysisChart analysis={a} />
+          <AnalysisChart analysis={a} at={at} onPick={setAt} route={route} />
         </>
       )}
       <div className="history">
@@ -657,7 +664,9 @@ export function AnalysisView({
             . Elapsed time {formatDuration(a.elapsedSeconds)}.
           </p>
         ) : null}
-        {mapFirst ? <AnalysisChart analysis={a} /> : null}
+        {mapFirst ? (
+          <AnalysisChart analysis={a} at={at} onPick={setAt} route={route} />
+        ) : null}
         {a.groups.length > 0 ? (
           <section aria-label="Laps">
             <h3>Laps</h3>
@@ -762,8 +771,61 @@ function GroupRows({ group: g }: { group: Analysis["groups"][number] }) {
   );
 }
 
-function AnalysisChart({ analysis: a }: { analysis: Analysis }) {
+type ChartArea = {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+};
+
+const ZONE_EDGES = [56, 76, 91, 106, 121, 151];
+
+const readoutText = (
+  a: Analysis,
+  at: number,
+  route: readonly RoutePoint[],
+): string => {
+  const { time, power, heartRate, target } = a.chart;
+  const i = nearestIndex(time, at);
+  if (i === -1) return "";
+  const parts = [`Time ${formatClock(time[i] ?? 0)}`];
+  const w = power[i];
+  if (w !== null && w !== undefined) {
+    const zone = a.ftp > 0 ? ZONES[zoneOf((w / a.ftp) * 100)] : undefined;
+    parts.push(`power ${Math.round(w)} W${zone ? ` in ${zone.id}` : ""}`);
+  }
+  const t = target[i];
+  if (t !== null && t !== undefined) parts.push(`target ${Math.round(t)} W`);
+  const hr = heartRate[i];
+  if (hr !== null && hr !== undefined)
+    parts.push(`heart rate ${Math.round(hr)} bpm`);
+  const p =
+    route[
+      nearestIndex(
+        route.map((r) => r.at),
+        time[i] ?? 0,
+      )
+    ];
+  if (p && p.speed !== null)
+    parts.push(`speed ${Math.round(p.speed * 3.6)} km/h`);
+  return parts.join(", ");
+};
+
+function AnalysisChart({
+  analysis: a,
+  at,
+  onPick,
+  route,
+}: {
+  analysis: Analysis;
+  at: number | null;
+  onPick: (at: number) => void;
+  route: readonly RoutePoint[];
+}) {
+  const wrap = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
+  const [area, setArea] = useState<ChartArea | null>(null);
+  const [focused, setFocused] = useState(false);
   const [themeKey, setThemeKey] = useState(0);
   useEffect(() => {
     const observer = new MutationObserver(() => setThemeKey((k) => k + 1));
@@ -788,6 +850,22 @@ function AnalysisChart({ analysis: a }: { analysis: Analysis }) {
         width: el.clientWidth || 900,
         height: 320,
         scales: { x: { time: false } },
+        legend: { live: false },
+        hooks: {
+          ready: [
+            (u) => {
+              const w = wrap.current?.getBoundingClientRect();
+              const o = u.over.getBoundingClientRect();
+              if (w)
+                setArea({
+                  left: o.left - w.left,
+                  top: o.top - w.top,
+                  width: o.width,
+                  height: o.height,
+                });
+            },
+          ],
+        },
         axes: [
           { ...axis, values: (_u, ticks) => ticks.map((t) => formatClock(t)) },
           { ...axis, label: "W" },
@@ -806,8 +884,12 @@ function AnalysisChart({ analysis: a }: { analysis: Analysis }) {
           },
           {
             label: "Power",
-            stroke: chartColour("--color-chart-power"),
-            width: 1.5,
+            stroke:
+              a.ftp > 0
+                ? (u: uPlot) => zoneGradient(u, a.ftp)
+                : chartColour("--color-chart-power"),
+            width: 3,
+            points: { show: false },
             spanGaps: false,
           },
           {
@@ -829,7 +911,87 @@ function AnalysisChart({ analysis: a }: { analysis: Analysis }) {
       [[...time], [...power], [...heartRate], [...target]],
       el,
     );
-    return () => plot.destroy();
+    return () => {
+      plot.destroy();
+      setArea(null);
+    };
   }, [a, themeKey]);
-  return <div ref={host} className="history-chart" />;
+  const lo = a.chart.time.length > 0 ? Math.floor(a.chart.time[0] ?? 0) : 0;
+  const hi =
+    a.chart.time.length > 0
+      ? Math.ceil(a.chart.time[a.chart.time.length - 1] ?? 0)
+      : 0;
+  const text = at === null ? null : readoutText(a, at, route);
+  useEffect(() => {
+    const el = wrap.current;
+    if (!el || !area) return;
+    const px = (v: number) => `${v}px`;
+    el.style.setProperty("--chart-left", px(area.left));
+    el.style.setProperty("--chart-top", px(area.top));
+    el.style.setProperty("--chart-width", px(area.width));
+    el.style.setProperty("--chart-height", px(area.height));
+    el.style.setProperty(
+      "--chart-mark",
+      px(
+        area.left +
+          (at === null || hi <= lo ? 0 : ((at - lo) / (hi - lo)) * area.width),
+      ),
+    );
+  }, [area, at, lo, hi]);
+  return (
+    <div
+      ref={wrap}
+      className={focused ? "history-chart ride-chart-focused" : "history-chart"}
+    >
+      <div ref={host} />
+      {area && hi > lo ? (
+        <input
+          type="range"
+          className="ride-chart-slider"
+          aria-label="Point in the Ride"
+          min={lo}
+          max={hi}
+          step={1}
+          value={at ?? lo}
+          aria-valuetext={text ?? formatClock(lo)}
+          onChange={(e) => onPick(Number(e.currentTarget.value))}
+          onFocus={(e) => setFocused(e.currentTarget.matches(":focus-visible"))}
+          onBlur={() => setFocused(false)}
+        />
+      ) : null}
+      {area && at !== null && hi > lo ? (
+        <span className="ride-chart-mark" aria-hidden="true" />
+      ) : null}
+      <p className="ride-chart-point">
+        {text ??
+          "Slide along the chart, or use the arrow keys, to see the numbers at any point."}
+      </p>
+    </div>
+  );
+}
+
+function zoneGradient(u: uPlot, ftp: number): string | CanvasGradient {
+  const fallback = ZONES[0]?.colour ?? "#3d8685";
+  const { min, max } = u.scales.y ?? {};
+  if (
+    typeof min !== "number" ||
+    typeof max !== "number" ||
+    !Number.isFinite(min) ||
+    !Number.isFinite(max) ||
+    max <= min
+  )
+    return fallback;
+  const y0 = u.valToPos(min, "y", true);
+  const y1 = u.valToPos(max, "y", true);
+  if (!Number.isFinite(y0) || !Number.isFinite(y1)) return fallback;
+  const g = u.ctx.createLinearGradient(0, y0, 0, y1);
+  const off = (w: number) => Math.min(1, Math.max(0, (w - min) / (max - min)));
+  g.addColorStop(0, fallback);
+  ZONE_EDGES.forEach((p, k) => {
+    const o = off((ftp * p) / 100);
+    g.addColorStop(o, ZONES[k]?.colour ?? fallback);
+    g.addColorStop(o, ZONES[k + 1]?.colour ?? fallback);
+  });
+  g.addColorStop(1, ZONES[6]?.colour ?? fallback);
+  return g;
 }

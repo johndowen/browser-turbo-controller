@@ -838,11 +838,61 @@ const oneRide = [
     }),
   },
 ];
-const POINT_HINT =
-  "Tap the route, or use the slider, to see the power, heart rate and speed at a point.";
+const chartCount = (page: Page, hex: string) =>
+  page.evaluate((h) => {
+    const c = document.querySelector(".history-chart canvas");
+    if (!(c instanceof HTMLCanvasElement)) return -1;
+    const ctx = c.getContext("2d");
+    if (!ctx) return -1;
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    const want = [1, 3, 5].map((i) => Number.parseInt(h.slice(i, i + 2), 16));
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4)
+      if (
+        d[i + 3] === 255 &&
+        Math.abs((d[i] ?? 0) - (want[0] ?? 0)) <= 2 &&
+        Math.abs((d[i + 1] ?? 0) - (want[1] ?? 0)) <= 2 &&
+        Math.abs((d[i + 2] ?? 0) - (want[2] ?? 0)) <= 2
+      )
+        n++;
+    return n;
+  }, hex);
+
+const zoneCounts = async (page: Page, old: string) => ({
+  z1: (await chartCount(page, "#3d8685")) >= 20,
+  z7: (await chartCount(page, "#d63d8f")) >= 20,
+  old: await chartCount(page, old),
+});
+
+test("2227-S1 the power line is drawn in zone colours in both themes at 390", async ({
+  page,
+}) => {
+  await mapSetUp(page, oneRide);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await completeSetup(page);
+  await page.getByRole("button", { name: "Calendar" }).first().click();
+  await openRideByName(page, "Burst ride");
+  await expect(page.locator(".history-chart canvas")).toBeVisible();
+  await expect
+    .poll(() => zoneCounts(page, "#7c9cff"))
+    .toEqual({ z1: true, z7: true, old: 0 });
+  await expect(page.locator(".history-chart .u-legend")).toContainText(
+    "Heart rate",
+  );
+  await page.evaluate(() =>
+    document.documentElement.setAttribute("data-theme", "light"),
+  );
+  await expect
+    .poll(() => zoneCounts(page, "#2849c9"))
+    .toEqual({ z1: true, z7: true, old: 0 });
+  expect(await layoutFaults(page)).toEqual([]);
+});
+
+const READ = (t: string, w: number, z: string) =>
+  `Time ${t}, power ${w} W in ${z}, heart rate 150 bpm, speed 27 km/h`;
 
 for (const width of [390, 1280]) {
-  test(`2204-S2 a tap on the plain route or the slider shows the point at ${width}`, async ({
+  test(`2227-S2 sliding the chart or its keys moves the point on the plain route at ${width}`, async ({
     page,
   }) => {
     await mapSetUp(page, oneRide);
@@ -854,78 +904,118 @@ for (const width of [390, 1280]) {
     await page.getByRole("button", { name: "Calendar" }).first().click();
     await openRideByName(page, "Burst ride");
     const map = page.getByRole("region", { name: "Route map" });
-    const slider = map.getByRole("slider", {
-      name: "Point on the route",
+    await expect(map.getByRole("status")).toHaveText(PLAIN_TEXT);
+    const slider = page.getByRole("slider", {
+      name: "Point in the Ride",
       exact: true,
     });
     await expect(slider).toBeVisible();
-    const box = await slider.boundingBox();
-    expect(box?.height).toBeGreaterThanOrEqual(44);
-    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
-    await expect(map.getByText(POINT_HINT)).toBeVisible();
-    await expect(map.getByRole("status")).toHaveText(PLAIN_TEXT);
-    await map.locator("svg.ride-map-plain polyline").last().click();
-    const point = map.locator(".ride-map-point");
-    await expect
-      .poll(() => point.textContent())
-      .toBe("Power 400 W, heart rate 150 bpm, speed 27 km/h");
-    await expect.poll(() => slider.getAttribute("aria-valuetext")).toBe("0:55");
-    await expect(map.locator("circle.ride-map-plain-marker")).toHaveCount(1);
+    const rounded = async (l: Locator) => {
+      const b = await l.boundingBox();
+      return {
+        x: Math.round(b?.x ?? -1),
+        y: Math.round(b?.y ?? -1),
+        width: Math.round(b?.width ?? -1),
+        height: Math.round(b?.height ?? -1),
+      };
+    };
+    expect(await rounded(slider)).toEqual(
+      await rounded(page.locator(".history-chart .u-over")),
+    );
+    await expect(map.getByRole("slider")).toHaveCount(0);
+    await expect(map.locator(".ride-map-point")).toHaveCount(0);
+    const point = page.locator(".ride-chart-point");
+    await expect(point).toHaveText(
+      "Slide along the chart, or use the arrow keys, to see the numbers at any point.",
+    );
+    const circle = () =>
+      map.locator("circle.ride-map-plain-marker").evaluate((c) => ({
+        cx: Math.round(Number(c.getAttribute("cx"))),
+        cy: Math.round(Number(c.getAttribute("cy"))),
+      }));
+    const pair = (which: "first" | "last") =>
+      map.locator("polyline").evaluateAll((ls, w) => {
+        const l = w === "first" ? ls[0] : ls[ls.length - 1];
+        const ps = (l?.getAttribute("points") ?? "").trim().split(" ");
+        const xy =
+          (w === "first" ? ps[0] : ps[ps.length - 1])?.split(",") ?? [];
+        return { cx: Math.round(Number(xy[0])), cy: Math.round(Number(xy[1])) };
+      }, which);
     await slider.focus();
     await page.keyboard.press("End");
-    await expect.poll(() => slider.getAttribute("aria-valuetext")).toBe("0:59");
-    await expect
-      .poll(() => point.textContent())
-      .toBe("Power 400 W, heart rate 150 bpm, speed 27 km/h");
-    await page.keyboard.press("Home");
-    await expect.poll(() => slider.getAttribute("aria-valuetext")).toBe("0:00");
-    await expect
-      .poll(() => point.textContent())
-      .toBe("Power 100 W, heart rate 150 bpm, speed 27 km/h");
-    await expect
-      .poll(() => strokes(page))
-      .toEqual(["#81b0b0", "#d39a6a", "#be98dc", "#e481b6"]);
-    expect(await layoutFaults(page)).toEqual([]);
-  });
-
-  test(`2204-S3 a tap on the street map shows the point and a tap beside the route picks nothing at ${width}`, async ({
-    page,
-  }) => {
-    const seen = await mapSetUp(page, oneRide);
-    await page.setViewportSize({ width, height: 800 });
-    await completeSetup(page);
-    await page.getByRole("button", { name: "Calendar" }).first().click();
-    await openRideByName(page, "Burst ride");
-    const map = page.getByRole("region", { name: "Route map" });
-    const slider = map.getByRole("slider", { name: "Point on the route" });
-    await expect(slider).toBeVisible();
-    await expect.poll(() => map.locator("canvas").count()).toBe(1);
-    await expect
-      .poll(() => seen.tiles)
-      .toEqual(["https://tiles.openfreemap.org/styles/dark"]);
-    const canvas = map.locator("canvas");
-    await canvas.click();
-    await expect
-      .poll(() => map.locator(".ride-map-point").textContent())
-      .toBe("Power 100 W, heart rate 150 bpm, speed 27 km/h");
-    await expect
-      .poll(() => slider.getAttribute("aria-valuetext"))
-      .toMatch(/^0:(29|30)$/);
-    await expect(map.locator(".ride-map-marker")).toHaveCount(1);
-    const before = Number(
-      (await slider.getAttribute("aria-valuetext"))?.split(":")[1],
+    await expect.poll(() => point.textContent()).toBe(READ("0:59", 400, "Z7"));
+    expect(await slider.getAttribute("aria-valuetext")).toBe(
+      READ("0:59", 400, "Z7"),
     );
-    await canvas.click({ position: { x: 5, y: 5 } });
-    await slider.focus();
+    await expect(map.locator("circle.ride-map-plain-marker")).toHaveCount(1);
+    expect(await circle()).toEqual(await pair("last"));
+    await page.keyboard.press("Home");
+    await expect.poll(() => point.textContent()).toBe(READ("0:00", 100, "Z1"));
+    expect(await circle()).toEqual(await pair("first"));
     await page.keyboard.press("ArrowRight");
-    await expect
-      .poll(() => slider.getAttribute("aria-valuetext"))
-      .toBe(`0:${before + 1}`);
-    await expect(map.locator(".ride-map-marker")).toHaveCount(1);
-    expect(seen.tiles).toEqual(["https://tiles.openfreemap.org/styles/dark"]);
+    await expect.poll(() => point.textContent()).toBe(READ("0:01", 100, "Z1"));
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const target = await map.locator("svg.ride-map-plain").evaluate((svg) => {
+      if (!(svg instanceof SVGSVGElement)) return null;
+      const ps = (svg.querySelector("polyline")?.getAttribute("points") ?? "")
+        .trim()
+        .split(" ");
+      const xy = (ps[30] ?? "").split(",").map(Number);
+      const m = svg.getScreenCTM();
+      if (!m) return null;
+      const s = new DOMPoint(xy[0], xy[1]).matrixTransform(m);
+      return { x: s.x, y: s.y };
+    });
+    if (!target) throw new Error("no drawing");
+    await page.mouse.click(target.x, target.y);
+    await expect.poll(() => point.textContent()).toBe(READ("0:30", 100, "Z1"));
+    await expect(slider).toHaveValue("30");
+    const box = await slider.boundingBox();
+    await slider.click({
+      position: {
+        x: Math.round(box?.width ?? 0) - 1,
+        y: Math.round((box?.height ?? 0) / 2),
+      },
+    });
+    await expect.poll(() => point.textContent()).toBe(READ("0:59", 400, "Z7"));
+    expect(await circle()).toEqual(await pair("last"));
     expect(await layoutFaults(page)).toEqual([]);
   });
 }
+
+test("2227-S3 a tap on the street map moves the point and the slider moves the marker at 390", async ({
+  page,
+}) => {
+  const seen = await mapSetUp(page, oneRide);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await completeSetup(page);
+  await page.getByRole("button", { name: "Calendar" }).first().click();
+  await openRideByName(page, "Burst ride");
+  const map = page.getByRole("region", { name: "Route map" });
+  const slider = page.getByRole("slider", {
+    name: "Point in the Ride",
+    exact: true,
+  });
+  await expect(slider).toBeVisible();
+  await expect.poll(() => map.locator("canvas").count()).toBe(1);
+  await expect
+    .poll(() => seen.tiles)
+    .toEqual(["https://tiles.openfreemap.org/styles/dark"]);
+  await map.locator("canvas").click();
+  const point = page.locator(".ride-chart-point");
+  await expect
+    .poll(() => point.textContent())
+    .toMatch(
+      /^Time 0:(29|30), power 100 W in Z1, heart rate 150 bpm, speed 27 km\/h$/,
+    );
+  await expect(map.locator(".ride-map-marker")).toHaveCount(1);
+  await slider.focus();
+  await page.keyboard.press("End");
+  await expect.poll(() => point.textContent()).toBe(READ("0:59", 400, "Z7"));
+  await expect(map.locator(".ride-map-marker")).toHaveCount(1);
+  expect(seen.tiles).toEqual(["https://tiles.openfreemap.org/styles/dark"]);
+  expect(await layoutFaults(page)).toEqual([]);
+});
 
 const CREDIT = "OpenFreeMap © OpenMapTiles Data from OpenStreetMap";
 
@@ -1263,9 +1353,11 @@ test("2216-S3 a failing map style leaves the 300 px route shape", async ({
     .filter({ hasText: "Burst ride" });
   const route = card.getByRole("img", { name: "Route, coloured by Zone" });
   await expect(route).toBeVisible();
-  expect(Math.round(((await route.boundingBox())?.height ?? 0) * 10)).toBe(
-    3000,
-  );
+  await expect
+    .poll(async () =>
+      Math.round(((await route.boundingBox())?.height ?? 0) * 10),
+    )
+    .toBe(3000);
   await expect
     .poll(() =>
       card

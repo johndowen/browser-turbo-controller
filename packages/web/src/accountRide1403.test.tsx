@@ -783,3 +783,35 @@ describe("2225 the Ride page opens on the map with Back and the menu on it", () 
     opensWithRow(page("Burst ride", "r1", true));
   });
 });
+
+describe("2227 the power chart's readout sits under the chart", () => {
+  const page = (rideId: string | undefined, onAccount: boolean) =>
+    renderToStaticMarkup(
+      <AnalysisView
+        analysis={{
+          ...analysis("Burst ride"),
+          outdoorLoad: { load: 1, source: "power" },
+        }}
+        {...(rideId ? { rideId } : {})}
+        onAccount={onAccount}
+        onBack={() => undefined}
+        menu={<button type="button">Actions</button>}
+      />,
+    );
+  const hint =
+    "Slide along the chart, or use the arrow keys, to see the numbers at any point.";
+  it("2227-S1 the chart holds its readout paragraph inside it", () => {
+    const html = page("r1", true);
+    expect(html).toMatch(
+      /class="history-chart[^"]*"[\s\S]*<p class="ride-chart-point">/,
+    );
+  });
+  it("2227-S2 before any point is picked the readout says how to slide", () => {
+    const html = page(undefined, false);
+    expect(html).toContain(`<p class="ride-chart-point">${hint}</p>`);
+  });
+  it("2227-S3 an account Ride shows the same hint under the chart", () => {
+    const html = page("r1", true);
+    expect(html).toContain(`<p class="ride-chart-point">${hint}</p>`);
+  });
+});
