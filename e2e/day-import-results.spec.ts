@@ -2435,6 +2435,36 @@ const deskCard = (page: Page, name: string) =>
     .locator(".calendar-desk-ride");
 
 for (const width of [1280, 1920]) {
+  test(`2244-S1 big screen Calendar Ride cards have no outline on any side at ${width}`, async ({
+    page,
+  }) => {
+    await mapSetUp(page, deskRides());
+    await page.setViewportSize({ width, height: 900 });
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    await expect(page.locator(".calendar-desk-ride")).toHaveCount(3);
+    const sides = [
+      "border-top-width",
+      "border-right-width",
+      "border-bottom-width",
+      "border-left-width",
+    ];
+    for (const name of ["Burst ride", "Flat ride", "Sweet"]) {
+      for (const side of sides) {
+        await expect(deskCard(page, name)).toHaveCSS(side, "0px");
+      }
+    }
+    await page.evaluate(() =>
+      document.documentElement.setAttribute("data-theme", "light"),
+    );
+    for (const side of sides.slice(1)) {
+      await expect(deskCard(page, "Sweet")).toHaveCSS(side, "0px");
+    }
+    expect(await layoutFaults(page)).toEqual([]);
+  });
+}
+
+for (const width of [1280, 1920]) {
   test(`2241-S1 clicking a big screen Calendar Ride card opens the Ride and its three-dot button keeps the actions at ${width}`, async ({
     page,
   }) => {
