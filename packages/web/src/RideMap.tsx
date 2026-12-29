@@ -6,7 +6,6 @@ import {
   readOutdoorRide,
   routeColouring,
   routePoints,
-  ZONES,
 } from "@turbo/core";
 import {
   type ReactNode,
@@ -221,15 +220,6 @@ function RideMapInner({
       </div>
     );
   if (!shown || !colouring) return <>{bar}</>;
-  let zones: typeof ZONES | null = null;
-  let keyLabel = "";
-  if (colouring.by === "power") {
-    zones = ZONES;
-    keyLabel = "Power zones on the map";
-  } else if (colouring.by === "heart rate") {
-    zones = ZONES.slice(0, 5);
-    keyLabel = "Heart-rate zones on the map";
-  }
   const plain = failed ? plainRoute(colouring, points) : null;
   return (
     <section className="ride-map" aria-label="Route map">
@@ -323,24 +313,6 @@ function RideMapInner({
       ) : (
         <p className="ride-map-credit">
           OpenFreeMap © OpenMapTiles Data from OpenStreetMap
-        </p>
-      )}
-      {zones ? (
-        <ul className="ride-map-key" aria-label={keyLabel}>
-          {zones.map((z, i) => (
-            <li key={z.id}>
-              <span
-                className={`ride-map-swatch ride-map-swatch-${i}`}
-                aria-hidden="true"
-              />
-              {`${z.id} ${z.name}`}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p>
-          No power or heart-rate zones for this Ride, so the route is one
-          colour.
         </p>
       )}
     </section>

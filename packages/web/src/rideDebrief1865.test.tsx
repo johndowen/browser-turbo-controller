@@ -41,11 +41,11 @@ describe("2152-S1 DebriefSection under four headings", () => {
           />,
         )
       : "";
-  it("2152-S1 all four parts", () => {
+  it("2230-S3 the Debrief holds no Your bests part", () => {
     expect(
       html({ bests: "Best minute 145 W.", built: "Aerobic endurance." }),
     ).toBe(
-      `${head}<h4>Your bests</h4><p>Best minute 145 W.</p><h4>What it built</h4><p>Aerobic endurance.</p><h4>Take away</h4><p>Easy day.</p></section>`,
+      `${head}<h4>What it built</h4><p>Aerobic endurance.</p><h4>Take away</h4><p>Easy day.</p></section>`,
     );
   });
   it("2152-S1 a missing or blank part gets no heading", () => {
@@ -366,7 +366,7 @@ describe("2175 the panel", () => {
     for (const data of [{ rideDebrief: false }, undefined]) {
       const out = html(data, rideAnalysis());
       expect(out).toContain("<h4>The Ride</h4><p>Endurance ride.</p>");
-      expect(out).toContain("<h4>Your bests</h4>");
+      expect(out).not.toContain("<h4>Your bests</h4>");
       expect(out).toContain(`<h4>What it built</h4><p>${AEROBIC}</p>`);
       expect(out).toContain(
         "<h4>Take away</h4><p>Steady riding like this builds your base. Do it often.</p>",

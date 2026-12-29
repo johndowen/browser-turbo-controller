@@ -266,45 +266,69 @@
   font-size: var(--text-xs);
   color: var(--color-muted);
 }
-.ride-map-key {
+.ride-zones-section > h3,
+.ride-bests-section > h3 {
+  font-size: var(--text-phone-heading);
+  margin: var(--space-phone-gap) 0 var(--space-3);
+}
+.ride-zones-label,
+.ride-zones-name,
+.ride-bests-label {
+  font-size: var(--text-tile-label);
+  color: var(--color-muted);
+}
+.ride-zones-label {
+  margin: 0 0 var(--space-2);
+}
+.ride-zones-list,
+.ride-bests-list {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+}
+.ride-zones-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-1);
+}
+.ride-zones-bar {
+  display: block;
+  height: var(--space-2);
+  background: var(--color-track);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.ride-zones-fill {
+  display: block;
+  height: 100%;
+  width: var(--zone-share);
+  background: var(--zone-colour);
+}
+.ride-zones-time,
+.ride-bests-value {
+  font-variant-numeric: tabular-nums;
+}
+.ride-zones-time {
+  text-align: right;
+}
+.ride-bests-list {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
-  margin: var(--space-2) 0 0;
-  padding: 0;
-  list-style: none;
+  gap: var(--space-2) var(--space-5);
 }
-.ride-map-key li {
+.ride-bests-item {
   display: flex;
-  align-items: center;
-  gap: var(--space-1);
+  flex-direction: column;
 }
-.ride-map-swatch {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  border-radius: var(--radius-sm);
+.ride-bests-value {
+  font-size: var(--text-phone-title);
 }
-.ride-map-swatch-0 {
-  background: #81b0b0;
-}
-.ride-map-swatch-1 {
-  background: #7eb484;
-}
-.ride-map-swatch-2 {
-  background: #bda566;
-}
-.ride-map-swatch-3 {
-  background: #d39a6a;
-}
-.ride-map-swatch-4 {
-  background: #e18d8d;
-}
-.ride-map-swatch-5 {
-  background: #be98dc;
-}
-.ride-map-swatch-6 {
-  background: #e481b6;
+.ride-bests-new {
+  font-size: var(--text-tile-label);
+  font-weight: 600;
 }
 
 .ride-map-retry {

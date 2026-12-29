@@ -456,38 +456,28 @@ const zonesPage = (zoneSeconds: readonly number[] | null) =>
       onBack={() => undefined}
     />,
   );
-const zoneRows = (html: string) =>
-  [...html.matchAll(/<tr[^>]*>(.*?)<\/tr>/g)]
-    .map((m) =>
-      [...(m[1] ?? "").matchAll(/<t[dh][^>]*>(.*?)<\/t[dh]>/g)].map(
-        (c) => c[1],
-      ),
-    )
-    .filter((r) => /^Z\d$/.test(r[0] ?? ""));
+const zoneItems = (html: string) =>
+  [...html.matchAll(/<li class="ride-zones-row">(.*?)<\/li>/g)].map((m) =>
+    (m[1] ?? "")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim(),
+  );
 describe("2121 Time in power zones", () => {
   it("2121-S1 the Ride page lists seconds and share in each power zone", () => {
     const html = zonesPage([2, 2, 1, 1, 1, 1, 1]);
-    expect(html).toContain("<h3>Time in power zones</h3>");
+    expect(html).toContain("<h3>Time in zones</h3>");
     expect(html).toContain('aria-label="Time in power zones"');
-    expect(html).toContain("<th");
-    const rows = zoneRows(html);
+    expect(html).not.toContain("<table");
+    const rows = zoneItems(html);
     expect(rows).toHaveLength(7);
-    expect(rows.map((r) => r[0])).toEqual([
-      "Z1",
-      "Z2",
-      "Z3",
-      "Z4",
-      "Z5",
-      "Z6",
-      "Z7",
-    ]);
-    expect(rows[0]).toEqual(["Z1", "Active recovery", "2s", "22%"]);
-    expect(rows[2]).toEqual(["Z3", "Tempo", "1s", "11%"]);
+    expect(rows[0]).toBe("Z1 Active recovery 2s 22%");
+    expect(rows[2]).toBe("Z3 Tempo 1s 11%");
   });
   it("2121-S2 a Ride with no power says so and shows no zone table", () => {
     for (const z of [null, [0, 0, 0, 0, 0, 0, 0]]) {
       const html = zonesPage(z);
-      expect(html).toContain("<h3>Time in power zones</h3>");
+      expect(html).toContain("<h3>Time in zones</h3>");
       expect(html).toContain("No power on this Ride, so no power zones.");
       expect(html).not.toContain('aria-label="Time in power zones"');
     }
@@ -524,12 +514,12 @@ const hrSection = (
 describe("2124 Time in heart-rate zones", () => {
   it("2124-S2 the section lists seconds and share in each heart-rate zone", () => {
     const html = hrSection([120, 150, 160, 170, 180, 190, null, 140], 180);
-    expect(html).toContain("<h3>Time in heart-rate zones</h3>");
+    expect(html).toContain('<p class="ride-zones-label">Heart rate</p>');
     expect(html).toContain('aria-label="Time in heart-rate zones"');
-    const rows = zoneRows(html);
-    expect(rows.map((r) => r[0])).toEqual(["Z1", "Z2", "Z3", "Z4", "Z5"]);
-    expect(rows[0]).toEqual(["Z1", "Active recovery", "2s", "29%"]);
-    expect(rows[2]).toEqual(["Z3", "Tempo", "0s", "0%"]);
+    const rows = zoneItems(html);
+    expect(rows).toHaveLength(5);
+    expect(rows[0]).toBe("Z1 Active recovery 2s 29%");
+    expect(rows[2]).toBe("Z3 Tempo 0s 0%");
   });
   it("2124-S3 a Ride with no heart rate or no threshold says so, and the Ride page shows the section", () => {
     const none = hrSection([null, null], 180, false);
@@ -545,8 +535,8 @@ describe("2124 Time in heart-rate zones", () => {
     const page = renderToStaticMarkup(
       <AnalysisView analysis={analysis("Outdoor")} onBack={() => {}} />,
     );
-    const power = page.indexOf("<h3>Time in power zones</h3>");
-    const hr = page.indexOf("<h3>Time in heart-rate zones</h3>");
+    const power = page.indexOf('<p class="ride-zones-label">Power</p>');
+    const hr = page.indexOf('<p class="ride-zones-label">Heart rate</p>');
     expect(power).toBeGreaterThan(-1);
     expect(hr).toBeGreaterThan(power);
     expect(page).toContain(
@@ -611,22 +601,21 @@ const acct = [
 describe("2127 Bests on this Ride", () => {
   it("2127-S1 the Ride page lists each best and marks a new best", () => {
     const html = bestsPage(withPower, acct);
-    expect(html).toContain("<h3>Bests on this Ride</h3>");
-    expect(html).toContain('aria-label="Bests on this Ride"');
-    const body = html.slice(html.indexOf("<tbody>"));
-    const rows = [...body.matchAll(/<tr>(.*?)<\/tr>/g)].map((m) =>
-      [...(m[1] ?? "").matchAll(/<td[^>]*>(.*?)<\/td>/g)].map((c) => c[1]),
+    expect(html).toContain("<h3>Your bests</h3>");
+    expect(html).toContain('aria-label="Your bests"');
+    const items = [
+      ...html.matchAll(/<li class="ride-bests-item">(.*?)<\/li>/g),
+    ].map((m) =>
+      (m[1] ?? "")
+        .replace(/<[^>]+>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim(),
     );
-    expect(rows).toEqual([
-      ["5 seconds", "300\u00a0W", "New best"],
-      ["1 minute", "208\u00a0W", ""],
-      ["5 minutes", "-", ""],
-      ["20 minutes", "-", ""],
-    ]);
+    expect(items).toEqual(["5 s 300 W New best", "1 min 208 W"]);
   });
   it("2127-S2 no power says so, and no account list marks nothing", () => {
     const none = bestsPage(analysis("Bests"), null);
-    expect(none).toContain("<h3>Bests on this Ride</h3>");
+    expect(none).toContain("<h3>Your bests</h3>");
     expect(none).toContain("No power on this Ride, so no bests.");
     expect(none).not.toContain("<table");
     expect(bestsPage(withPower, null)).not.toContain("New best");
@@ -635,8 +624,8 @@ describe("2127 Bests on this Ride", () => {
     const page = renderToStaticMarkup(
       <AnalysisView analysis={analysis("Outdoor")} onBack={() => {}} />,
     );
-    const hr = page.indexOf("<h3>Time in heart-rate zones</h3>");
-    const bests = page.indexOf("<h3>Bests on this Ride</h3>");
+    const hr = page.indexOf('<p class="ride-zones-label">Heart rate</p>');
+    const bests = page.indexOf("<h3>Your bests</h3>");
     expect(hr).toBeGreaterThanOrEqual(0);
     expect(bests).toBeGreaterThan(hr);
   });

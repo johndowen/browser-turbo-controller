@@ -33,12 +33,6 @@ export function DebriefSection({ debrief }: { debrief: Debrief }) {
           <p>{debrief.summary}</p>
         </>
       ) : null}
-      {debrief.bests?.trim() ? (
-        <>
-          <h4>Your bests</h4>
-          <p>{debrief.bests}</p>
-        </>
-      ) : null}
       {debrief.built?.trim() ? (
         <>
           <h4>What it built</h4>
