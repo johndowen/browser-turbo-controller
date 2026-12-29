@@ -73,6 +73,14 @@ export function openInnerPage(
   const kept = win.scrollY;
   win.scrollTo(0, 0);
   let closedByPop = false;
+  const restoreEntry = () => {
+    const now = win.history.state;
+    win.history.pushState(
+      { ...(isRecord(now) ? now : {}), innerPage: mark },
+      "",
+    );
+    closedByPop = false;
+  };
   const onPop = () => {
     if (closedByPop || markOf(win.history.state) === mark) return;
     closedByPop = true;
@@ -80,20 +88,10 @@ export function openInnerPage(
     if (typeof result === "object" && result !== null) {
       void result.then((closed) => {
         if (closed || markOf(win.history.state) === mark) return;
-        const now = win.history.state;
-        win.history.pushState(
-          { ...(isRecord(now) ? now : {}), innerPage: mark },
-          "",
-        );
-        closedByPop = false;
+        restoreEntry();
       });
     } else if (result === false) {
-      const now = win.history.state;
-      win.history.pushState(
-        { ...(isRecord(now) ? now : {}), innerPage: mark },
-        "",
-      );
-      closedByPop = false;
+      restoreEntry();
     }
   };
   win.addEventListener("popstate", onPop);
