@@ -26,6 +26,7 @@ import {
 import { askConfirm } from "./confirm.js";
 import { formatClock } from "./format.js";
 import { Icon } from "./icons.js";
+import { useInnerPage } from "./innerPage.js";
 import { PowerProfile } from "./PowerProfile.js";
 import { type PlanSource, planOnDate } from "./planning.js";
 import { HeaderAction, ScreenHeader } from "./ScreenHeader.js";
@@ -306,6 +307,7 @@ export function WorkoutsScreen({
     ? (riderSettings(library).thresholdHeartRate ?? null)
     : null;
   const list = () => setView({ kind: "list" });
+  useInnerPage(list, view.kind === "detail");
 
   if (view.kind === "edit") {
     return (

@@ -10,6 +10,7 @@ import {
 import { Button, Dialog, PageHeader } from "./components.js";
 import { useBack } from "./confirm.js";
 import { Icon } from "./icons.js";
+import { useInnerPage } from "./innerPage.js";
 import {
   getSyncStatuses,
   SYNC_KINDS,
@@ -84,6 +85,7 @@ export function AccountScreen({
   fetcher?: typeof fetch;
 }) {
   useBack(onBack);
+  useInnerPage(onBack);
   const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
   const loading = loaded.state === "loading";
   useEffect(() => {
