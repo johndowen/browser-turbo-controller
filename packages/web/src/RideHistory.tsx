@@ -18,6 +18,7 @@ import {
   type HeartRateLapStats,
   heartRateZoneSeconds,
   type Library,
+  MAP_ZONE_COLOURS,
   type NewBest,
   newBests,
   type RideBests,
@@ -313,7 +314,7 @@ export function RideHistory({
   );
 }
 
-function ZoneTable({
+function ZoneList({
   label,
   seconds,
 }: {
@@ -322,44 +323,46 @@ function ZoneTable({
 }) {
   const total = seconds.reduce((sum, s) => sum + s, 0);
   return (
-    <table aria-label={label}>
-      <thead>
-        <tr>
-          <th align="left">Zone</th>
-          <th align="left">Name</th>
-          <th>Time</th>
-          <th>Share</th>
-        </tr>
-      </thead>
-      <tbody>
-        {ZONES.map((zone, i) => {
-          if (i >= seconds.length) return null;
-          const s = seconds[i] ?? 0;
-          return (
-            <tr key={zone.id}>
-              <td>{zone.id}</td>
-              <td>{zone.name}</td>
-              <td align="right">{formatDuration(s)}</td>
-              <td align="right">{Math.round((s / total) * 100)}%</td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <ul className="ride-zones-list" aria-label={label}>
+      {ZONES.map((zone, i) => {
+        if (i >= seconds.length) return null;
+        const s = seconds[i] ?? 0;
+        const share = total > 0 ? Math.round((s / total) * 100) : 0;
+        return (
+          <li className="ride-zones-row" key={zone.id}>
+            <span className="ride-zones-name">{`${zone.id} ${zone.name}`}</span>{" "}
+            <span className="ride-zones-bar" aria-hidden="true">
+              <span
+                className="ride-zones-fill"
+                ref={(el) => {
+                  el?.style.setProperty("--zone-share", `${share}%`);
+                  el?.style.setProperty(
+                    "--zone-colour",
+                    MAP_ZONE_COLOURS[i] ?? "",
+                  );
+                }}
+              />
+            </span>{" "}
+            <span className="ride-zones-time">{formatDuration(s)}</span>{" "}
+            <span className="visually-hidden">{`${share}%`}</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
 function PowerZones({ seconds }: { seconds: readonly number[] }) {
   const total = seconds.reduce((sum, s) => sum + s, 0);
   return (
-    <section>
-      <h3>Time in power zones</h3>
+    <>
+      <p className="ride-zones-label">Power</p>
       {total <= 0 ? (
         <p>No power on this Ride, so no power zones.</p>
       ) : (
-        <ZoneTable label="Time in power zones" seconds={seconds} />
+        <ZoneList label="Time in power zones" seconds={seconds} />
       )}
-    </section>
+    </>
   );
 }
 
@@ -381,13 +384,13 @@ export function HeartRateZonesSection({
       <p>Set your threshold heart rate in Settings to see heart-rate zones.</p>
     );
   } else {
-    body = <ZoneTable label="Time in heart-rate zones" seconds={seconds} />;
+    body = <ZoneList label="Time in heart-rate zones" seconds={seconds} />;
   }
   return (
-    <section>
-      <h3>Time in heart-rate zones</h3>
+    <>
+      <p className="ride-zones-label">Heart rate</p>
       {body}
-    </section>
+    </>
   );
 }
 
@@ -411,6 +414,8 @@ function RideHeartRateZones({ analysis }: { analysis: Analysis }) {
     );
   return <AccountHeartRateZones analysis={analysis} />;
 }
+
+const BEST_SHORT: readonly string[] = ["5 s", "1 min", "5 min", "20 min"];
 
 export function RideBestsSection({
   analysis,
@@ -439,34 +444,29 @@ export function RideBestsSection({
       : [],
   );
   return (
-    <section>
-      <h3>Bests on this Ride</h3>
+    <section className="ride-bests-section">
+      <h3>Your bests</h3>
       {hasPower ? (
-        <table aria-label="Bests on this Ride">
-          <thead>
-            <tr>
-              <th align="left">Duration</th>
-              <th>Power</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {BEST_DURATIONS.map(({ label }, k) => {
-              const w = bests[k];
-              return (
-                <tr key={label}>
-                  <td>{label}</td>
-                  <td align="right">
-                    {w === null || w === undefined
-                      ? "-"
-                      : `${Math.round(w)}\u00a0W`}
-                  </td>
-                  <td>{marked.has(label) ? "New best" : ""}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <ul className="ride-bests-list" aria-label="Your bests">
+          {BEST_DURATIONS.map(({ label }, k) => {
+            const w = bests[k];
+            if (w === null || w === undefined) return null;
+            return (
+              <li className="ride-bests-item" key={label}>
+                <span className="ride-bests-label">
+                  {BEST_SHORT[k] ?? label}
+                </span>{" "}
+                <span className="ride-bests-value">{`${Math.round(w)}\u00a0W`}</span>
+                {marked.has(label) ? (
+                  <>
+                    {" "}
+                    <span className="ride-bests-new">New best</span>
+                  </>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
       ) : (
         <p>No power on this Ride, so no bests.</p>
       )}
@@ -702,8 +702,11 @@ export function AnalysisView({
             </table>
           </section>
         ) : null}
-        <PowerZones seconds={r?.zoneSeconds ?? []} />
-        <RideHeartRateZones analysis={a} />
+        <section className="ride-zones-section">
+          <h3>Time in zones</h3>
+          <PowerZones seconds={r?.zoneSeconds ?? []} />
+          <RideHeartRateZones analysis={a} />
+        </section>
         <RideBestsOnPage analysis={a} rideId={driftRideId} />
       </div>
     </section>

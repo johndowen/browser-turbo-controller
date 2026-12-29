@@ -236,13 +236,13 @@ for (const width of [390, 1280]) {
         .click();
       await openFromCard(page);
       await expect(
-        page.getByRole("table", { name: "Time in power zones" }),
+        page.getByRole("list", { name: "Time in power zones" }),
       ).toBeVisible();
-      const bests = page.getByRole("table", { name: "Bests on this Ride" });
+      const bests = page.getByRole("list", { name: "Your bests" });
       await expect(
-        bests.getByRole("row", { name: /20 minutes/ }),
+        bests.getByRole("listitem").filter({ hasText: "20 min" }),
       ).toContainText("200\u00a0W");
-      const hrTable = page.getByRole("table", {
+      const hrTable = page.getByRole("list", {
         name: "Time in heart-rate zones",
       });
       if (hasHr) await expect(hrTable).toBeVisible();
@@ -347,15 +347,15 @@ for (const width of [390, 1280]) {
         .click();
       await openFromCard(page);
       await expect(
-        page.getByRole("table", { name: "Time in power zones" }),
+        page.getByRole("list", { name: "Time in power zones" }),
       ).toBeVisible();
       await expect(
-        page.getByRole("table", { name: "Bests on this Ride" }),
+        page.getByRole("list", { name: "Your bests" }),
       ).toBeVisible();
       await expect(
         page.getByRole("heading", { name: "Take away" }),
       ).toBeVisible();
-      const hrTable = page.getByRole("table", {
+      const hrTable = page.getByRole("list", {
         name: "Time in heart-rate zones",
       });
       if (r.heartRate !== null) await expect(hrTable).toBeVisible();
@@ -402,7 +402,7 @@ for (const width of [390, 1280]) {
     await openFromCard(page);
     await expect(
       page.locator(".ride-debrief").getByRole("heading", { level: 4 }),
-    ).toHaveText(["The Ride", "Your bests", "What it built", "Take away"]);
+    ).toHaveText(["The Ride", "What it built", "Take away"]);
     expect(
       await page.evaluate(
         () =>
@@ -572,17 +572,17 @@ for (const width of [390, 1280]) {
       expect(box.y + box.height).toBeLessThanOrEqual(chart.y);
     }
     await expect(
-      map
-        .getByRole("list", { name: "Power zones on the map" })
+      page
+        .getByRole("list", { name: "Time in power zones" })
         .getByRole("listitem"),
     ).toHaveText([
-      "Z1 Active recovery",
-      "Z2 Endurance",
-      "Z3 Tempo",
-      "Z4 Threshold",
-      "Z5 VO2max",
-      "Z6 Anaerobic",
-      "Z7 Neuromuscular",
+      "Z1 Active recovery 0s 0%",
+      "Z2 Endurance 0s 0%",
+      "Z3 Tempo 0s 0%",
+      "Z4 Threshold 1m 100%",
+      "Z5 VO2max 0s 0%",
+      "Z6 Anaerobic 0s 0%",
+      "Z7 Neuromuscular 0s 0%",
     ]);
     await expect(
       map.getByText("OpenFreeMap © OpenMapTiles Data from OpenStreetMap"),
@@ -667,29 +667,24 @@ test("2200-S3 a Ride with heart rate only, none, or no route", async ({
   await openRideByName(page, "HR map ride");
   await expect(map).toBeVisible();
   await expect(
-    map
-      .getByRole("list", { name: "Heart-rate zones on the map" })
+    page
+      .getByRole("list", { name: "Time in heart-rate zones" })
       .getByRole("listitem"),
   ).toHaveText([
-    "Z1 Active recovery",
-    "Z2 Endurance",
-    "Z3 Tempo",
-    "Z4 Threshold",
-    "Z5 VO2max",
+    "Z1 Active recovery 0s 0%",
+    "Z2 Endurance 1m 100%",
+    "Z3 Tempo 0s 0%",
+    "Z4 Threshold 0s 0%",
+    "Z5 VO2max 0s 0%",
   ]);
   await expect(
-    page.getByRole("list", { name: "Power zones on the map" }),
+    page.getByRole("list", { name: "Time in power zones" }),
   ).toHaveCount(0);
   expect(await layoutFaults(page)).toEqual([]);
   await page.getByRole("button", { name: "Back" }).click();
   await openRideByName(page, "Plain map ride");
   await expect(map).toBeVisible();
   await expect(map.getByRole("list")).toHaveCount(0);
-  await expect(
-    map.getByText(
-      "No power or heart-rate zones for this Ride, so the route is one colour.",
-    ),
-  ).toBeVisible();
   expect(await layoutFaults(page)).toEqual([]);
   await page.getByRole("button", { name: "Back" }).click();
   const answer = page.waitForResponse((r) =>
@@ -790,8 +785,8 @@ for (const width of [390, 1280]) {
       map.getByText("OpenFreeMap © OpenMapTiles Data from OpenStreetMap"),
     ).toHaveCount(0);
     await expect(
-      map
-        .getByRole("list", { name: "Power zones on the map" })
+      page
+        .getByRole("list", { name: "Time in power zones" })
         .getByRole("listitem"),
     ).toHaveCount(7);
     const svg = await map.locator("svg.ride-map-plain").boundingBox();
@@ -1664,3 +1659,151 @@ test("2225-S3 the plain route fills the 380 px map area with Back on it", async 
   await expect(region.getByRole("button", { name: "Try again" })).toBeVisible();
   expect(await layoutFaults(page)).toEqual([]);
 });
+
+for (const width of [390, 1280]) {
+  test(`2230-S1 a Ride's page shows time in zones as coloured bars at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await mapSetUp(page, burstRide);
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    await openRideByName(page, "Burst ride");
+    await expect(
+      page.getByRole("heading", {
+        name: "Time in zones",
+        exact: true,
+        level: 3,
+      }),
+    ).toBeVisible();
+    const power = page.getByRole("list", { name: "Time in power zones" });
+    await expect(power.getByRole("listitem")).toHaveText([
+      "Z1 Active recovery 50s 83%",
+      "Z2 Endurance 0s 0%",
+      "Z3 Tempo 0s 0%",
+      "Z4 Threshold 0s 0%",
+      "Z5 VO2max 0s 0%",
+      "Z6 Anaerobic 0s 0%",
+      "Z7 Neuromuscular 10s 17%",
+    ]);
+    await expect(
+      page
+        .getByRole("list", { name: "Time in heart-rate zones" })
+        .getByRole("listitem"),
+    ).toHaveText([
+      "Z1 Active recovery 0s 0%",
+      "Z2 Endurance 1m 100%",
+      "Z3 Tempo 0s 0%",
+      "Z4 Threshold 0s 0%",
+      "Z5 VO2max 0s 0%",
+    ]);
+    await expect
+      .poll(() =>
+        power.locator(".ride-zones-row").evaluateAll((rows) =>
+          rows.map((row) => {
+            const fill = row.querySelector(".ride-zones-fill");
+            return fill instanceof HTMLElement
+              ? getComputedStyle(fill).backgroundColor
+              : "";
+          }),
+        ),
+      )
+      .toEqual([
+        "rgb(129, 176, 176)",
+        "rgb(126, 180, 132)",
+        "rgb(189, 165, 102)",
+        "rgb(211, 154, 106)",
+        "rgb(225, 141, 141)",
+        "rgb(190, 152, 220)",
+        "rgb(228, 129, 182)",
+      ]);
+    await expect
+      .poll(() =>
+        power.locator(".ride-zones-row").evaluateAll((rows) =>
+          rows.map((row) => {
+            const fill = row.querySelector(".ride-zones-fill");
+            const bar = row.querySelector(".ride-zones-bar");
+            if (!(fill instanceof HTMLElement) || !(bar instanceof HTMLElement))
+              return -2;
+            const bw = bar.getBoundingClientRect().width;
+            return bw === 0
+              ? -1
+              : Math.round((fill.getBoundingClientRect().width / bw) * 100);
+          }),
+        ),
+      )
+      .toEqual([83, 0, 0, 0, 0, 0, 17]);
+    const hidden = await power
+      .locator(".visually-hidden")
+      .first()
+      .boundingBox();
+    expect(Math.round(hidden?.width ?? 99)).toBeLessThanOrEqual(1);
+    await expect(
+      page.getByRole("region", { name: "Route map" }).getByRole("list"),
+    ).toHaveCount(0);
+    const heading = page.getByRole("heading", {
+      name: "Time in zones",
+      exact: true,
+      level: 3,
+    });
+    await expect(heading).toHaveCSS("font-size", "18px");
+    await expect(heading).toHaveCSS("margin-top", "28px");
+    const name = page.locator(".ride-zones-name").first();
+    await expect(name).toHaveCSS("font-size", "14px");
+    await expect(name).toHaveCSS("color", "rgb(154, 161, 180)");
+    await expect(page.locator(".ride-page table:not(.u-legend)")).toHaveCount(
+      0,
+    );
+    expect(await layoutFaults(page)).toEqual([]);
+  });
+
+  test(`2230-S2 a Ride's page shows its bests once, side by side, at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await mapSetUp(page, burstRide);
+    await page.route(
+      (url) =>
+        url.pathname === "/api/records-rides" &&
+        url.searchParams.get("rideBests") === "1",
+      (route) =>
+        route.fulfill({
+          json: {
+            rides: [
+              {
+                id: "older",
+                startedAt: START_MS - 86_400_000,
+                bests: [300, 200, null, null],
+                outdoor: false,
+              },
+            ],
+          },
+        }),
+    );
+    await completeSetup(page);
+    await page.getByRole("button", { name: "Calendar" }).first().click();
+    await openRideByName(page, "Burst ride");
+    const list = page.getByRole("list", { name: "Your bests" });
+    await expect(list).toBeVisible();
+    const items = list.getByRole("listitem");
+    await expect(items).toHaveText([
+      "5 s 400\u00a0W New best",
+      "1 min 150\u00a0W",
+    ]);
+    const first = await items.nth(0).boundingBox();
+    const second = await items.nth(1).boundingBox();
+    expect(Math.round(first?.y ?? -1)).toBe(Math.round(second?.y ?? -2));
+    await expect(page.locator(".ride-bests-value").first()).toHaveCSS(
+      "font-size",
+      "24px",
+    );
+    await expect(page.locator(".ride-bests-label").first()).toHaveCSS(
+      "font-size",
+      "14px",
+    );
+    await expect(page.getByText("Your bests", { exact: true })).toHaveCount(1);
+    await expect(page.getByText("New best", { exact: true })).toHaveCount(1);
+    await expect(page.getByText("Bests on this Ride")).toHaveCount(0);
+    expect(await layoutFaults(page)).toEqual([]);
+  });
+}
