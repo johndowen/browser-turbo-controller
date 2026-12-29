@@ -12,12 +12,6 @@ export const RIDER_SOURCE =
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
   {
-    id: "ride-page-only-what-exists",
-    date: "2026-12-29",
-    kind: "feature",
-    text: "A Ride's page now leaves out lines and sections with nothing to show, and its Laps are a plain list.",
-  },
-  {
     id: "calm-ride-page",
     date: "2026-12-29",
     kind: "feature",
