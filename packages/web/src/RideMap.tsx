@@ -30,7 +30,10 @@ const readout = (p: RoutePoint) => {
   return `Power ${power}, heart rate ${heart}, speed ${speed}`;
 };
 
-function plainRoute(colouring: RouteColouring, points: readonly RoutePoint[]) {
+export function plainRoute(
+  colouring: RouteColouring,
+  points: readonly RoutePoint[],
+) {
   const b = colouring.bounds;
   if (!b) return null;
   const k = Math.cos((((b[1] + b[3]) / 2) * Math.PI) / 180);

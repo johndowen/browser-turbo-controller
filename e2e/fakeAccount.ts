@@ -1,5 +1,9 @@
 import type { Page, Route } from "@playwright/test";
-import { analyseRide } from "../packages/core/src/index";
+import {
+  analyseRide,
+  readOutdoorRide,
+  routeShape,
+} from "../packages/core/src/index";
 
 export interface AccountStart {
   settings?: Record<string, unknown>;
@@ -90,7 +94,19 @@ export function accountStore(start: AccountStart = {}) {
       const { lines, ...ride } = parse(request.body);
       if (Array.isArray(lines)) rideLines.set(String(ride.id), lines);
       version += 1;
-      rides.set(String(ride.id), { ...ride, version });
+      const outdoor = Array.isArray(lines)
+        ? readOutdoorRide(lines.map(String))
+        : null;
+      const shape = outdoor ? routeShape(outdoor) : null;
+      const summary =
+        shape && typeof ride.summary === "object" && ride.summary !== null
+          ? { ...ride.summary, routeShape: shape }
+          : ride.summary;
+      rides.set(String(ride.id), {
+        ...ride,
+        ...(summary === undefined ? {} : { summary }),
+        version,
+      });
       return { status: 200, json: { ok: true, version } };
     }
     if (request.method === "DELETE") {

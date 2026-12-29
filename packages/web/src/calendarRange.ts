@@ -4,6 +4,7 @@ import type {
   PlannedWorkout,
   PowerSlice,
   RideSummary,
+  RouteShapePoint,
 } from "@turbo/core";
 import { importedServerId, localDay } from "@turbo/core";
 import { useEffect, useState } from "react";
@@ -51,11 +52,28 @@ const sliceOf = (v: unknown): PowerSlice[] => {
   });
 };
 
+const shapeOf = (v: unknown): RouteShapePoint[] | null => {
+  if (!Array.isArray(v) || v.length < 2) return null;
+  const out: RouteShapePoint[] = [];
+  for (const p of v) {
+    if (
+      !Array.isArray(p) ||
+      typeof p[0] !== "number" ||
+      typeof p[1] !== "number" ||
+      (p[2] !== null && typeof p[2] !== "number")
+    )
+      return null;
+    out.push([p[0], p[1], p[2]]);
+  }
+  return out;
+};
+
 const toSummary = (raw: unknown): RideSummary => {
   const r = asRecord(raw);
   const s = asRecord(r.summary);
   const has = typeof s.name === "string";
   const pick = (k: string) => (has ? s : r)[k];
+  const shape = has ? shapeOf(s.routeShape) : null;
   return {
     id: String(r.id),
     name: String(pick("name")),
@@ -69,6 +87,7 @@ const toSummary = (raw: unknown): RideSummary => {
     averageHeartRate: has ? num(s.averageHeartRate) : null,
     distanceMeters: has ? num(s.distanceMeters) : null,
     powerGraph: has ? sliceOf(s.powerGraph) : [],
+    ...(shape ? { routeShape: shape } : {}),
   };
 };
 
