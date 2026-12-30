@@ -501,3 +501,66 @@ it("2302-S1 on a phone the dialog is a bottom sheet and on a computer a card", (
     ),
   ).toBe(true);
 });
+
+describe("2311 What's new list", () => {
+  it("2311-S1 the list has bold titles, quiet text, lines and a Fixed label", () => {
+    const css = readFileSync(
+      new URL("./components.css", import.meta.url),
+      "utf8",
+    );
+    const rule = (sel: string) =>
+      new RegExp(`${sel.replace(/[.+]/g, "\\$&")} \\{[^}]*\\}`).exec(
+        css,
+      )?.[0] ?? "";
+    expect(rule(".whats-new__title")).toContain("font-weight: 700;");
+    expect(rule(".whats-new__text")).toContain("color: var(--color-muted);");
+    expect(rule(".whats-new__item + .whats-new__item")).toContain(
+      "border-top: 1px solid var(--color-border-subtle);",
+    );
+    const f = rule(".whats-new__fixed");
+    for (const d of [
+      "display: inline-block;",
+      "font-size: var(--text-sm);",
+      "font-weight: 400;",
+      "padding: 0 var(--space-1);",
+      "border: 1px solid var(--color-border);",
+      "border-radius: var(--radius-sm);",
+    ])
+      expect(f).toContain(d);
+  });
+  it("2311-S2 a day heading shows for one day when opened from Settings", () => {
+    const d1 = {
+      id: "d1",
+      date: "2026-12-30",
+      kind: "feature",
+      title: "Bigger maps",
+      text: "Maps are bigger.",
+    } as const;
+    const d2 = {
+      id: "d2",
+      date: "2026-12-30",
+      kind: "fix",
+      title: "Back works",
+      text: "Back works again.",
+    } as const;
+    const html = renderToStaticMarkup(
+      <WhatsNewDialog
+        items={[d1, d2]}
+        today="2026-12-30"
+        onGotIt={() => undefined}
+      />,
+    );
+    const head =
+      '<section class="whats-new__day"><h3 class="whats-new__date">Today</h3><ul class="whats-new__items">';
+    expect(html.split(head).length - 1).toBe(1);
+    const s = renderToStaticMarkup(
+      <WhatsNewDialog
+        items={[d1]}
+        today="2026-12-30"
+        onGotIt={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
+    expect(s).toContain('<h3 class="whats-new__date">Today</h3>');
+  });
+});
