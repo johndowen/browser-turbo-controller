@@ -332,3 +332,15 @@ it("2266-S1 the phone Calendar has no week row and no week arrows", () => {
   expect(out).toContain('class="calendar-week calendar-week--phone');
   expect(out).toContain('aria-label="Actions for Sweet"');
 });
+
+it("2317-S1 a big-screen Calendar Ride card pins its saved dot beside the menu button and keeps the title clear of both", () => {
+  const css = readFileSync(new URL("./calendar.css", import.meta.url), "utf8");
+  const dot = /\n {2}\.calendar-desk-ride \.sync-dot \{([^}]*)\}/.exec(css);
+  expect(dot).not.toBeNull();
+  expect(dot?.[1]).toMatch(/position:\s*absolute;/);
+  expect(dot?.[1]).toMatch(/right:\s*calc\(/);
+  const title = /\n {2}\.calendar-desk-ride \.ride-card-title \{([^}]*)\}/.exec(
+    css,
+  );
+  expect(title?.[1]).toMatch(/padding-right:\s*calc\(/);
+});
