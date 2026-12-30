@@ -102,12 +102,6 @@ export const WHATS_NEW: readonly WhatsNewItem[] = [
     text: "Every Ride now has a debrief, worked out by btc itself.",
   },
   {
-    id: "debrief-off",
-    date: "2026-12-28",
-    kind: "feature",
-    text: "With the debrief off, a Ride's page now offers Turn on AI debrief, and Settings has an AI debrief section for the switch.",
-  },
-  {
     id: "debrief-status",
     date: "2026-12-27",
     kind: "feature",
@@ -304,18 +298,6 @@ export const WHATS_NEW: readonly WhatsNewItem[] = [
     date: "2026-12-25",
     kind: "fix",
     text: "A Ride you delete while offline is removed from your account once you are back, with Try again if that fails.",
-  },
-  {
-    id: "ride-debrief",
-    date: "2026-12-24",
-    kind: "feature",
-    text: "Turn on the After-Ride debrief in Settings, Privacy to get a short AI summary on each new indoor Ride's page.",
-  },
-  {
-    id: "own-ai-tool",
-    date: "2026-12-24",
-    kind: "feature",
-    text: "Your own AI tool can now read your Rides and training in btc once you sign in, and it can never change anything.",
   },
   {
     id: "sync-this-day",

@@ -112,18 +112,6 @@ const EXPECTED = [
     "A Ride you delete while offline is removed from your account once you are back, with Try again if that fails.",
   ],
   [
-    "ride-debrief",
-    "2026-12-24",
-    "feature",
-    "Turn on the After-Ride debrief in Settings, Privacy to get a short AI summary on each new indoor Ride's page.",
-  ],
-  [
-    "own-ai-tool",
-    "2026-12-24",
-    "feature",
-    "Your own AI tool can now read your Rides and training in btc once you sign in, and it can never change anything.",
-  ],
-  [
     "sync-this-day",
     "2026-12-24",
     "feature",
@@ -516,9 +504,9 @@ const EXPECTED = [
 ];
 
 describe("2072-S5 the December What's new list", () => {
-  it("2072-S5 holds the 85 sentences in order with distinct ids", () => {
+  it("2072-S5 holds the 83 sentences in order with distinct ids", () => {
     expect(
-      mod?.WHATS_NEW?.slice(-85).map((i) => [i.id, i.date, i.kind, i.text]),
+      mod?.WHATS_NEW?.slice(-83).map((i) => [i.id, i.date, i.kind, i.text]),
     ).toEqual(EXPECTED);
     expect(new Set(mod?.WHATS_NEW?.map((i) => i.id)).size).toBe(
       mod?.WHATS_NEW?.length,

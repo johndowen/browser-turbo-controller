@@ -114,7 +114,7 @@ describe("2077 What's new lists everything", () => {
       kind: "feature",
       text: "Every Ride now has a debrief, worked out by btc itself.",
     });
-    expect(WHATS_NEW.length).toBe(116);
+    expect(WHATS_NEW.length).toBe(113);
   });
   it("2077-S6 each group is newest first and Got it saves the newest item", () => {
     const J = [
@@ -152,7 +152,7 @@ it("2195-S4 the newest item says a swipe back, Back or the menu closes pages", (
     kind: "feature",
     text: "A Ride, a Workout or your Account page now also closes with a swipe back, the browser's Back or a tap on its screen in the menu.",
   });
-  expect(WHATS_NEW.length).toBe(116);
+  expect(WHATS_NEW.length).toBe(113);
 });
 
 it("2202-S4 the newest item names the route average switch and the plain route", () => {
@@ -291,7 +291,7 @@ it("2241-S2 the newest item names the roomier big-screen Calendar", () => {
     kind: "feature",
     text: "On a computer the Calendar's week is roomier: each Ride is a larger card with three numbers, and clicking it opens the Ride.",
   });
-  expect(WHATS_NEW.length).toBe(116);
+  expect(WHATS_NEW.length).toBe(113);
 });
 
 it("2248-S3 the newest item names the app opening when the connection fails", () => {
@@ -301,7 +301,7 @@ it("2248-S3 the newest item names the app opening when the connection fails", ()
     kind: "fix",
     text: "The app opens again on a phone when the connection fails, instead of showing a Safari error page.",
   });
-  expect(WHATS_NEW.length).toBe(116);
+  expect(WHATS_NEW.length).toBe(113);
 });
 
 describe("2261 What's new fits the window", () => {
@@ -341,6 +341,22 @@ describe("2261 What's new fits the window", () => {
       kind: "fix",
       text: "What's new now uses the width of a big screen, and its Got it button stays in view while the list scrolls.",
     });
-    expect(WHATS_NEW.length).toBe(116);
+    expect(WHATS_NEW.length).toBe(113);
+  });
+  it("2269-S1 the three untrue AI lines are gone", () => {
+    expect(
+      WHATS_NEW.filter((i) =>
+        ["debrief-off", "ride-debrief", "own-ai-tool"].includes(i.id),
+      ),
+    ).toEqual([]);
+    expect(WHATS_NEW.filter((i) => /\bAI\b/.test(i.text))).toEqual([]);
+    expect(WHATS_NEW.find((i) => i.id === "debrief-written")).toEqual({
+      id: "debrief-written",
+      date: "2026-12-28",
+      kind: "feature",
+      text: "Every Ride now has a debrief, worked out by btc itself.",
+    });
+    expect(WHATS_NEW[0]?.id).toBe("whats-new-fits-the-window");
+    expect(WHATS_NEW.length).toBe(113);
   });
 });
