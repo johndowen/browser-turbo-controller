@@ -433,7 +433,7 @@ const numberRecord = (v: unknown): Record<string, number> =>
 export const neonRideResultsDb = (
   url: string,
   sql: Sql = neon(url),
-): RideResultsDb => {
+): RideResultsDb & Required<Pick<RideResultsDb, "getResult">> => {
   const ready = sql`create table if not exists rider_ride_results (
     user_id text not null,
     ride_id text not null,

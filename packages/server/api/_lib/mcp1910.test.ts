@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 const mcp = await import("./mcp.js").catch(() => undefined);
 const rides = await import("./mcpRides.js").catch(() => undefined);
+const streams = await import("./mcpStreams.js").catch(() => undefined);
 const auth = await import("./auth.js").catch(() => undefined);
 const worker = await import("../../cloud/cloudflare/worker.js").catch(
   () => undefined,
@@ -531,4 +532,180 @@ test("2277-S4 the route, the owner rule, the ledger and What's new say it", () =
       'id: "ai-tool-reads-rides",\n    date: "2026-12-30",\n    kind: "feature",\n    text: "An AI tool connected to your btc account can now list your Rides by date and read each Ride\'s summary.",',
     ),
   );
+});
+
+type RideResult = import("./rideResults.js").RideResult;
+type Sample = RideResult["samples"][number];
+const smp = (
+  second: number,
+  power: number | null,
+  heartRate: number | null,
+  cadence: number | null,
+): Sample => ({
+  second,
+  power,
+  heartRate,
+  cadence,
+  speed: 8,
+  distance: 8 * second,
+});
+const five = [
+  smp(0, 100, 120, 80),
+  smp(1, 110, null, 82),
+  smp(2, null, 124, null),
+  smp(3, 131, 126, 90),
+  smp(4, 140, 128, 91),
+];
+const resultsOf = (samples: Sample[], users: string[], fail = false) => ({
+  getResult: async (u: string, id: string) => {
+    users.push(u);
+    if (fail) throw new Error("SECRET-db");
+    if (u !== "u1" || id !== "r3") return null;
+    return {
+      id,
+      startedAt: 0,
+      outdoor: false,
+      hasPower: true,
+      bests: [],
+      samples,
+      powerBands: {},
+      heartRateBands: {},
+      lines: ["SECRET-line"],
+    } satisfies RideResult;
+  },
+});
+const streamCall = async (
+  w: ReturnType<typeof world>,
+  results: ReturnType<typeof resultsOf>,
+  id: number,
+  method: string,
+  params?: unknown,
+) => {
+  const r = await mcp?.handleMcp(
+    post(JSON.stringify({ jsonrpc: "2.0", id, method, params }), "good"),
+    {
+      verify,
+      tools: [
+        ...(rides?.rideTools(w.store) ?? []),
+        ...(streams?.streamTools(results, w.store) ?? []),
+      ],
+    },
+  );
+  const text = (await r?.text()) ?? "";
+  return { status: r?.status, text, body: JSON.parse(text || "null") };
+};
+const stream = (
+  w: ReturnType<typeof world>,
+  results: ReturnType<typeof resultsOf>,
+  args: unknown,
+  id = 5,
+) =>
+  streamCall(w, results, id, "tools/call", {
+    name: "get_ride_stream",
+    arguments: args,
+  });
+
+test("2279-S1 an AI tool reads one Ride's power, heart rate and cadence by the second or a step", async () => {
+  const w = world(base());
+  const users: string[] = [];
+  const results = resultsOf(five, users);
+  const one = await stream(w, results, { id: "r3" });
+  assert.deepEqual(one.body.result?.structuredContent, {
+    id: "r3",
+    step: 1,
+    second: [0, 1, 2, 3, 4],
+    power: [100, 110, null, 131, 140],
+    heartRate: [120, null, 124, 126, 128],
+    cadence: [80, 82, null, 90, 91],
+  });
+  const two = await stream(w, results, { id: "r3", step: 2 });
+  assert.deepEqual(two.body.result?.structuredContent, {
+    id: "r3",
+    step: 2,
+    second: [0, 2, 4],
+    power: [105, 131, 140],
+    heartRate: [120, 125, 128],
+    cadence: [81, 90, 91],
+  });
+  for (const t of [one.text, two.text])
+    for (const s of ["SECRET", "speed", "distance"]) assert.ok(!t.includes(s));
+  assert.deepEqual([...new Set(users)], ["u1"]);
+  assert.deepEqual([...new Set(w.users)], ["u1"]);
+  const bad = await stream(w, resultsOf(five, [], true), { id: "r3" }, 9);
+  assert.equal(bad.status, 200);
+  assert.deepEqual(bad.body, {
+    jsonrpc: "2.0",
+    id: 9,
+    error: { code: -32603, message: "Internal error" },
+  });
+});
+
+test("2279-S2 an unknown Ride, a bad step and too many seconds are refused in words", async () => {
+  const w = world(base());
+  const err = (text: string) => ({
+    content: [{ type: "text", text }],
+    isError: true,
+  });
+  const results = resultsOf(five, []);
+  for (const id of ["r9", "r2", "zz"])
+    assert.deepEqual(
+      (await stream(w, results, { id })).body.result,
+      err("No Ride with that id."),
+    );
+  for (const step of [0, 61])
+    assert.deepEqual(
+      (await stream(w, results, { id: "r3", step })).body.result,
+      err("step must be a whole number of seconds from 1 to 60."),
+    );
+  const long = Array.from({ length: 21601 }, (_, i) => smp(i, 200, null, null));
+  const big = resultsOf(long, []);
+  assert.deepEqual(
+    (await stream(w, big, { id: "r3" })).body.result,
+    err(
+      "This Ride has too many seconds for step 1. Ask again with a step of at least 2.",
+    ),
+  );
+  const ok = await stream(w, big, { id: "r3", step: 2 });
+  assert.equal(ok.body.result?.structuredContent?.second.length, 10801);
+});
+
+test("2279-S3 the tools list names get_ride_stream and the worker serves it", async () => {
+  const w = world(base());
+  const list = await streamCall(w, resultsOf(five, []), 2, "tools/list");
+  const tools = list.body.result?.tools ?? [];
+  assert.deepEqual(
+    tools.map((t: { name: string }) => t.name),
+    ["list_rides", "get_ride_summary", "get_ride_stream"],
+  );
+  assert.deepEqual(tools[2], {
+    name: "get_ride_stream",
+    description:
+      "One of the signed-in Rider's Rides second by second: power, heart rate and cadence, or their averages over a step of 2 to 60 seconds. At most 21600 points an answer.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "A Ride id from list_rides" },
+        step: {
+          type: "integer",
+          minimum: 1,
+          maximum: 60,
+          description: "Seconds per point, 1 when left out",
+        },
+      },
+      required: ["id"],
+      additionalProperties: false,
+    },
+  });
+  const src = readFileSync(
+    join(repo, "packages/server/cloud/cloudflare/worker.ts"),
+    "utf8",
+  )
+    .replace(/\s+/g, "")
+    .replace(/,\)/g, ")");
+  assert.ok(
+    src.includes(
+      "streamTools(neonRideResultsDb(databaseUrl),neonRideRecordsDb(databaseUrl))",
+    ),
+  );
+  assert.ok(src.includes("rideTools(neonRideRecordsDb(databaseUrl))"));
 });

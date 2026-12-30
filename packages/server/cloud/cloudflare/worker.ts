@@ -19,6 +19,7 @@ import {
 import { readMeter, useMeter } from "../../api/_lib/dbMeter.js";
 import { handleMcp } from "../../api/_lib/mcp.js";
 import { rideTools } from "../../api/_lib/mcpRides.js";
+import { streamTools } from "../../api/_lib/mcpStreams.js";
 import { whoAmI } from "../../api/_lib/me.js";
 import { handlePlanRecords } from "../../api/_lib/planRecords.js";
 import { chooseRideFileStore } from "../../api/_lib/rideFileStore.js";
@@ -187,7 +188,13 @@ const routes: Record<
   "/api/mcp": (request, _env, secretKey, databaseUrl) =>
     handleMcp(request, {
       verify: clerkOAuthAuth(secretKey).verify,
-      tools: rideTools(neonRideRecordsDb(databaseUrl)),
+      tools: [
+        ...rideTools(neonRideRecordsDb(databaseUrl)),
+        ...streamTools(
+          neonRideResultsDb(databaseUrl),
+          neonRideRecordsDb(databaseUrl),
+        ),
+      ],
     }),
   "/api/me": (request, _env, secretKey, databaseUrl) =>
     withReadBytes(request, () => me(request, secretKey, databaseUrl)),
