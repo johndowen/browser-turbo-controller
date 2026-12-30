@@ -4,11 +4,15 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { DailyFitnessRow } from "./dailyFitness.js";
+import type { SettingsDb } from "./settings.js";
+
+type Settings = Awaited<ReturnType<SettingsDb["allSettings"]>>;
 
 const mcp = await import("./mcp.js").catch(() => undefined);
 const rides = await import("./mcpRides.js").catch(() => undefined);
 const streams = await import("./mcpStreams.js").catch(() => undefined);
 const fitness = await import("./mcpFitness.js").catch(() => undefined);
+const profile = await import("./mcpProfile.js").catch(() => undefined);
 const auth = await import("./auth.js").catch(() => undefined);
 const worker = await import("../../cloud/cloudflare/worker.js").catch(
   () => undefined,
@@ -975,6 +979,316 @@ test("2284-S3 the fitness tools leak nothing and the worker serves them", async 
   assert.ok(
     src.includes(
       "fitnessTools(neonDailyFitnessDb(databaseUrl),neonRideResultsDb(databaseUrl),neonRideSettingsDb(databaseUrl))",
+    ),
+  );
+});
+
+const jsonAs = <T>(o: object): T => JSON.parse(JSON.stringify(o));
+const profAsked: unknown[] = [];
+const profRow = (
+  id: string,
+  at: number,
+  outdoor: boolean,
+  hasPower: boolean,
+  bests: (number | null)[],
+) => jsonAs<RideResult>({ id, startedAt: at, outdoor, hasPower, bests });
+const profResults = (boom = false) => ({
+  async listResults(userId: string, parts?: unknown) {
+    profAsked.push([userId, parts]);
+    if (boom) throw new Error("SECRET-db");
+    if (userId === "u2")
+      return [
+        profRow(
+          "x",
+          Date.UTC(2026, 11, 1, 8),
+          false,
+          true,
+          [5000, 5000, 5000, 5000],
+        ),
+      ];
+    return [
+      profRow("a", Date.UTC(2026, 11, 1, 8), false, true, [800, 400, 300, 250]),
+      profRow("b", Date.UTC(2026, 11, 10, 8), true, true, [
+        900,
+        380,
+        null,
+        240,
+      ]),
+      profRow(
+        "old",
+        Date.UTC(2026, 8, 1, 8),
+        false,
+        true,
+        [1500, 600, 450, 400],
+      ),
+      profRow(
+        "none",
+        Date.UTC(2026, 11, 2, 8),
+        false,
+        false,
+        [2000, 2000, 2000, 2000],
+      ),
+    ];
+  },
+});
+const profSettings = (weight = true) => ({
+  async allSettings(_userId: string) {
+    return jsonAs<Settings>({
+      ftp: { value: 250, at: 1 },
+      ...(weight ? { riderWeight: { value: 75, at: 1 } } : {}),
+      birthYear: { value: 1980, at: 1 },
+      compareWith: { value: "men", at: 1 },
+      thresholdHeartRate: { value: 170, at: 1 },
+      spotifyTokens: { value: "SECRET-spotify", at: 1 },
+      intervals: { value: { apiKey: "SECRET-key" }, at: 1 },
+    });
+  },
+});
+const profAsk = async (
+  results: ReturnType<typeof profResults>,
+  settings: { allSettings(u: string): Promise<Settings> },
+  method: string,
+  params: unknown,
+  id = 1,
+) => {
+  const verify = async (t: string) => (t === "good" ? { userId: "u1" } : null);
+  const r = await mcp?.handleMcp(
+    post(JSON.stringify({ jsonrpc: "2.0", id, method, params }), "good"),
+    {
+      verify,
+      tools:
+        profile?.profileTools(results, settings, () =>
+          Date.UTC(2026, 11, 30, 12),
+        ) ?? [],
+    },
+  );
+  const text = (await r?.text()) ?? "";
+  return { status: r?.status, text, body: JSON.parse(text || "null") };
+};
+
+test("2291-S1 get_power_profile answers the profile with the weakest duration", async () => {
+  profAsked.length = 0;
+  const a = await profAsk(profResults(), profSettings(), "tools/call", {
+    name: "get_power_profile",
+    arguments: {},
+  });
+  assert.deepEqual(a.body?.result?.structuredContent, {
+    days: 90,
+    ageGroup: "40–49",
+    comparedWith: "men",
+    durations: [
+      {
+        seconds: 5,
+        label: "5 seconds",
+        watts: 900,
+        wattsPerKg: 12,
+        percentile: 86,
+        rideId: "b",
+      },
+      {
+        seconds: 60,
+        label: "1 minute",
+        watts: 400,
+        wattsPerKg: 5.33,
+        percentile: 71,
+        rideId: "a",
+      },
+      {
+        seconds: 300,
+        label: "5 minutes",
+        watts: 300,
+        wattsPerKg: 4,
+        percentile: 73,
+        rideId: "a",
+      },
+      {
+        seconds: 1200,
+        label: "20 minutes",
+        watts: 250,
+        wattsPerKg: 3.33,
+        percentile: 69,
+        rideId: "a",
+      },
+    ],
+    weakest: {
+      seconds: 1200,
+      zone: "Z4",
+      sentence: "Your 20-minute power is your weakest area: Z4 Threshold.",
+    },
+    needsWeight: false,
+  });
+  assert.deepEqual(profAsked, [
+    ["u1", { samples: false, drift: false, only: "bests" }],
+  ]);
+  const b = await profAsk(profResults(), profSettings(false), "tools/call", {
+    name: "get_power_profile",
+    arguments: {},
+  });
+  const sc = b.body?.result?.structuredContent;
+  for (const d of sc?.durations ?? []) {
+    assert.equal(d.wattsPerKg, null);
+    assert.equal(d.percentile, null);
+  }
+  assert.equal(sc?.weakest, null);
+  assert.equal(sc?.needsWeight, true);
+  assert.ok(!a.text.includes("SECRET") && !b.text.includes("SECRET"));
+});
+
+test("2291-S2 get_settings answers FTP, weight, heart rate and the zones", async () => {
+  const a = await profAsk(profResults(), profSettings(), "tools/call", {
+    name: "get_settings",
+    arguments: {},
+  });
+  assert.deepEqual(a.body?.result?.structuredContent, {
+    ftp: 250,
+    weightKg: 75,
+    thresholdHeartRate: 170,
+    zones: [
+      {
+        zone: "Z1",
+        name: "Active recovery",
+        fromPercent: 0,
+        toPercent: 55,
+        fromWatts: 0,
+        toWatts: 138,
+      },
+      {
+        zone: "Z2",
+        name: "Endurance",
+        fromPercent: 56,
+        toPercent: 75,
+        fromWatts: 140,
+        toWatts: 188,
+      },
+      {
+        zone: "Z3",
+        name: "Tempo",
+        fromPercent: 76,
+        toPercent: 90,
+        fromWatts: 190,
+        toWatts: 225,
+      },
+      {
+        zone: "Z4",
+        name: "Threshold",
+        fromPercent: 91,
+        toPercent: 105,
+        fromWatts: 228,
+        toWatts: 263,
+      },
+      {
+        zone: "Z5",
+        name: "VO2max",
+        fromPercent: 106,
+        toPercent: 120,
+        fromWatts: 265,
+        toWatts: 300,
+      },
+      {
+        zone: "Z6",
+        name: "Anaerobic",
+        fromPercent: 121,
+        toPercent: 150,
+        fromWatts: 303,
+        toWatts: 375,
+      },
+      {
+        zone: "Z7",
+        name: "Neuromuscular",
+        fromPercent: 151,
+        toPercent: null,
+        fromWatts: 378,
+        toWatts: null,
+      },
+    ],
+  });
+  const b = await profAsk(
+    profResults(),
+    {
+      async allSettings() {
+        return jsonAs<Settings>({});
+      },
+    },
+    "tools/call",
+    { name: "get_settings", arguments: {} },
+  );
+  const sc = b.body?.result?.structuredContent;
+  assert.equal(sc?.ftp, null);
+  assert.equal(sc?.weightKg, null);
+  assert.equal(sc?.thresholdHeartRate, null);
+  assert.deepEqual(
+    sc?.zones?.map(
+      (z: {
+        fromPercent: number;
+        toPercent: number | null;
+        fromWatts: null;
+        toWatts: null;
+      }) => [z.fromPercent, z.toPercent, z.fromWatts, z.toWatts],
+    ),
+    [
+      [0, 55, null, null],
+      [56, 75, null, null],
+      [76, 90, null, null],
+      [91, 105, null, null],
+      [106, 120, null, null],
+      [121, 150, null, null],
+      [151, null, null, null],
+    ],
+  );
+  assert.ok(!a.text.includes("SECRET") && !b.text.includes("SECRET"));
+});
+
+test("2291-S3 the profile tools are listed, fail safely and the worker serves them", async () => {
+  const list = await profAsk(profResults(), profSettings(), "tools/list", {});
+  const tools = list.body?.result?.tools ?? [];
+  const schema = {
+    type: "object",
+    properties: {},
+    additionalProperties: false,
+  };
+  assert.deepEqual(
+    tools.map(
+      (t: { name: string; description: string; inputSchema: unknown }) => [
+        t.name,
+        t.description,
+        t.inputSchema,
+      ],
+    ),
+    [
+      [
+        "get_power_profile",
+        "The signed-in Rider's Power Profile over the last 90 days: best watts, watts per kilo and percentile for 5 seconds, 1, 5 and 20 minutes, and their weakest duration.",
+        schema,
+      ],
+      [
+        "get_settings",
+        "The signed-in Rider's settings that shape their numbers: FTP, weight, threshold heart rate and power zones in percent of FTP and in watts.",
+        schema,
+      ],
+    ],
+  );
+  const boom = await profAsk(
+    profResults(true),
+    profSettings(),
+    "tools/call",
+    { name: "get_power_profile", arguments: {} },
+    9,
+  );
+  assert.equal(boom.status, 200);
+  assert.deepEqual(boom.body, {
+    jsonrpc: "2.0",
+    id: 9,
+    error: { code: -32603, message: "Internal error" },
+  });
+  const src = readFileSync(
+    join(repo, "packages/server/cloud/cloudflare/worker.ts"),
+    "utf8",
+  )
+    .replace(/\s+/g, "")
+    .replace(/,\)/g, ")");
+  assert.ok(
+    src.includes(
+      "profileTools(neonRideResultsDb(databaseUrl),neonRideSettingsDb(databaseUrl),()=>Date.now())",
     ),
   );
 });
