@@ -19,6 +19,12 @@ const day = (v: unknown): number | null => {
   return new Date(t).toISOString().slice(0, 10) === v ? t : null;
 };
 
+const skipOf = (cursor: unknown): number => {
+  if (cursor === undefined) return 0;
+  if (typeof cursor === "string" && /^\d+$/.test(cursor)) return Number(cursor);
+  return -1;
+};
+
 const obj = (v: unknown): Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v)
     ? Object.fromEntries(Object.entries(v))
@@ -54,12 +60,7 @@ export const rideTools = (rides: McpRideReads): McpTool[] => [
     async run(identity, args) {
       const from = day(args.from);
       const to = day(args.to);
-      const skip =
-        args.cursor === undefined
-          ? 0
-          : typeof args.cursor === "string" && /^\d+$/.test(args.cursor)
-            ? Number(args.cursor)
-            : -1;
+      const skip = skipOf(args.cursor);
       if (
         from === null ||
         to === null ||
