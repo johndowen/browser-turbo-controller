@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { fakeAccount, layoutFaults } from "./helpers";
 
 const gpt = Date.UTC(2026, 11, 30, 8, 0);
@@ -79,4 +79,67 @@ test("2304-S3 the AI tools list shows, Remove confirms and the tool stays gone a
   await page.reload();
   const again = await open();
   await expect(again.getByRole("listitem")).toHaveCount(1);
+});
+
+const separated = async (page: Page) => {
+  await fakeAccount(page, {
+    aiTools: [
+      {
+        clientId: "cl_long",
+        name: "My research assistant with a long name",
+        lastUsedAt: gpt,
+      },
+      { clientId: "cl_claude", name: "Claude", lastUsedAt: claude },
+    ],
+  });
+  await page.goto("/settings");
+  const section = page.locator("details.section", {
+    has: page.getByRole("heading", { name: "AI tools" }),
+  });
+  await section.locator("summary").click();
+  const items = section.getByRole("listitem");
+  await expect(items).toHaveCount(2);
+  const names = ["My research assistant with a long name", "Claude"];
+  for (const [i, name] of names.entries()) {
+    const item = items.nth(i);
+    const btn = item.getByRole("button", { name: `Remove ${name}` });
+    const b = await btn.boundingBox();
+    const l = await item.locator(".ai-tools__label").boundingBox();
+    if (!b || !l) throw new Error("missing box");
+    expect(b.y).toBeLessThan(l.y + l.height);
+    expect(b.y + b.height).toBeGreaterThan(l.y);
+    expect(b.x).toBeGreaterThanOrEqual(l.x + l.width);
+    expect(b.height).toBeGreaterThanOrEqual(44);
+    const css = await item.evaluate((el) => {
+      const c = getComputedStyle(el);
+      return [
+        c.borderTopStyle,
+        c.borderTopWidth,
+        c.paddingTop,
+        c.paddingBottom,
+      ];
+    });
+    if (i === 0) expect(css[0]).toBe("none");
+    else {
+      expect(css[0]).toBe("solid");
+      expect(css[1]).toBe("1px");
+    }
+    expect(parseFloat(css[2] ?? "0")).toBeGreaterThanOrEqual(8);
+    expect(parseFloat(css[3] ?? "0")).toBeGreaterThanOrEqual(8);
+  }
+  expect(await layoutFaults(page)).toEqual([]);
+};
+
+test("2310-S1 each AI tool is a separated row with Remove beside its name", async ({
+  page,
+}) => {
+  await separated(page);
+});
+
+test("2310-S2 the separated rows hold on a wide dark screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await separated(page);
 });
