@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "26fe3d630f3aa1a78011d408e61c144394dd4556386f48ab993d2587881d7f36";
+  "9590eda02cb0ed7f33ad6453dbfe7537220ed76566169a092463aa179a430d37";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "whats-new-fits-the-window",
+    date: "2026-12-30",
+    kind: "fix",
+    text: "What's new now uses the width of a big screen, and its Got it button stays in view while the list scrolls.",
+  },
   {
     id: "opens-when-connection-fails",
     date: "2026-12-29",

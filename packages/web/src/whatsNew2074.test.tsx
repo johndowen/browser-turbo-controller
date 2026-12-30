@@ -94,24 +94,27 @@ describe("2077 What's new lists everything", () => {
     const html = renderToStaticMarkup(
       <WhatsNewDialog items={WHATS_NEW} onGotIt={() => undefined} />,
     );
-    expect(html).toContain('class="dialog onboarding"');
+    expect(html).toContain('class="dialog whats-new"');
     expect(html.match(/<li>/g)?.length).toBe(WHATS_NEW.length);
     expect(html.indexOf("<h3>New</h3>")).toBeLessThan(
       html.indexOf("<h3>Fixed</h3>"),
     );
-    const css = readFileSync(new URL("./forms.css", import.meta.url), "utf8");
-    const rule = /\.onboarding \{[^}]*\}/.exec(css)?.[0] ?? "";
+    const css = readFileSync(
+      new URL("./components.css", import.meta.url),
+      "utf8",
+    );
+    const rule = /\.whats-new__list \{[^}]*\}/.exec(css)?.[0] ?? "";
     expect(rule).toContain("overflow-y: auto;");
     expect(rule).toContain("overscroll-behavior: contain;");
   });
   it("2077-S4 the list starts with the What's new in Settings item", () => {
-    expect(WHATS_NEW[13]).toEqual({
+    expect(WHATS_NEW[14]).toEqual({
       id: "debrief-written",
       date: "2026-12-28",
       kind: "feature",
       text: "Every Ride now has a debrief, worked out by btc itself.",
     });
-    expect(WHATS_NEW.length).toBe(115);
+    expect(WHATS_NEW.length).toBe(116);
   });
   it("2077-S6 each group is newest first and Got it saves the newest item", () => {
     const J = [
@@ -134,7 +137,7 @@ describe("2077 What's new lists everything", () => {
 });
 
 it("2185-S3 the home screen line is in the list", () => {
-  expect(WHATS_NEW[12]).toEqual({
+  expect(WHATS_NEW[13]).toEqual({
     id: "home-screen",
     date: "2026-12-28",
     kind: "feature",
@@ -149,7 +152,7 @@ it("2195-S4 the newest item says a swipe back, Back or the menu closes pages", (
     kind: "feature",
     text: "A Ride, a Workout or your Account page now also closes with a swipe back, the browser's Back or a tap on its screen in the menu.",
   });
-  expect(WHATS_NEW.length).toBe(115);
+  expect(WHATS_NEW.length).toBe(116);
 });
 
 it("2202-S4 the newest item names the route average switch and the plain route", () => {
@@ -282,21 +285,62 @@ it("2235-S3 the Calendar card's credit sits inside the street map box in glass",
 });
 
 it("2241-S2 the newest item names the roomier big-screen Calendar", () => {
-  expect(WHATS_NEW[1]).toEqual({
+  expect(WHATS_NEW[2]).toEqual({
     id: "calendar-big-screen",
     date: "2026-12-29",
     kind: "feature",
     text: "On a computer the Calendar's week is roomier: each Ride is a larger card with three numbers, and clicking it opens the Ride.",
   });
-  expect(WHATS_NEW.length).toBe(115);
+  expect(WHATS_NEW.length).toBe(116);
 });
 
 it("2248-S3 the newest item names the app opening when the connection fails", () => {
-  expect(WHATS_NEW[0]).toEqual({
+  expect(WHATS_NEW[1]).toEqual({
     id: "opens-when-connection-fails",
     date: "2026-12-29",
     kind: "fix",
     text: "The app opens again on a phone when the connection fails, instead of showing a Safari error page.",
   });
-  expect(WHATS_NEW.length).toBe(115);
+  expect(WHATS_NEW.length).toBe(116);
+});
+
+describe("2261 What's new fits the window", () => {
+  const css = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
+  it("2261-S3 the dialog is a wide column with a scrolling list and a fixed Got it", () => {
+    const html = renderToStaticMarkup(
+      <WhatsNewDialog items={[I[1], I[0]]} onGotIt={() => undefined} />,
+    );
+    expect(html).toContain('class="dialog whats-new"');
+    expect(html).toContain(
+      '<h2>What&#x27;s new</h2><div class="whats-new__list" tabindex="0" role="region" aria-label="Changes"><h3>New</h3>',
+    );
+    expect(html).toContain(
+      '</ul></div><div class="whats-new__actions"><button type="button" class="btn btn--primary">Got it</button></div>',
+    );
+    expect(html).not.toContain("onboarding");
+    const rule =
+      /\.whats-new \{[^}]*\}/.exec(css("./components.css"))?.[0] ?? "";
+    for (const d of [
+      "display: flex;",
+      "flex-direction: column;",
+      "width: min(100% - var(--space-4) * 2, 960px);",
+      "max-width: none;",
+      "max-height: calc(100dvh - var(--space-4) * 2);",
+    ])
+      expect(rule).toContain(d);
+    const list =
+      /\.whats-new__list \{[^}]*\}/.exec(css("./components.css"))?.[0] ?? "";
+    expect(list).toContain("min-height: 0;");
+    const on = /\.onboarding \{[^}]*\}/.exec(css("./forms.css"))?.[0] ?? "";
+    expect(on).toContain("width: min(100% - var(--space-4) * 2, 480px);");
+  });
+  it("2261-S4 the newest item names the fit", () => {
+    expect(WHATS_NEW[0]).toEqual({
+      id: "whats-new-fits-the-window",
+      date: "2026-12-30",
+      kind: "fix",
+      text: "What's new now uses the width of a big screen, and its Got it button stays in view while the list scrolls.",
+    });
+    expect(WHATS_NEW.length).toBe(116);
+  });
 });
