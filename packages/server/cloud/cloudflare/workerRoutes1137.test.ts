@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import accountHandler from "../../api/account.js";
+import aiToolsHandler from "../../api/ai-tools.js";
 import calendarHandler from "../../api/calendar.js";
 import fitnessHandler from "../../api/fitness.js";
 import plansHandler from "../../api/records-plans.js";
@@ -220,4 +221,10 @@ test("2177-S4 the owner rule says nothing about a Ride is sent to an AI", async 
       readFileSync(root(f), "utf8").includes("workerRoutes1137.test.ts"),
       true,
     );
+});
+
+test("2301-S3 the Vercel ai-tools function answers 503 without accounts set up", async () => {
+  const got = await vercel(aiToolsHandler, {}, {});
+  assert.equal(got.status, 503);
+  assert.deepEqual(got.body, { error: "Accounts are not set up." });
 });

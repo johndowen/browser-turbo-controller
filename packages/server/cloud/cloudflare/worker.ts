@@ -1,11 +1,17 @@
 import { createClerkClient } from "@clerk/backend";
 import { handleHandshake } from "@turbo/core";
 import { handleDeleteAccount } from "../../api/_lib/account.js";
-import { clerkAuth, clerkOAuthAuth } from "../../api/_lib/auth.js";
+import { aiToolGate, handleAiTools } from "../../api/_lib/aiTools.js";
+import {
+  clerkAppName,
+  clerkAuth,
+  clerkOAuthAuth,
+} from "../../api/_lib/auth.js";
 import { handleCalendarRange } from "../../api/_lib/calendarRange.js";
 import { handleFitness } from "../../api/_lib/dailyFitness.js";
 import {
   neonAccountDb,
+  neonAiToolsDb,
   neonDailyFitnessDb,
   neonDb,
   neonPlanRecordsDb,
@@ -192,6 +198,11 @@ const routes: Record<
   "/api/mcp": (request, _env, secretKey, databaseUrl) =>
     handleMcp(request, {
       verify: clerkOAuthAuth(secretKey).verify,
+      allow: aiToolGate(
+        neonAiToolsDb(databaseUrl),
+        clerkAppName(secretKey),
+        () => Date.now(),
+      ),
       tools: [
         ...rideTools(
           neonRideRecordsDb(databaseUrl),
@@ -222,6 +233,17 @@ const routes: Record<
         ),
       ],
     }),
+  "/api/ai-tools": async (request, _env, secretKey, databaseUrl) => {
+    const { status, body } = await handleAiTools(
+      {
+        method: request.method,
+        authorization: authorization(request),
+        query: { clientId: param(request, "clientId") },
+      },
+      { auth: clerkAuth(secretKey), db: neonAiToolsDb(databaseUrl) },
+    );
+    return json(status, body);
+  },
   "/api/me": (request, _env, secretKey, databaseUrl) =>
     withReadBytes(request, () => me(request, secretKey, databaseUrl)),
   "/api/records-rides": (request, env, secretKey, databaseUrl) =>

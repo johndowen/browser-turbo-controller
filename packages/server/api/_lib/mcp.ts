@@ -15,6 +15,7 @@ export interface McpTool {
 
 export interface McpDeps {
   verify(token: string): Promise<Identity | null>;
+  allow?(identity: Identity): Promise<boolean>;
   readonly tools?: readonly McpTool[];
 }
 
@@ -67,6 +68,24 @@ export const handleMcp = async (
   if (!match?.[1]) return unauthorized(origin);
   const identity = await deps.verify(match[1]);
   if (!identity) return unauthorized(origin);
+  try {
+    if (deps.allow && !(await deps.allow(identity)))
+      return reply(403, {
+        jsonrpc: "2.0",
+        id: null,
+        error: {
+          code: -32001,
+          message:
+            "This AI tool was removed from this btc account in Settings.",
+        },
+      });
+  } catch {
+    return reply(503, {
+      jsonrpc: "2.0",
+      id: null,
+      error: { code: -32603, message: "Internal error" },
+    });
+  }
   if (request.method !== "POST")
     return new Response(null, { status: 405, headers: { allow: "POST" } });
   const message = await parseMessage(request);
