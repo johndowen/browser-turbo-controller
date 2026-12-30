@@ -36,6 +36,11 @@ export const forecastTools = (
       const keepFatigue = Math.exp(-1 / FATIGUE_DAYS);
       let fitness = last.fitness;
       let fatigue = last.fatigue;
+      if (last.day === today) {
+        const todays = planned.get(today) ?? 0;
+        fitness += todays * (1 - keepFitness);
+        fatigue += todays * (1 - keepFatigue);
+      }
       const days: unknown[] = [];
       const end = addDay(today, DAYS);
       for (let d = addDay(last.day, 1); d <= end; d = addDay(d, 1)) {
