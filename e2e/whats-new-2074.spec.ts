@@ -50,6 +50,9 @@ async function checkFit(
 ) {
   const dialog = page.getByRole("dialog", { name: "What's new" });
   await expect(dialog).toBeVisible();
+  await dialog.evaluate((d) =>
+    Promise.all(d.getAnimations().map((a) => a.finished)),
+  );
   const r = await dialog.evaluate(
     (d, win) => {
       const box = (e: Element) => {
@@ -115,7 +118,10 @@ async function checkFit(
   expect(r.scrollerHasH2).toBe(false);
   expect(r.scrollerHasGot).toBe(false);
   expect(
-    Math.abs(r.width - Math.min(960, size.width - 32)),
+    Math.abs(
+      r.width -
+        (size.width < 1024 ? size.width : Math.min(960, size.width - 32)),
+    ),
   ).toBeLessThanOrEqual(1);
   expect(r.liOk).toBe(true);
   expect(r.ulOk).toBe(true);
@@ -191,4 +197,112 @@ test("2295-S4 What's new opens without a frame and the keyboard shows one", asyn
   await expect(dialog.locator(".whats-new__item").first()).toContainText(
     first.title ?? "",
   );
+});
+
+const FIRST_DATE = first.date;
+
+async function openSheet(page: import("@playwright/test").Page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fakeAccount(page, {
+    whatsNewSeen: false,
+    days: [
+      {
+        date: FIRST_DATE,
+        load: 40,
+        fitness: 10,
+        fatigue: 10,
+        form: 0,
+      },
+    ],
+  });
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", { name: "What's new" });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+test("2302-S2 on a phone What's new is a bottom sheet and on a computer a card", async ({
+  page,
+}) => {
+  const dialog = await openSheet(page);
+  await dialog.evaluate((d) =>
+    Promise.all(d.getAnimations().map((a) => a.finished)),
+  );
+  const r = await dialog.evaluate((d) => {
+    const b = d.getBoundingClientRect();
+    const s = getComputedStyle(d);
+    const list = d.querySelector(".whats-new__list");
+    if (!list) throw new Error("no list");
+    const last = list.lastElementChild?.getBoundingClientRect();
+    const lb = list.getBoundingClientRect();
+    const pad = Number.parseFloat(getComputedStyle(list).paddingBottom);
+    const btn = d
+      .querySelector(".whats-new__actions .btn")
+      ?.getBoundingClientRect();
+    return {
+      left: b.left,
+      right: b.right,
+      bottom: b.bottom,
+      top: b.top,
+      tl: s.borderTopLeftRadius,
+      tr: s.borderTopRightRadius,
+      bl: s.borderBottomLeftRadius,
+      br: s.borderBottomRightRadius,
+      fits: list.scrollHeight <= list.clientHeight,
+      gap: lb.bottom - pad - (last?.bottom ?? 0),
+      btn: btn?.bottom ?? 0,
+    };
+  });
+  expect(Math.abs(r.left)).toBeLessThanOrEqual(1);
+  expect(Math.abs(r.right - 390)).toBeLessThanOrEqual(1);
+  expect(Math.abs(r.bottom - 844)).toBeLessThanOrEqual(1);
+  expect(r.top).toBeGreaterThan(0);
+  expect([r.tl, r.tr, r.bl, r.br]).toEqual(["22px", "22px", "0px", "0px"]);
+  expect(r.fits).toBe(true);
+  expect(Math.abs(r.gap)).toBeLessThanOrEqual(1);
+  expect(r.btn).toBeLessThanOrEqual(821);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  const w = await dialog.evaluate((d) => {
+    const b = d.getBoundingClientRect();
+    const s = getComputedStyle(d);
+    return {
+      width: b.width,
+      cx: b.left + b.width / 2,
+      cy: b.top + b.height / 2,
+      radii: [
+        s.borderTopLeftRadius,
+        s.borderTopRightRadius,
+        s.borderBottomLeftRadius,
+        s.borderBottomRightRadius,
+      ],
+    };
+  });
+  expect(w.width).toBe(960);
+  expect(Math.abs(w.cx - 683)).toBeLessThanOrEqual(1);
+  expect(Math.abs(w.cy - 384)).toBeLessThanOrEqual(1);
+  expect(w.radii).toEqual(["12px", "12px", "12px", "12px"]);
+});
+
+test("2302-S3 the sheet slides up and reduced motion shows it still", async ({
+  page,
+}) => {
+  const dialog = await openSheet(page);
+  expect(await dialog.evaluate((d) => getComputedStyle(d).animationName)).toBe(
+    "whats-new-up",
+  );
+});
+
+test("2302-S3 reduced motion shows the sheet without moving", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const dialog = await openSheet(page);
+  const r = await dialog.evaluate((d) => ({
+    name: getComputedStyle(d).animationName,
+    count: d.getAnimations().length,
+    bottom: d.getBoundingClientRect().bottom,
+  }));
+  expect(r.name).toBe("none");
+  expect(r.count).toBe(0);
+  expect(Math.abs(r.bottom - 844)).toBeLessThanOrEqual(1);
 });

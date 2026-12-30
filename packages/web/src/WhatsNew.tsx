@@ -147,6 +147,7 @@ export function WhatsNewDialog({
     <Dialog
       label="What's new"
       className="whats-new"
+      backdropClassName="whats-new-backdrop"
       boxRef={box}
       onKeyDown={onKeyDown}
     >
