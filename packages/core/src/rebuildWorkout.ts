@@ -156,7 +156,7 @@ function coarseRebuild(
       for (let k = i; k < j; k++) w[k] = (COAST_FLOOR * ftp) / 100;
     i = j;
   }
-  const blocks: { start: number; end: number }[] = [];
+  const blocks: Span[] = [];
   for (let s = 0; s < w.length; s += seconds)
     blocks.push({ start: s, end: Math.min(w.length, s + seconds) });
   const last = blocks[blocks.length - 1];
@@ -165,7 +165,7 @@ function coarseRebuild(
     prev.end = last.end;
     blocks.pop();
   }
-  const steps: { start: number; end: number }[] = [];
+  const steps: Span[] = [];
   for (const b of blocks) {
     const step = steps[steps.length - 1];
     if (
