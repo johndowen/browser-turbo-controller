@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button, Section } from "./components.js";
 import { askConfirm } from "./confirm.js";
 
@@ -101,6 +101,43 @@ export function AiToolsSection({
   };
 
   const tools = query.data;
+  let listing: ReactNode;
+  if (query.isError) {
+    listing = <p role="alert">Your AI tools could not be loaded.</p>;
+  } else if (!tools) {
+    listing = (
+      <p role="status" className="muted">
+        Loading AI tools…
+      </p>
+    );
+  } else if (tools.length === 0) {
+    listing = <p className="muted">No AI tool has used your account.</p>;
+  } else {
+    listing = (
+      <ul className="ai-tools" ref={list} tabIndex={-1}>
+        {tools.map((tool) => (
+          <li className="ai-tools__item" key={tool.clientId}>
+            <span className="ai-tools__label">
+              {labelOf(tool)}
+              <br />
+              <span className="muted">
+                Last used {new Date(tool.lastUsedAt).toLocaleString()}
+              </span>
+            </span>
+            <Button
+              compact
+              aria-label={`Remove ${labelOf(tool)}`}
+              disabled={busy === tool.clientId}
+              aria-busy={busy === tool.clientId}
+              onClick={() => void remove(tool)}
+            >
+              Remove
+            </Button>
+          </li>
+        ))}
+      </ul>
+    );
+  }
   return (
     <Section title="AI tools">
       <div ref={body}>
@@ -112,38 +149,7 @@ export function AiToolsSection({
           Remove stops a tool at btc. Its approval stays with the sign-in
           service, where you can remove it too.
         </p>
-        {query.isError ? (
-          <p role="alert">Your AI tools could not be loaded.</p>
-        ) : !tools ? (
-          <p role="status" className="muted">
-            Loading AI tools…
-          </p>
-        ) : tools.length === 0 ? (
-          <p className="muted">No AI tool has used your account.</p>
-        ) : (
-          <ul className="ai-tools" ref={list} tabIndex={-1}>
-            {tools.map((tool) => (
-              <li className="ai-tools__item" key={tool.clientId}>
-                <span className="ai-tools__label">
-                  {labelOf(tool)}
-                  <br />
-                  <span className="muted">
-                    Last used {new Date(tool.lastUsedAt).toLocaleString()}
-                  </span>
-                </span>
-                <Button
-                  compact
-                  aria-label={`Remove ${labelOf(tool)}`}
-                  disabled={busy === tool.clientId}
-                  aria-busy={busy === tool.clientId}
-                  onClick={() => void remove(tool)}
-                >
-                  Remove
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
+        {listing}
         {failed ? <p role="alert">{failed}</p> : null}
       </div>
     </Section>
