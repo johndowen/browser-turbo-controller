@@ -915,6 +915,7 @@ export function App() {
                           name: plan.name,
                           text: plan.text,
                           ...(plan.rebuilt ? { rebuilt: true } : {}),
+                          ...(plan.smoothed ? { smoothed: plan.smoothed } : {}),
                         })
                       }
                     />

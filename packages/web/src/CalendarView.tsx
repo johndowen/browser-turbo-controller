@@ -127,7 +127,15 @@ export function CalendarView({
   onOpenConnections?: (() => void) | undefined;
   onStartRide: () => void;
   onRidePlan?:
-    | ((plan: { name: string; text: string; rebuilt?: boolean }) => void)
+    | ((plan: {
+        name: string;
+        text: string;
+        rebuilt?: boolean;
+        smoothed?: readonly {
+          readonly seconds: number;
+          readonly text: string;
+        }[];
+      }) => void)
     | undefined;
   narrow?: boolean | undefined;
   today?: string | undefined;

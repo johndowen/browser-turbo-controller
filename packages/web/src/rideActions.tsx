@@ -131,7 +131,12 @@ export function useRideActions(
   onError: (message: string) => void,
   fetchRide?: (id: string) => Promise<string[] | null>,
   today?: {
-    onRide: (plan: { name: string; text: string; rebuilt?: boolean }) => void;
+    onRide: (plan: {
+      name: string;
+      text: string;
+      rebuilt?: boolean;
+      smoothed?: readonly { readonly seconds: number; readonly text: string }[];
+    }) => void;
     inAccount: (id: string) => boolean;
     ftp: number | null;
   },
@@ -174,6 +179,21 @@ export function useRideActions(
         : null;
       clearBusy();
       if (rebuilt?.ok) {
+        if (read && ride.outdoor) {
+          const smoothed = [3, 5, 10, 20, 30].flatMap((seconds) => {
+            const one = rebuildWorkout(read.samples, today.ftp ?? 0, {
+              smoothingSeconds: seconds,
+            });
+            return one.ok ? [{ seconds, text: one.text }] : [];
+          });
+          today.onRide({
+            name: ride.name,
+            text: rebuilt.text,
+            rebuilt: true,
+            smoothed,
+          });
+          return;
+        }
         today.onRide({ name: ride.name, text: rebuilt.text, rebuilt: true });
         return;
       }

@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "fcf5fd34c9c9d47c435cba2c8d5f67e20a504fe279d24415c3b83dd46ee7eefc";
+  "f858356d72af84431e97c6173c235533f389bd291477f9245e5d6468e5197f9c";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "ride-today-rebuilt",
+    date: "2026-12-30",
+    kind: "feature",
+    text: "Ride today now also works on Rides brought in from another app and on outdoor Rides, with a Workout rebuilt from the power you held.",
+  },
   {
     id: "ai-tool-reads-rides",
     date: "2026-12-30",

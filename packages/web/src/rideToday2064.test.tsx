@@ -279,7 +279,18 @@ it("2273-S2 Ride today on an outdoor Ride rebuilds at 3-second smoothing without
   expect(() => w.view("out_1")).not.toThrow();
   await w.run("out_1");
   expect(w.plans).toEqual([
-    { name: "Ride out_1", text: "-10m 80%\n-30s 40%\n-5m 120%", rebuilt: true },
+    {
+      name: "Ride out_1",
+      text: "-10m 80%\n-30s 40%\n-5m 120%",
+      rebuilt: true,
+      smoothed: [
+        { seconds: 3, text: "-10m 80%\n-30s 40%\n-5m 120%" },
+        { seconds: 5, text: "-10m 80%\n-30s 40%\n-5m 120%" },
+        { seconds: 10, text: "-10m 80%\n-30s 40%\n-5m 120%" },
+        { seconds: 20, text: "-10m 80%\n-20s 40%\n-20s 80%\n-4m50s 120%" },
+        { seconds: 30, text: "-10m 80%\n-30s 40%\n-5m 120%" },
+      ],
+    },
   ]);
   expect(w.asked).toEqual(["out_1"]);
   expect(w.view("out_1").message).toBeNull();
@@ -304,4 +315,44 @@ it("2273-S2 Ride today on an outdoor Ride rebuilds at 3-second smoothing without
     failed: true,
   });
   expect(bare.plans).toEqual([]);
+});
+
+it("2287-S1 an outdoor Ride's plan carries its Workout at every smoothing", async () => {
+  const line = importedLine(
+    (s) => (s < 600 ? 200 : s < 690 ? 0 : s < 990 ? 300 : s < 998 ? 0 : 300),
+    { seconds: 1290, speed: (s) => (s >= 600 && s < 660 ? 0 : 8) },
+  );
+  const w = await world(true, [async () => [line]], 250, true);
+  expect(() => w.view("out_1")).not.toThrow();
+  await w.run("out_1");
+  expect(w.asked).toEqual(["out_1"]);
+  expect(w.plans).toEqual([
+    {
+      name: "Ride out_1",
+      text: "-10m 80%\n-30s 40%\n-5m 120%\n-9s 40%\n-4m51s 120%",
+      rebuilt: true,
+      smoothed: [
+        {
+          seconds: 3,
+          text: "-10m 80%\n-30s 40%\n-5m 120%\n-9s 40%\n-4m51s 120%",
+        },
+        {
+          seconds: 5,
+          text: "-10m 80%\n-30s 40%\n-5m 120%\n-5s 40%\n-5s 72%\n-4m50s 120%",
+        },
+        {
+          seconds: 10,
+          text: "-10m 80%\n-30s 40%\n-5m 120%\n-10s 24%\n-4m50s 120%",
+        },
+        {
+          seconds: 20,
+          text: "-10m 80%\n-20s 40%\n-20s 80%\n-4m40s 120%\n-20s 72%\n-4m50s 120%",
+        },
+        {
+          seconds: 30,
+          text: "-10m 80%\n-30s 40%\n-5m 120%\n-30s 88%\n-4m30s 120%",
+        },
+      ],
+    },
+  ]);
 });

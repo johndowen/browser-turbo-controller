@@ -109,7 +109,15 @@ export function RideHistory({
   accountRange?: CalendarRange | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
   onRidePlan?:
-    | ((plan: { name: string; text: string; rebuilt?: boolean }) => void)
+    | ((plan: {
+        name: string;
+        text: string;
+        rebuilt?: boolean;
+        smoothed?: readonly {
+          readonly seconds: number;
+          readonly text: string;
+        }[];
+      }) => void)
     | undefined;
   loadRide?: ((id: string) => Promise<AccountRideAnswer>) | undefined;
   loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
