@@ -4,6 +4,8 @@ import {
   isOutdoorRideId,
   type Library,
   type RideSummary,
+  readOutdoorRide,
+  rebuildWorkout,
   uploadRide,
 } from "@turbo/core";
 import { useState } from "react";
@@ -44,7 +46,12 @@ export function rideActionsFor(
     startUpload: () => void;
     remove?: () => void;
     retry?: () => void;
-    rideToday?: { run: () => void; busy: boolean; failed: boolean };
+    rideToday?: {
+      run: () => void;
+      busy: boolean;
+      failed: boolean;
+      reason?: string | undefined;
+    };
   },
 ): { actions: RideAction[]; message: RideActionMessage | null } {
   const actions: RideAction[] = [
@@ -101,9 +108,11 @@ export function rideActionsFor(
       run: state.remove,
     });
   const todayMessage =
-    state.rideToday?.failed === true
-      ? { text: TODAY_FAILED, failed: true }
-      : null;
+    state.rideToday?.reason !== undefined
+      ? { text: state.rideToday.reason, failed: true }
+      : state.rideToday?.failed === true
+        ? { text: TODAY_FAILED, failed: true }
+        : null;
   const message =
     todayMessage ??
     (state.upload && state.upload !== "busy" ? state.upload : null);
@@ -122,33 +131,55 @@ export function useRideActions(
   onError: (message: string) => void,
   fetchRide?: (id: string) => Promise<string[] | null>,
   today?: {
-    onRide: (plan: { name: string; text: string }) => void;
+    onRide: (plan: { name: string; text: string; rebuilt?: boolean }) => void;
     inAccount: (id: string) => boolean;
+    ftp: number | null;
   },
 ) {
   const [todayState, setTodayState] = useState<
     Record<string, "busy" | "failed">
   >({});
+  const [todayReason, setTodayReason] = useState<Record<string, string>>({});
   const rideToday = async (ride: RideSummary) => {
     if (!today) return;
     setTodayState((t) => ({ ...t, [ride.id]: "busy" }));
+    setTodayReason(({ [ride.id]: _old, ...rest }) => rest);
     try {
       const lines = today.inAccount(ride.id)
         ? ((await fetchRide?.(ride.id)) ?? null)
         : await waiting.lines(ride.id);
       if (!lines) throw new Error(TODAY_FAILED);
       const start: unknown = JSON.parse(lines[0] ?? "");
+      const clearBusy = () =>
+        setTodayState(({ [ride.id]: _gone, ...rest }) => rest);
       if (
-        typeof start !== "object" ||
-        start === null ||
-        !("name" in start) ||
-        !("text" in start) ||
-        typeof start.name !== "string" ||
-        typeof start.text !== "string"
-      )
-        throw new Error(TODAY_FAILED);
-      setTodayState(({ [ride.id]: _gone, ...rest }) => rest);
-      today.onRide({ name: start.name, text: start.text });
+        typeof start === "object" &&
+        start !== null &&
+        "name" in start &&
+        "text" in start &&
+        typeof start.name === "string" &&
+        typeof start.text === "string"
+      ) {
+        clearBusy();
+        today.onRide({ name: start.name, text: start.text });
+        return;
+      }
+      const read = readOutdoorRide(lines);
+      const rebuilt = read
+        ? rebuildWorkout(read.samples, today.ftp ?? 0)
+        : null;
+      clearBusy();
+      if (rebuilt?.ok) {
+        today.onRide({ name: ride.name, text: rebuilt.text, rebuilt: true });
+        return;
+      }
+      setTodayReason((r) => ({
+        ...r,
+        [ride.id]:
+          rebuilt?.reason === "no-ftp"
+            ? "Set your FTP in Settings to rebuild a Workout from this Ride."
+            : "This Ride has no power to rebuild a Workout from.",
+      }));
     } catch {
       setTodayState((t) => ({ ...t, [ride.id]: "failed" }));
     }
@@ -213,6 +244,7 @@ export function useRideActions(
               run: () => void rideToday(ride),
               busy: todayState[ride.id] === "busy",
               failed: todayState[ride.id] === "failed",
+              reason: todayReason[ride.id],
             },
           }
         : {}),

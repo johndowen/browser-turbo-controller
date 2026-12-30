@@ -7,7 +7,7 @@ import { type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import uPlot from "uplot";
 import { rideBestsLoader } from "./accountAnswers.js";
 import { useAccountAuth } from "./accountAuth.js";
-import { useAccountSettings } from "./accountSettings.js";
+import { riderSettings, useAccountSettings } from "./accountSettings.js";
 import { energyText } from "./energySetting.js";
 import type { RideCommands, WaitingRides } from "./waitingRides.js";
 import "uplot/dist/uPlot.min.css";
@@ -108,7 +108,9 @@ export function RideHistory({
   onChanged?: () => void;
   accountRange?: CalendarRange | undefined;
   downloadRide?: ((id: string) => Promise<string[] | null>) | undefined;
-  onRidePlan?: ((plan: { name: string; text: string }) => void) | undefined;
+  onRidePlan?:
+    | ((plan: { name: string; text: string; rebuilt?: boolean }) => void)
+    | undefined;
   loadRide?: ((id: string) => Promise<AccountRideAnswer>) | undefined;
   loadRideBests?: (() => Promise<readonly RideBests[] | null>) | undefined;
 }) {
@@ -170,7 +172,11 @@ export function RideHistory({
     setError,
     downloadRide,
     onRidePlan
-      ? { onRide: onRidePlan, inAccount: (id) => accountIds.has(id) }
+      ? {
+          onRide: onRidePlan,
+          inAccount: (id) => accountIds.has(id),
+          ftp: riderSettings(library, {}).ftp,
+        }
       : undefined,
   );
 

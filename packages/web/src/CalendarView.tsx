@@ -126,7 +126,9 @@ export function CalendarView({
   onOpenSettings: () => void;
   onOpenConnections?: (() => void) | undefined;
   onStartRide: () => void;
-  onRidePlan?: ((plan: { name: string; text: string }) => void) | undefined;
+  onRidePlan?:
+    | ((plan: { name: string; text: string; rebuilt?: boolean }) => void)
+    | undefined;
   narrow?: boolean | undefined;
   today?: string | undefined;
   initialRides?: RideSummary[] | undefined;
@@ -302,6 +304,7 @@ export function CalendarView({
           onRide: onRidePlan,
           inAccount: (id) =>
             accountRange?.rides.some((r) => r.id === id) ?? false,
+          ftp,
         }
       : undefined,
   );

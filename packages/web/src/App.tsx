@@ -914,6 +914,7 @@ export function App() {
                           kind: "new",
                           name: plan.name,
                           text: plan.text,
+                          ...(plan.rebuilt ? { rebuilt: true } : {}),
                         })
                       }
                     />
