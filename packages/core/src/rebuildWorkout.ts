@@ -1,6 +1,11 @@
 export interface PowerSample {
   readonly ts: number;
   readonly power: number | null;
+  readonly speed?: number | null;
+}
+
+export interface RebuildOptions {
+  readonly smoothingSeconds?: number;
 }
 
 export type RebuiltWorkout =
@@ -9,6 +14,10 @@ export type RebuiltWorkout =
 
 export const MIN_POWER_SECONDS = 60;
 const SMOOTH_HALF = 7;
+const FINE_SMOOTHING_SECONDS = 3;
+const FINE_MIN_PIECE_SECONDS = 10;
+const FINE_ROUND_SECONDS = 3;
+const COAST_FLOOR = 40;
 const SEED_SECONDS = 5;
 const TOLERANCE = 3;
 const MAX_SLOPE = 0.5;
@@ -122,25 +131,34 @@ function repeats(lines: readonly string[]): string {
 export function rebuildWorkout(
   samples: readonly PowerSample[],
   ftp: number,
+  options: RebuildOptions = {},
 ): RebuiltWorkout {
+  const fine =
+    options.smoothingSeconds !== undefined &&
+    options.smoothingSeconds <= FINE_SMOOTHING_SECONDS;
+  const smoothHalf =
+    options.smoothingSeconds === undefined
+      ? SMOOTH_HALF
+      : Math.max(0, Math.floor(options.smoothingSeconds / 2));
+  const minPiece = fine ? FINE_MIN_PIECE_SECONDS : MIN_PIECE_SECONDS;
+  const roundSeconds = fine ? FINE_ROUND_SECONDS : ROUND_SECONDS;
   if (!Number.isFinite(ftp) || ftp <= 0) return { ok: false, reason: "no-ftp" };
   const w = [...samples]
     .sort((a, b) => a.ts - b.ts)
-    .map((s) => s.power)
-    .filter(
-      (power): power is number =>
-        typeof power === "number" && Number.isFinite(power) && power > 0,
-    );
+    .flatMap((s): number[] => {
+      const power =
+        typeof s.power === "number" && Number.isFinite(s.power) ? s.power : 0;
+      if (typeof s.speed === "number")
+        return s.speed > 0 ? [Math.max(0, power)] : [];
+      return power > 0 ? [power] : [];
+    });
   const n = w.length;
   if (w.filter((v) => v > 0).length < MIN_POWER_SECONDS)
     return { ok: false, reason: "no-power" };
 
   const m = w.map((_, i) =>
     median(
-      w.slice(
-        Math.max(0, i - SMOOTH_HALF),
-        Math.min(n - 1, i + SMOOTH_HALF) + 1,
-      ),
+      w.slice(Math.max(0, i - smoothHalf), Math.min(n - 1, i + smoothHalf) + 1),
     ),
   );
 
@@ -188,7 +206,7 @@ export function rebuildWorkout(
 
   for (;;) {
     if (pieces.length <= 1) break;
-    const idx = pieces.findIndex((p) => p.end - p.start < MIN_PIECE_SECONDS);
+    const idx = pieces.findIndex((p) => p.end - p.start < minPiece);
     if (idx < 0) break;
     const piece = at(pieces, idx);
     const level = mean(m, piece.start, piece.end);
@@ -205,6 +223,33 @@ export function rebuildWorkout(
     } else if (after) {
       after.start = piece.start;
       pieces.splice(idx, 1);
+    }
+  }
+
+  if (fine) {
+    for (let i = 0; i + 1 < pieces.length; i++) {
+      const a = at(pieces, i);
+      const b = at(pieces, i + 1);
+      const la = mean(w, a.start, a.end);
+      const lb = mean(w, b.start, b.end);
+      let bestAt = a.end;
+      let bestErr = Infinity;
+      const lo = Math.max(a.start + 1, a.end - SEED_SECONDS);
+      const hi = Math.min(b.end - 1, a.end + SEED_SECONDS);
+      for (let at2 = lo; at2 <= hi; at2++) {
+        let err = 0;
+        for (let k = lo - SEED_SECONDS; k < hi + SEED_SECONDS; k++) {
+          if (k < a.start || k >= b.end) continue;
+          const d = (w[k] ?? 0) - (k < at2 ? la : lb);
+          err += d * d;
+        }
+        if (err < bestErr) {
+          bestErr = err;
+          bestAt = at2;
+        }
+      }
+      a.end = bestAt;
+      b.start = bestAt;
     }
   }
 
@@ -255,12 +300,15 @@ export function rebuildWorkout(
     ];
   }
 
-  const round = (s: number) => ROUND_SECONDS * Math.round(s / ROUND_SECONDS);
+  const round = (s: number) => roundSeconds * Math.round(s / roundSeconds);
   const lines: string[] = [];
   for (const p of shaped) {
     const seconds = round(p.end === n ? n : p.end) - round(p.start);
     if (seconds <= 0) continue;
-    const target = p.kind === "ramp" ? `ramp ${p.from}-${p.to}%` : `${p.from}%`;
+    const target =
+      p.kind === "ramp"
+        ? `ramp ${p.from}-${p.to}%`
+        : `${fine ? Math.max(COAST_FLOOR, p.from) : p.from}%`;
     lines.push(`-${formatDuration(seconds)} ${target}`);
   }
   return { ok: true, text: repeats(lines) };

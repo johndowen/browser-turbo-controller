@@ -79,6 +79,7 @@ async function world(
   inAccount: boolean,
   fetchAnswers: (() => Promise<string[] | null>)[],
   ftp: number | null = null,
+  outdoor = false,
 ) {
   const store = memoryLibraryStore();
   await store.putWorkout({ id: "w1", name: "Sweet", text: "Warmup\n-10m 90%" });
@@ -96,7 +97,7 @@ async function world(
     asked.push(id);
     return (fetchAnswers.shift() ?? (async () => null))();
   };
-  const ride = (id: string) => summary(id, false);
+  const ride = (id: string) => summary(id, outdoor);
   let current: ReturnType<typeof useRideActions> | null = null;
   const probe = (
     <Probe
@@ -185,7 +186,7 @@ it("2064-S4 a Ride only on the device rides from its own Ride File", async () =>
   expect(w.asked).toEqual([]);
 });
 
-it("2064-S5 Ride History offers Ride today once, for the indoor Ride", async () => {
+it("2064-S5 Ride History offers Ride today for each account Ride, indoor or outdoor", async () => {
   const library = await Library.open(memoryLibraryStore(), () => "id");
   const files = memoryRideFileStore();
   const html = renderToStaticMarkup(
@@ -202,23 +203,26 @@ it("2064-S5 Ride History offers Ride today once, for the indoor Ride", async () 
       }}
     />,
   );
-  expect(html.split(">Ride today<").length - 1).toBe(1);
+  expect(html.split(">Ride today<").length - 1).toBe(2);
 });
 
-const importedLine = (power: (second: number) => number | null) =>
+const importedLine = (
+  power: (second: number) => number | null,
+  more: { seconds?: number; speed?: (second: number) => number | null } = {},
+) =>
   JSON.stringify({
     type: "outdoor-ride",
     ts: 1,
     ride: {
       identity: "imp_1",
       startedAt: 1000,
-      indoor: true,
-      samples: Array.from({ length: 1200 }, (_, ts) => ({
+      ...(more.speed ? {} : { indoor: true }),
+      samples: Array.from({ length: more.seconds ?? 1200 }, (_, ts) => ({
         ts,
         power: power(ts),
         heartRate: null,
         cadence: null,
-        speed: null,
+        speed: more.speed ? more.speed(ts) : null,
         distance: null,
       })),
       summary: {},
@@ -263,4 +267,41 @@ it("2271-S2 a Ride with no power or no FTP says why, plainly, and keeps the acti
     failed: true,
   });
   expect(n.plans).toEqual([]);
+});
+
+it("2273-S2 Ride today on an outdoor Ride rebuilds at 3-second smoothing without standing still", async () => {
+  const hills = importedLine((s) => (s < 600 ? 200 : s < 690 ? 0 : 300), {
+    seconds: 990,
+    speed: (s) => (s >= 600 && s < 660 ? 0 : 8),
+  });
+  const w = await world(true, [async () => [hills]], 250, true);
+  const before = w.library.workouts.map((x) => [x.name, x.text]);
+  expect(() => w.view("out_1")).not.toThrow();
+  await w.run("out_1");
+  expect(w.plans).toEqual([
+    { name: "Ride out_1", text: "-10m 80%\n-30s 40%\n-5m 120%", rebuilt: true },
+  ]);
+  expect(w.asked).toEqual(["out_1"]);
+  expect(w.view("out_1").message).toBeNull();
+  expect(w.library.plans).toEqual([]);
+  expect(w.library.workouts.map((x) => [x.name, x.text])).toEqual(before);
+  const bare = await world(
+    true,
+    [
+      async () => [
+        importedLine((s) => (s < 59 ? 200 : null), {
+          seconds: 1200,
+          speed: () => 8,
+        }),
+      ],
+    ],
+    250,
+    true,
+  );
+  await bare.run("out_1");
+  expect(bare.view("out_1").message).toEqual({
+    text: "This Ride has no power to rebuild a Workout from.",
+    failed: true,
+  });
+  expect(bare.plans).toEqual([]);
 });

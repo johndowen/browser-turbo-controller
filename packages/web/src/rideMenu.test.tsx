@@ -56,7 +56,7 @@ describe("shared Ride actions", () => {
 
 describe("2064 Ride today", () => {
   const today = { run: vi.fn(), busy: false, failed: false };
-  it("2064-S1 Ride today sits after Open for an indoor Ride only", () => {
+  it("2064-S1 Ride today sits after Open for an account Ride, not a Ride only on the device's outdoor import", () => {
     expect(labels(indoor, { rideToday: today })).toEqual([
       "Open",
       "Ride today",
@@ -67,6 +67,6 @@ describe("2064 Ride today", () => {
     expect(labels(outdoor, { rideToday: today })).toEqual(["Open"]);
     expect(
       labels({ ...ride("imp_1"), outdoor: true }, { rideToday: today }),
-    ).not.toContain("Ride today");
+    ).toContain("Ride today");
   });
 });
