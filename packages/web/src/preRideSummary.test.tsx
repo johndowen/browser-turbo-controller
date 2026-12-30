@@ -174,3 +174,46 @@ it("2271-S3 a rebuilt Workout says so and lists its steps", () => {
   expect(plain).not.toContain("Rebuilt from");
   expect(plain).not.toContain('aria-label="Steps"');
 });
+
+it("2287-S2 a rebuilt Workout offers the smoothing between the note and the steps", () => {
+  const props = {
+    name: "Hill repeats",
+    text: "-30s 140%\n-30s 100%",
+    ftp: 200,
+    rebuilt: true,
+  };
+  const out = html({
+    ...props,
+    smoothing: {
+      seconds: 30,
+      choices: [3, 5, 10, 20, 30],
+      onPick: () => undefined,
+    },
+  });
+  expect(out).toContain(
+    '<fieldset class="preride-smoothing"><legend>Smoothing</legend>',
+  );
+  const inputs = [...out.matchAll(/<input[^>]*>/g)].map((m) => m[0]);
+  expect(inputs).toHaveLength(5);
+  for (const i of inputs) {
+    expect(i).toContain('type="radio"');
+    expect(i).toContain('name="smoothing"');
+  }
+  const labels = [...out.matchAll(/<label[^>]*>(.*?)<\/label>/g)];
+  expect(labels.map((m) => m[1]?.replace(/<input[^>]*>/, ""))).toEqual([
+    "3\u00a0s",
+    "5\u00a0s",
+    "10\u00a0s",
+    "20\u00a0s",
+    "30\u00a0s",
+  ]);
+  const checked = labels.filter((m) => /checked/.test(m[1] ?? ""));
+  expect(checked).toHaveLength(1);
+  expect(checked[0]?.[1]).toContain("30\u00a0s");
+  const at = out.indexOf("Smoothing");
+  expect(at).toBeGreaterThan(
+    out.indexOf("Rebuilt from the power recorded on this Ride."),
+  );
+  expect(at).toBeLessThan(out.indexOf('aria-label="Steps"'));
+  expect(html({ ...props })).not.toContain("Smoothing");
+});

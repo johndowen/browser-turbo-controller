@@ -31,6 +31,13 @@ export interface PreRideProps {
   readonly name: string;
   readonly text: string;
   readonly rebuilt?: boolean | undefined;
+  readonly smoothing?:
+    | {
+        readonly seconds: number;
+        readonly choices: readonly number[];
+        readonly onPick: (seconds: number) => void;
+      }
+    | undefined;
   readonly ftp: number | null;
   readonly thresholdHeartRate?: number | null;
   readonly sim: Simulation;
@@ -210,14 +217,33 @@ export function PreRide(p: PreRideProps) {
             <p className="preride-rebuilt">
               Rebuilt from the power recorded on this Ride.
             </p>
+            {p.smoothing ? (
+              <fieldset className="preride-smoothing">
+                <legend>Smoothing</legend>
+                {p.smoothing.choices.map((choice) => (
+                  <label key={choice}>
+                    <input
+                      type="radio"
+                      name="smoothing"
+                      value={String(choice)}
+                      checked={choice === p.smoothing?.seconds}
+                      onChange={() => p.smoothing?.onPick(choice)}
+                    />
+                    {`${choice}\u00a0s`}
+                  </label>
+                ))}
+              </fieldset>
+            ) : null}
             <ol className="preride-steps" aria-label="Steps">
-              {plan.steps.map((step) => (
-                <li key={step.line}>
-                  {step.target.kind === "ramp"
-                    ? `${formatDuration(step.durationSeconds)} from ${step.target.from}% to ${step.target.to}% of FTP`
-                    : `${formatDuration(step.durationSeconds)} at ${step.target.value}% of FTP`}
-                </li>
-              ))}
+              {plan.steps
+                .map((step, index) => ({ step, key: index }))
+                .map(({ step, key }) => (
+                  <li key={key}>
+                    {step.target.kind === "ramp"
+                      ? `${formatDuration(step.durationSeconds)} from ${step.target.from}% to ${step.target.to}% of FTP`
+                      : `${formatDuration(step.durationSeconds)} at ${step.target.value}% of FTP`}
+                  </li>
+                ))}
             </ol>
           </>
         ) : null}

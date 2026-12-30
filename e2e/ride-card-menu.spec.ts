@@ -629,3 +629,93 @@ for (const [label, size] of [
     expect(await layoutFaults(page)).toEqual([]);
   });
 }
+
+for (const [label, size] of [
+  ["phone", PHONE],
+  ["desktop", { width: 1280, height: 720 }],
+] as const) {
+  test(`2287-S3 the Rider picks the smoothing before an outdoor Ride and the steps redraw (${label})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    let fetched = 0;
+    page.on("request", (r) => {
+      if (r.url().includes("stored=hill_reps")) fetched++;
+    });
+    const store = await fakeAccount(page);
+    const startedAt = new Date().setHours(8, 0, 0, 0);
+    const samples = Array.from({ length: 600 }, (_, k) => ({
+      ts: k,
+      power: k % 60 < 12 ? 400 : 200,
+      speed: 8,
+      heartRate: null,
+      cadence: null,
+      distance: null,
+    }));
+    const line = JSON.stringify({
+      type: "outdoor-ride",
+      ts: startedAt,
+      ride: {
+        identity: "hill_reps",
+        startedAt,
+        samples,
+        summary: {},
+        load: {},
+      },
+    });
+    store.answer({
+      method: "PUT",
+      url: "http://127.0.0.1/api/records-rides",
+      body: JSON.stringify({
+        id: "hill_reps",
+        name: "Hill repeats",
+        startedAt,
+        durationSeconds: 600,
+        load: 15,
+        summary: {
+          name: "Hill repeats",
+          startedAt,
+          durationSeconds: 600,
+          load: 15,
+          outdoor: true,
+        },
+        lines: [line],
+      }),
+    });
+    await completeSetup(page);
+    await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+    await page
+      .getByRole("button", { name: "Actions for Hill repeats" })
+      .click();
+    await page
+      .getByRole("menu", { name: "Actions for Hill repeats" })
+      .getByRole("menuitem", { name: "Ride today" })
+      .click();
+    const group = page.getByRole("group", { name: "Smoothing" });
+    const items = page
+      .getByRole("list", { name: "Steps" })
+      .getByRole("listitem");
+    await expect(group.getByRole("radio")).toHaveCount(5);
+    await expect(group.getByRole("radio", { name: "3 s" })).toBeChecked();
+    await expect(items).toHaveCount(20);
+    await expect(items.nth(0)).toHaveText("12s at 200% of FTP");
+    await expect(items.nth(1)).toHaveText("48s at 100% of FTP");
+    await group.getByRole("radio", { name: "30 s" }).check();
+    await expect(group.getByRole("radio", { name: "30 s" })).toBeChecked();
+    await expect(group.getByRole("radio", { name: "3 s" })).not.toBeChecked();
+    await expect(items).toHaveCount(20);
+    await expect(items.nth(0)).toHaveText("30s at 140% of FTP");
+    await expect(items.nth(1)).toHaveText("30s at 100% of FTP");
+    expect(fetched).toBe(1);
+    if (size === PHONE) {
+      for (const box of await page
+        .locator(".preride-smoothing label")
+        .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height)))
+        expect(box).toBeGreaterThanOrEqual(44);
+    }
+    await expect(page.getByRole("button", { name: "Start Ride" })).toHaveCount(
+      1,
+    );
+    expect(await layoutFaults(page)).toEqual([]);
+  });
+}

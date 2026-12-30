@@ -206,6 +206,10 @@ export interface RideScreenProps {
         readonly name: string;
         readonly text: string;
         readonly rebuilt?: boolean;
+        readonly smoothed?: readonly {
+          readonly seconds: number;
+          readonly text: string;
+        }[];
         readonly simulated?: boolean;
       }
     | {
@@ -262,6 +266,12 @@ export function RideScreen({
   const sim = useRef(
     source.kind === "recovered" ? source.sim : createSimulation(),
   ).current;
+  const [smoothing, setSmoothing] = useState(3);
+  const pickedText =
+    source.kind === "new"
+      ? (source.smoothed?.find((s) => s.seconds === smoothing)?.text ??
+        source.text)
+      : "";
   const [ride, setRide] = useState<Ride | null>(
     source.kind === "recovered" ? source.ride : null,
   );
@@ -669,7 +679,7 @@ export function RideScreen({
     const rideId = crypto.randomUUID();
     const result = Ride.start({
       name: source.name,
-      text: source.text,
+      text: pickedText,
       ftp,
       thresholdHeartRate,
       riderWeight,
@@ -780,8 +790,17 @@ export function RideScreen({
     return (
       <PreRide
         name={source.name}
-        text={source.text}
+        text={pickedText}
         rebuilt={source.rebuilt}
+        smoothing={
+          source.smoothed
+            ? {
+                seconds: smoothing,
+                choices: source.smoothed.map((s) => s.seconds),
+                onPick: setSmoothing,
+              }
+            : undefined
+        }
         ftp={ftp}
         thresholdHeartRate={thresholdHeartRate}
         sim={sim}
