@@ -39,6 +39,20 @@ const obj = (v: unknown): Record<string, unknown> =>
     : {};
 const numOrNull = (v: unknown): number | null =>
   typeof v === "number" && Number.isFinite(v) ? v : null;
+const roundedOrNull = (v: unknown): number | null => {
+  const n = numOrNull(v);
+  return n === null ? null : Math.round(n);
+};
+const lapOf = (l: unknown) => ({
+  label: obj(l).label,
+  startSecond: obj(l).startSecond,
+  durationSeconds: obj(l).sampleCount,
+  averagePower: roundedOrNull(obj(l).averagePower),
+  averageHeartRate: roundedOrNull(obj(l).averageHeartRate),
+  targetPower: roundedOrNull(obj(l).averageTarget),
+  targetAccuracy: roundedOrNull(obj(l).targetAccuracy),
+  skipped: obj(l).skipped === true,
+});
 const iso = (t: number) => new Date(t).toISOString();
 
 const head = (r: RideRecord) => ({
@@ -115,22 +129,9 @@ export const rideTools = (
       const graph = Array.isArray(s.powerGraph) ? s.powerGraph : [];
       const found = await analyses?.getAnalysis?.(identity.userId, args.id);
       const rawLaps = obj(found?.analysis).laps;
-      const rounded = (v: unknown) => {
-        const n = numOrNull(v);
-        return n === null ? null : Math.round(n);
-      };
       const laps = (Array.isArray(rawLaps) ? rawLaps : [])
         .slice(0, MAX_LAPS)
-        .map((l) => ({
-          label: obj(l).label,
-          startSecond: obj(l).startSecond,
-          durationSeconds: obj(l).sampleCount,
-          averagePower: rounded(obj(l).averagePower),
-          averageHeartRate: rounded(obj(l).averageHeartRate),
-          targetPower: rounded(obj(l).averageTarget),
-          targetAccuracy: rounded(obj(l).targetAccuracy),
-          skipped: obj(l).skipped === true,
-        }));
+        .map(lapOf);
       return {
         ok: true,
         value: {
