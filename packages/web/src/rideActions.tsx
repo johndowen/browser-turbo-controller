@@ -150,6 +150,8 @@ export function useRideActions(
         : await waiting.lines(ride.id);
       if (!lines) throw new Error(TODAY_FAILED);
       const start: unknown = JSON.parse(lines[0] ?? "");
+      const clearBusy = () =>
+        setTodayState(({ [ride.id]: _gone, ...rest }) => rest);
       if (
         typeof start === "object" &&
         start !== null &&
@@ -158,7 +160,7 @@ export function useRideActions(
         typeof start.name === "string" &&
         typeof start.text === "string"
       ) {
-        setTodayState(({ [ride.id]: _gone, ...rest }) => rest);
+        clearBusy();
         today.onRide({ name: start.name, text: start.text });
         return;
       }
@@ -166,12 +168,11 @@ export function useRideActions(
       const rebuilt = read
         ? rebuildWorkout(read.samples, today.ftp ?? 0)
         : null;
+      clearBusy();
       if (rebuilt?.ok) {
-        setTodayState(({ [ride.id]: _gone, ...rest }) => rest);
         today.onRide({ name: ride.name, text: rebuilt.text, rebuilt: true });
         return;
       }
-      setTodayState(({ [ride.id]: _gone, ...rest }) => rest);
       setTodayReason((r) => ({
         ...r,
         [ride.id]:
