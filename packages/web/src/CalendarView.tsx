@@ -1012,6 +1012,31 @@ function WeekRow({
         let rideLabel = "";
         if (longest)
           rideLabel = picked ? `, Ride, mostly ${picked.name}` : ", Ride";
+        const content = (
+          <>
+            <span className="visually-hidden">
+              {dayLabel(d.date)}
+              {rideLabel}
+            </span>
+            <b aria-hidden="true">{"MTWTFSS"[i]}</b>
+            <span aria-hidden="true">{Number(d.date.slice(8))}</span>
+            {longest ? (
+              <svg viewBox="0 0 8 8" aria-hidden="true">
+                <circle
+                  className={
+                    picked
+                      ? "calendar-week-row-dot"
+                      : "calendar-week-row-dot calendar-week-row-dot--plain"
+                  }
+                  cx="4"
+                  cy="4"
+                  r="4"
+                  fill={picked ? picked.colour : "currentColor"}
+                />
+              </svg>
+            ) : null}
+          </>
+        );
         return (
           <li
             key={d.date}
@@ -1027,52 +1052,10 @@ function WeekRow({
                 className="calendar-week-row-go"
                 onClick={() => goToDay(d.date)}
               >
-                <span className="visually-hidden">
-                  {dayLabel(d.date)}
-                  {rideLabel}
-                </span>
-                <b aria-hidden="true">{"MTWTFSS"[i]}</b>
-                <span aria-hidden="true">{Number(d.date.slice(8))}</span>
-                {longest ? (
-                  <svg viewBox="0 0 8 8" aria-hidden="true">
-                    <circle
-                      className={
-                        picked
-                          ? "calendar-week-row-dot"
-                          : "calendar-week-row-dot calendar-week-row-dot--plain"
-                      }
-                      cx="4"
-                      cy="4"
-                      r="4"
-                      fill={picked ? picked.colour : "currentColor"}
-                    />
-                  </svg>
-                ) : null}
+                {content}
               </Button>
             ) : (
-              <>
-                <span className="visually-hidden">
-                  {dayLabel(d.date)}
-                  {rideLabel}
-                </span>
-                <b aria-hidden="true">{"MTWTFSS"[i]}</b>
-                <span aria-hidden="true">{Number(d.date.slice(8))}</span>
-                {longest ? (
-                  <svg viewBox="0 0 8 8" aria-hidden="true">
-                    <circle
-                      className={
-                        picked
-                          ? "calendar-week-row-dot"
-                          : "calendar-week-row-dot calendar-week-row-dot--plain"
-                      }
-                      cx="4"
-                      cy="4"
-                      r="4"
-                      fill={picked ? picked.colour : "currentColor"}
-                    />
-                  </svg>
-                ) : null}
-              </>
+              content
             )}
           </li>
         );
