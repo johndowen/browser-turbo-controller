@@ -18,13 +18,19 @@ export function WeeksScroller<T extends { weekStart: string }>({
   renderWeek,
   initialShown = WEEK_CHUNK,
   onShownChange,
+  shownAtLeast,
 }: {
   weeks: readonly T[];
   renderWeek: (week: T) => ReactNode;
   initialShown?: number | undefined;
   onShownChange?: ((shown: number) => void) | undefined;
+  shownAtLeast?: number | undefined;
 }) {
-  const [shown, setShown] = useState(initialShown);
+  const [held, setShown] = useState(initialShown);
+  const shown =
+    shownAtLeast !== undefined && shownAtLeast > held
+      ? Math.min(weeks.length, shownAtLeast)
+      : held;
   useEffect(() => {
     onShownChange?.(shown);
   }, [shown, onShownChange]);

@@ -83,9 +83,11 @@ test("the New Workout start-point choice, Help and the Calendar with Plan ahead 
     page.getByText("That is the start of your history."),
   ).toBeVisible();
   expect(await layoutFaults(page), "Calendar").toEqual([]);
-  await expect(page.getByRole("button", { name: /Previous week/ })).toHaveCount(
-    0,
-  );
+  await expect(
+    page
+      .locator(":not(.calendar-week-row-bar)")
+      .getByRole("button", { name: /Previous week/ }),
+  ).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, 1000));
   expect(await layoutFaults(page), "Calendar, scrolled back").toEqual([]);
   await page.evaluate(() => window.scrollTo(0, 0));

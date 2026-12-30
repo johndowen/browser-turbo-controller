@@ -75,6 +75,7 @@ const openCalendar = async (
   page: Page,
   size: { width: number; height: number },
   extra: ReadonlyArray<readonly [string, number]> = [],
+  buttons = 2 + extra.length,
 ) => {
   await page.setViewportSize(size);
   await completeSetup(page);
@@ -93,7 +94,7 @@ const openCalendar = async (
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
   await expect(
     page.getByRole("button", { name: "Actions for Sweet" }),
-  ).toHaveCount(2 + extra.length);
+  ).toHaveCount(buttons);
   if (size.width < 600) {
     const phoneCard = page
       .locator(".calendar-day .calendar-phone-ride")
@@ -550,4 +551,125 @@ test("2255-S2 tapping a day in the week row scrolls to it and focuses its action
   await expect(top).toBeFocused();
   await expect(top).toBeInViewport();
   expect(await layoutFaults(page)).toEqual([]);
+});
+
+test("2263-S1 Previous and Next move the week row and the Calendar follows", async ({
+  page,
+}) => {
+  await openCalendar(page, PHONE, [["row-last-week", weekDay(-7)]]);
+  const row = page.locator(".calendar-week-row");
+  const weeks = page.locator(".calendar-week");
+  const previous = page.getByRole("button", { name: "Previous week" });
+  const next = page.getByRole("button", { name: "Next week" });
+  await expect(previous).toHaveCount(1);
+  await expect(next).toBeDisabled();
+  await previous.click();
+  await expect(row.locator(".calendar-week-row-day--today")).toHaveCount(0);
+  await expect(row.locator(".calendar-week-row-dot")).toHaveCount(1);
+  await expect(
+    row
+      .locator(".calendar-week-row-day")
+      .first()
+      .locator(".calendar-week-row-dot"),
+  ).toHaveCount(1);
+  await expect(weeks.nth(1)).toBeInViewport();
+  const bar = await box(page.locator(".calendar-week-row-bar"));
+  const second = await box(weeks.nth(1));
+  expect(second.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
+  await expect(next).toBeEnabled();
+  await expect(previous).toBeDisabled();
+  await next.click();
+  await expect(row.locator(".calendar-week-row-day--today")).toHaveCount(1);
+  await expect(weeks.first()).toBeInViewport();
+  expect(await layoutFaults(page)).toEqual([]);
+});
+
+test("2263-S2 Previous loads older weeks until the oldest", async ({
+  page,
+}) => {
+  await openCalendar(page, PHONE, [["row-far", weekDay(-140)]], 2);
+  const previous = page.getByRole("button", { name: "Previous week" });
+  await expect(previous).toHaveCount(1);
+  for (let i = 0; i < 20; i++) {
+    if (await previous.isDisabled()) break;
+    await expect(previous).toBeEnabled();
+    await previous.click();
+  }
+  await expect(previous).toBeDisabled();
+  const row = page.locator(".calendar-week-row");
+  await expect(row.locator(".calendar-week-row-dot")).toHaveCount(1);
+  await expect(
+    row
+      .locator(".calendar-week-row-day")
+      .first()
+      .locator(".calendar-week-row-dot"),
+  ).toHaveCount(1);
+  await expect(page.locator(".calendar-week")).toHaveCount(21);
+  await expect(page.locator(".calendar-week").nth(20)).toBeInViewport();
+});
+
+test("2263-S3 the week row stays at the top while the Calendar scrolls", async ({
+  page,
+}) => {
+  await openCalendar(page, PHONE, [
+    ["s3-a", weekDay(-7)],
+    ["s3-b", weekDay(-14)],
+  ]);
+  const bar = page.locator(".calendar-week-row-bar");
+  await expect(bar).toHaveCount(1);
+  const y0 = (await box(bar)).y;
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight),
+  );
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY))
+    .toBeGreaterThan(y0);
+  const y = (await box(bar)).y;
+  expect(y).toBeGreaterThanOrEqual(0);
+  expect(y).toBeLessThan(1);
+  await expect(bar).toBeInViewport();
+  for (const theme of ["dark", "light"]) {
+    await page.evaluate(
+      (t) => document.documentElement.setAttribute("data-theme", t),
+      theme,
+    );
+    await expect(bar).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  }
+});
+
+test("2263-S5 a sideways swipe on the week row moves it a week", async ({
+  page,
+}) => {
+  await openCalendar(page, PHONE, [["row-last-week", weekDay(-7)]]);
+  const bar = page.locator(".calendar-week-row-bar");
+  const b = await box(bar);
+  const y = b.y + b.height / 2;
+  const swipe = async (from: number, to: number) => {
+    await bar.dispatchEvent("pointerdown", {
+      pointerType: "touch",
+      isPrimary: true,
+      clientX: b.x + from,
+      clientY: y,
+    });
+    await bar.dispatchEvent("pointerup", {
+      pointerType: "touch",
+      isPrimary: true,
+      clientX: b.x + to,
+      clientY: y,
+    });
+  };
+  const today = page.locator(".calendar-week-row-day--today");
+  await swipe(60, 260);
+  await expect(today).toHaveCount(0);
+  await expect(
+    page
+      .locator(".calendar-week-row-day")
+      .first()
+      .locator(".calendar-week-row-dot"),
+  ).toHaveCount(1);
+  await swipe(260, 60);
+  await expect(today).toHaveCount(1);
+  await swipe(60, 90);
+  await expect(today).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Next week" })).toBeDisabled();
 });

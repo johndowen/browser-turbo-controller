@@ -292,6 +292,22 @@ export function CalendarView({
   }, [justFinishedShown, mode]);
 
   const [menuRide, setMenuRide] = useState<string | null>(null);
+  const [rowWeek, setRowWeek] = useState(0);
+  const rowMove = useRef<{ week: string; focus: string | null } | null>(null);
+  useEffect(() => {
+    const move = rowMove.current;
+    if (!move) return;
+    rowMove.current = null;
+    document
+      .querySelector<HTMLElement>(`.calendar-week[data-week="${move.week}"]`)
+      ?.scrollIntoView({ block: "start" });
+    if (move.focus)
+      document
+        .querySelector<HTMLElement>(
+          `.calendar-week-row-bar [aria-label="${move.focus}"]`,
+        )
+        ?.focus();
+  }, [rowWeek]);
   const actionsFor = useRideActions(
     waiting,
     library,
@@ -393,6 +409,7 @@ export function CalendarView({
     today,
     start,
   });
+  const rowIndex = rowWeek < weeks.length ? rowWeek : 0;
   const projectionByWeek = new Map(projections.map((p) => [p.weekStart, p]));
   const accountLatest = accountFitness?.days
     ? latestOnOrBefore(accountFitness.days, today)
@@ -624,11 +641,19 @@ export function CalendarView({
           ) : null}
           {narrow && rides !== null ? (
             <WeekRow
-              days={
-                weeks.find((w) => w.days.some((d) => d.date === today))?.days ??
-                []
-              }
+              days={weeks[rowIndex]?.days ?? []}
               today={today}
+              weekIndex={rowIndex}
+              last={weeks.length - 1}
+              onMove={(to) => {
+                const target = weeks[to];
+                if (!target) return;
+                let focus: string | null = null;
+                if (to === 0) focus = "Previous week";
+                else if (to >= weeks.length - 1) focus = "Next week";
+                rowMove.current = { week: target.weekStart, focus };
+                setRowWeek(to);
+              }}
             />
           ) : null}
           {(rides === null && !error) || accountList === "loading" ? (
@@ -639,6 +664,7 @@ export function CalendarView({
             <WeeksScroller
               weeks={weeks}
               initialShown={weeksShown.current}
+              shownAtLeast={rowIndex + 1}
               onShownChange={rememberWeeksShown}
               renderWeek={(w) => {
                 const weekPlan = projectionByWeek.get(w.weekStart);
@@ -690,6 +716,7 @@ export function CalendarView({
                         ? "calendar-week calendar-week--phone"
                         : "calendar-week"
                     }
+                    data-week={w.weekStart}
                     key={w.weekStart}
                   >
                     {narrow ? (
@@ -994,6 +1021,9 @@ function goToDay(date: string) {
 function WeekRow({
   days,
   today,
+  weekIndex,
+  last,
+  onMove,
 }: {
   days: ReadonlyArray<{
     date: string;
@@ -1001,66 +1031,110 @@ function WeekRow({
     plan: unknown;
   }>;
   today: string;
+  weekIndex: number;
+  last: number;
+  onMove: (to: number) => void;
 }) {
+  const swipeFrom = useRef<{ x: number; y: number } | null>(null);
   if (days.length !== 7) return null;
+  const label =
+    weekIndex === 0
+      ? "This week"
+      : `Week of ${weekRangeLabel(days[0]?.date ?? "", days[6]?.date ?? "")}`;
+  const older = weekIndex < last;
+  const newer = weekIndex > 0;
   return (
-    <ol className="calendar-week-row" aria-label="This week">
-      {days.map((d, i) => {
-        const longest = dayRide(d.rides);
-        const picked = longest ? mostlyZone(longest) : undefined;
-        const isToday = d.date === today;
-        let rideLabel = "";
-        if (longest)
-          rideLabel = picked ? `, Ride, mostly ${picked.name}` : ", Ride";
-        const content = (
-          <>
-            <span className="visually-hidden">
-              {dayLabel(d.date)}
-              {rideLabel}
-            </span>
-            <b aria-hidden="true">{"MTWTFSS"[i]}</b>
-            <span aria-hidden="true">{Number(d.date.slice(8))}</span>
-            {longest ? (
-              <svg viewBox="0 0 8 8" aria-hidden="true">
-                <circle
-                  className={
-                    picked
-                      ? "calendar-week-row-dot"
-                      : "calendar-week-row-dot calendar-week-row-dot--plain"
-                  }
-                  cx="4"
-                  cy="4"
-                  r="4"
-                  fill={picked ? picked.colour : "currentColor"}
-                />
-              </svg>
-            ) : null}
-          </>
-        );
-        return (
-          <li
-            key={d.date}
-            className={
-              isToday
-                ? "calendar-week-row-day calendar-week-row-day--today"
-                : "calendar-week-row-day"
-            }
-            {...(isToday ? { "aria-current": "date" as const } : {})}
-          >
-            {d.date <= today || d.plan !== null ? (
-              <Button
-                className="calendar-week-row-go"
-                onClick={() => goToDay(d.date)}
-              >
-                {content}
-              </Button>
-            ) : (
-              content
-            )}
-          </li>
-        );
-      })}
-    </ol>
+    <div
+      className="calendar-week-row-bar"
+      onPointerDown={(e) => {
+        if (e.pointerType === "mouse") return;
+        swipeFrom.current = { x: e.clientX, y: e.clientY };
+      }}
+      onPointerUp={(e) => {
+        const from = swipeFrom.current;
+        swipeFrom.current = null;
+        if (!from || e.pointerType === "mouse") return;
+        const dx = e.clientX - from.x;
+        if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(e.clientY - from.y))
+          return;
+        if (dx > 0 && older) onMove(weekIndex + 1);
+        if (dx < 0 && newer) onMove(weekIndex - 1);
+      }}
+    >
+      <Button
+        compact
+        aria-label="Previous week"
+        disabled={!older}
+        onClick={() => onMove(weekIndex + 1)}
+      >
+        ‹
+      </Button>
+      <ol className="calendar-week-row" aria-label={label}>
+        {days.map((d, i) => {
+          const longest = dayRide(d.rides);
+          const picked = longest ? mostlyZone(longest) : undefined;
+          const isToday = d.date === today;
+          let rideLabel = "";
+          if (longest)
+            rideLabel = picked ? `, Ride, mostly ${picked.name}` : ", Ride";
+          const content = (
+            <>
+              <span className="visually-hidden">
+                {dayLabel(d.date)}
+                {rideLabel}
+              </span>
+              <b aria-hidden="true">{"MTWTFSS"[i]}</b>
+              <span aria-hidden="true">{Number(d.date.slice(8))}</span>
+              {longest ? (
+                <svg viewBox="0 0 8 8" aria-hidden="true">
+                  <circle
+                    className={
+                      picked
+                        ? "calendar-week-row-dot"
+                        : "calendar-week-row-dot calendar-week-row-dot--plain"
+                    }
+                    cx="4"
+                    cy="4"
+                    r="4"
+                    fill={picked ? picked.colour : "currentColor"}
+                  />
+                </svg>
+              ) : null}
+            </>
+          );
+          return (
+            <li
+              key={d.date}
+              className={
+                isToday
+                  ? "calendar-week-row-day calendar-week-row-day--today"
+                  : "calendar-week-row-day"
+              }
+              {...(isToday ? { "aria-current": "date" as const } : {})}
+            >
+              {d.date <= today || d.plan !== null ? (
+                <Button
+                  className="calendar-week-row-go"
+                  onClick={() => goToDay(d.date)}
+                >
+                  {content}
+                </Button>
+              ) : (
+                content
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <Button
+        compact
+        aria-label="Next week"
+        disabled={!newer}
+        onClick={() => onMove(weekIndex - 1)}
+      >
+        ›
+      </Button>
+    </div>
   );
 }
 

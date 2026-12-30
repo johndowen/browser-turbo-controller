@@ -507,6 +507,21 @@
   }
 }
 
+.calendar-week-row-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
+  background: var(--color-bg);
+  touch-action: pan-y;
+}
+.calendar-week--phone,
+.calendar-week--phone .calendar-day {
+  scroll-margin-top: 88px;
+}
 .calendar-week-row {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -514,6 +529,10 @@
   list-style: none;
   margin: 0;
   padding: var(--space-2) var(--space-phone-card);
+}
+.calendar-week-row-bar > .calendar-week-row {
+  flex: 1;
+  min-width: 0;
 }
 .calendar-week-row-day {
   display: flex;
