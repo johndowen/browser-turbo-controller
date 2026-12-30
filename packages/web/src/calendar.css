@@ -530,6 +530,11 @@
   margin: 0;
   padding: var(--space-2) var(--space-phone-card);
 }
+.calendar-week-row-bar > button.btn--compact {
+  min-width: 44px;
+  min-height: 44px;
+  flex: none;
+}
 .calendar-week-row-bar > .calendar-week-row {
   flex: 1;
   min-width: 0;
