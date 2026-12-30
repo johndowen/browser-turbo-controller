@@ -755,6 +755,7 @@ export function CalendarView({
                       ).map((d) => (
                         <div
                           className={dayClassName(d, today, narrow)}
+                          data-date={d.date}
                           key={d.date}
                         >
                           {narrow && d.rides.length > 0 ? null : (
@@ -981,11 +982,24 @@ function mostlyZone(ride: RideSummary) {
   return top > 0 ? ZONES[counts.indexOf(top)] : undefined;
 }
 
+function goToDay(date: string) {
+  const day = document.querySelector<HTMLElement>(
+    `.calendar-day[data-date="${date}"]`,
+  );
+  if (!day) return;
+  day.scrollIntoView({ block: "start" });
+  day.querySelector<HTMLElement>(".ride-menu-button")?.focus();
+}
+
 function WeekRow({
   days,
   today,
 }: {
-  days: ReadonlyArray<{ date: string; rides: readonly RideSummary[] }>;
+  days: ReadonlyArray<{
+    date: string;
+    rides: readonly RideSummary[];
+    plan: unknown;
+  }>;
   today: string;
 }) {
   if (days.length !== 7) return null;
@@ -1008,27 +1022,58 @@ function WeekRow({
             }
             {...(isToday ? { "aria-current": "date" as const } : {})}
           >
-            <span className="visually-hidden">
-              {dayLabel(d.date)}
-              {rideLabel}
-            </span>
-            <b aria-hidden="true">{"MTWTFSS"[i]}</b>
-            <span aria-hidden="true">{Number(d.date.slice(8))}</span>
-            {longest ? (
-              <svg viewBox="0 0 8 8" aria-hidden="true">
-                <circle
-                  className={
-                    picked
-                      ? "calendar-week-row-dot"
-                      : "calendar-week-row-dot calendar-week-row-dot--plain"
-                  }
-                  cx="4"
-                  cy="4"
-                  r="4"
-                  fill={picked ? picked.colour : "currentColor"}
-                />
-              </svg>
-            ) : null}
+            {d.date <= today || d.plan !== null ? (
+              <Button
+                className="calendar-week-row-go"
+                onClick={() => goToDay(d.date)}
+              >
+                <span className="visually-hidden">
+                  {dayLabel(d.date)}
+                  {rideLabel}
+                </span>
+                <b aria-hidden="true">{"MTWTFSS"[i]}</b>
+                <span aria-hidden="true">{Number(d.date.slice(8))}</span>
+                {longest ? (
+                  <svg viewBox="0 0 8 8" aria-hidden="true">
+                    <circle
+                      className={
+                        picked
+                          ? "calendar-week-row-dot"
+                          : "calendar-week-row-dot calendar-week-row-dot--plain"
+                      }
+                      cx="4"
+                      cy="4"
+                      r="4"
+                      fill={picked ? picked.colour : "currentColor"}
+                    />
+                  </svg>
+                ) : null}
+              </Button>
+            ) : (
+              <>
+                <span className="visually-hidden">
+                  {dayLabel(d.date)}
+                  {rideLabel}
+                </span>
+                <b aria-hidden="true">{"MTWTFSS"[i]}</b>
+                <span aria-hidden="true">{Number(d.date.slice(8))}</span>
+                {longest ? (
+                  <svg viewBox="0 0 8 8" aria-hidden="true">
+                    <circle
+                      className={
+                        picked
+                          ? "calendar-week-row-dot"
+                          : "calendar-week-row-dot calendar-week-row-dot--plain"
+                      }
+                      cx="4"
+                      cy="4"
+                      r="4"
+                      fill={picked ? picked.colour : "currentColor"}
+                    />
+                  </svg>
+                ) : null}
+              </>
+            )}
           </li>
         );
       })}
