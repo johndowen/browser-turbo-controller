@@ -236,16 +236,16 @@ export function rebuildWorkout(
       let bestErr = Infinity;
       const lo = Math.max(a.start + 1, a.end - SEED_SECONDS);
       const hi = Math.min(b.end - 1, a.end + SEED_SECONDS);
-      for (let at2 = lo; at2 <= hi; at2++) {
+      for (let cut = lo; cut <= hi; cut++) {
         let err = 0;
         for (let k = lo - SEED_SECONDS; k < hi + SEED_SECONDS; k++) {
           if (k < a.start || k >= b.end) continue;
-          const d = (w[k] ?? 0) - (k < at2 ? la : lb);
+          const d = (w[k] ?? 0) - (k < cut ? la : lb);
           err += d * d;
         }
         if (err < bestErr) {
           bestErr = err;
-          bestAt = at2;
+          bestAt = cut;
         }
       }
       a.end = bestAt;
