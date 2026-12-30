@@ -3,10 +3,12 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import type { DailyFitnessRow } from "./dailyFitness.js";
 
 const mcp = await import("./mcp.js").catch(() => undefined);
 const rides = await import("./mcpRides.js").catch(() => undefined);
 const streams = await import("./mcpStreams.js").catch(() => undefined);
+const fitness = await import("./mcpFitness.js").catch(() => undefined);
 const auth = await import("./auth.js").catch(() => undefined);
 const worker = await import("../../cloud/cloudflare/worker.js").catch(
   () => undefined,
@@ -708,4 +710,271 @@ test("2279-S3 the tools list names get_ride_stream and the worker serves it", as
     ),
   );
   assert.ok(src.includes("rideTools(neonRideRecordsDb(databaseUrl))"));
+});
+
+const fitnessDesc = [
+  "The signed-in Rider's Fitness, Fatigue, Form and load for each day between two days (both included), as btc last worked them out.",
+  "Seconds the signed-in Rider rode in each power zone (Z1 to Z7) on Rides that started between two days (UTC, both included), at their FTP today.",
+];
+const fitnessSchema = {
+  type: "object",
+  properties: {
+    from: { type: "string", description: "First day, YYYY-MM-DD" },
+    to: { type: "string", description: "Last day, YYYY-MM-DD" },
+  },
+  required: ["from", "to"],
+  additionalProperties: false,
+};
+const fitnessWorld = (
+  extraRow: object = {},
+  extraResult: object = {},
+  boom = false,
+) => {
+  const users: string[] = [];
+  const calls: unknown[] = [];
+  const asked: unknown[] = [];
+  const row = (day: string, o: object): DailyFitnessRow =>
+    JSON.parse(JSON.stringify({ day, distanceMeters: 0, ...o }));
+  const rows: Record<string, ReturnType<typeof row>[]> = {
+    u1: [
+      row("2026-11-30", {
+        load: 10,
+        rideCount: 1,
+        durationSeconds: 600,
+        fitness: 40,
+        fatigue: 50,
+        form: -10,
+      }),
+      row("2026-12-01", {
+        load: 60.4,
+        rideCount: 1,
+        durationSeconds: 3600,
+        fitness: 41.6,
+        fatigue: 55.2,
+        form: -13.6,
+        ...extraRow,
+      }),
+      row("2026-12-02", {
+        load: 0,
+        rideCount: 0,
+        durationSeconds: 0,
+        fitness: 40.6,
+        fatigue: 47.4,
+        form: -6.8,
+      }),
+    ],
+    u2: [row("2026-12-01", { load: 1, fitness: 1, fatigue: 1, form: 1 })],
+  };
+  const daily = {
+    async range(userId: string, from: string, to: string) {
+      if (boom) throw new Error("SECRET-db");
+      users.push(userId);
+      calls.push([userId, from, to]);
+      return (rows[userId] ?? []).filter((r) => r.day >= from && r.day <= to);
+    },
+  };
+  const res = (o: object): RideResult => JSON.parse(JSON.stringify(o));
+  const held: Record<string, ReturnType<typeof res>[]> = {
+    u1: [
+      res({
+        id: "a",
+        startedAt: Date.UTC(2026, 11, 1, 8),
+        hasPower: true,
+        powerBands: { "100": 600, "200": 1200, "300": 300 },
+        ...extraResult,
+      }),
+      res({
+        id: "b",
+        startedAt: Date.UTC(2026, 11, 2, 8),
+        hasPower: false,
+        powerBands: {},
+      }),
+      res({
+        id: "c",
+        startedAt: Date.UTC(2026, 10, 30, 8),
+        hasPower: true,
+        powerBands: { "200": 999 },
+      }),
+    ],
+    u2: [
+      res({
+        id: "d",
+        startedAt: Date.UTC(2026, 11, 1, 9),
+        hasPower: true,
+        powerBands: { "200": 777 },
+      }),
+    ],
+  };
+  const results = {
+    async listResults(userId: string, parts?: unknown) {
+      asked.push([userId, parts]);
+      return held[userId] ?? [];
+    },
+  };
+  return { users, calls, asked, daily, results };
+};
+const withFtp = {
+  async allSettings() {
+    return { ftp: { value: 250, at: 1 } };
+  },
+};
+const noFtp = {
+  async allSettings() {
+    return {};
+  },
+};
+const fitnessAsk = async (
+  w: ReturnType<typeof fitnessWorld>,
+  settings: typeof withFtp | typeof noFtp,
+  method: string,
+  params: unknown,
+  id = 1,
+) => {
+  const verify = async (t: string) => (t === "good" ? { userId: "u1" } : null);
+  const r = await mcp?.handleMcp(
+    post(JSON.stringify({ jsonrpc: "2.0", id, method, params }), "good"),
+    {
+      verify,
+      tools: fitness?.fitnessTools(w.daily, w.results, settings) ?? [],
+    },
+  );
+  const text = (await r?.text()) ?? "";
+  return { status: r?.status, text, body: JSON.parse(text || "null") };
+};
+const callTool = (name: string, args: object) => ({ name, arguments: args });
+const errText = (text: string) => ({
+  content: [{ type: "text", text }],
+  isError: true,
+});
+
+test("2284-S1 get_fitness reads stored days and rejects bad ranges", async () => {
+  const w = fitnessWorld();
+  const a = await fitnessAsk(
+    w,
+    withFtp,
+    "tools/call",
+    callTool("get_fitness", { from: "2026-12-01", to: "2026-12-03" }),
+  );
+  assert.deepEqual(a.body?.result?.structuredContent, {
+    days: [
+      { day: "2026-12-01", fitness: 42, fatigue: 55, form: -14, load: 60 },
+      { day: "2026-12-02", fitness: 41, fatigue: 47, form: -7, load: 0 },
+    ],
+  });
+  assert.deepEqual(w.calls, [["u1", "2026-12-01", "2026-12-03"]]);
+  assert.deepEqual([...new Set(w.users)], ["u1"]);
+  const b = await fitnessAsk(
+    w,
+    withFtp,
+    "tools/call",
+    callTool("get_fitness", { from: "2026-12-05", to: "2026-12-01" }),
+  );
+  assert.deepEqual(
+    b.body?.result,
+    errText(
+      "from and to must be days written YYYY-MM-DD, from no later than to and at most 366 days apart.",
+    ),
+  );
+});
+
+test("2284-S2 get_time_in_zones adds band seconds per zone at today's FTP", async () => {
+  const w = fitnessWorld();
+  const a = await fitnessAsk(
+    w,
+    withFtp,
+    "tools/call",
+    callTool("get_time_in_zones", { from: "2026-12-01", to: "2026-12-03" }),
+  );
+  const names = [
+    "Active recovery",
+    "Endurance",
+    "Tempo",
+    "Threshold",
+    "VO2max",
+    "Anaerobic",
+    "Neuromuscular",
+  ];
+  const secs = [600, 0, 1200, 0, 300, 0, 0];
+  assert.deepEqual(a.body?.result?.structuredContent, {
+    ftp: 250,
+    zones: names.map((name, i) => ({
+      zone: `Z${i + 1}`,
+      name,
+      seconds: secs[i],
+    })),
+    ridesWithoutPower: 1,
+  });
+  assert.deepEqual(w.asked, [
+    ["u1", { samples: false, drift: false, only: "bands" }],
+  ]);
+  const b = await fitnessAsk(
+    w,
+    noFtp,
+    "tools/call",
+    callTool("get_time_in_zones", { from: "2026-12-01", to: "2026-12-03" }),
+  );
+  assert.deepEqual(
+    b.body?.result,
+    errText("Set an FTP in btc first: zones are worked out from it."),
+  );
+});
+
+test("2284-S3 the fitness tools leak nothing and the worker serves them", async () => {
+  const w = fitnessWorld(
+    { token: "SECRET-token" },
+    {
+      lines: ["SECRET-line"],
+      samples: [{ second: 0, power: 1, lat: 51, lng: 0 }],
+      drift: "SECRET-drift",
+    },
+  );
+  const list = await fitnessAsk(w, withFtp, "tools/list", {});
+  const tools = list.body?.result?.tools ?? [];
+  assert.deepEqual(
+    tools.map((t: { name: string }) => t.name),
+    ["get_fitness", "get_time_in_zones"],
+  );
+  assert.deepEqual(
+    tools.map((t: { description: string; inputSchema: unknown }) => [
+      t.description,
+      t.inputSchema,
+    ]),
+    fitnessDesc.map((d) => [d, fitnessSchema]),
+  );
+  for (const n of ["get_fitness", "get_time_in_zones"]) {
+    const r = await fitnessAsk(
+      w,
+      withFtp,
+      "tools/call",
+      callTool(n, { from: "2026-12-01", to: "2026-12-03" }),
+    );
+    assert.equal(r.body?.result?.isError, undefined);
+    assert.ok(r.body?.result);
+    for (const bad of ["SECRET", "lat", "lng"])
+      assert.ok(!r.text.includes(bad), bad);
+  }
+  const boom = await fitnessAsk(
+    fitnessWorld({}, {}, true),
+    withFtp,
+    "tools/call",
+    callTool("get_fitness", { from: "2026-12-01", to: "2026-12-03" }),
+    9,
+  );
+  assert.equal(boom.status, 200);
+  assert.deepEqual(boom.body, {
+    jsonrpc: "2.0",
+    id: 9,
+    error: { code: -32603, message: "Internal error" },
+  });
+  const src = readFileSync(
+    join(repo, "packages/server/cloud/cloudflare/worker.ts"),
+    "utf8",
+  )
+    .replace(/\s+/g, "")
+    .replace(/,\)/g, ")");
+  assert.ok(
+    src.includes(
+      "fitnessTools(neonDailyFitnessDb(databaseUrl),neonRideResultsDb(databaseUrl),neonRideSettingsDb(databaseUrl))",
+    ),
+  );
 });
