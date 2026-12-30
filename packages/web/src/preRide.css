@@ -160,6 +160,7 @@
 .preride-steps {
   margin: var(--space-2) 0 0;
   padding-left: var(--space-5);
+  list-style-position: inside;
   max-height: 50vh;
   overflow-y: auto;
   overscroll-behavior: contain;
