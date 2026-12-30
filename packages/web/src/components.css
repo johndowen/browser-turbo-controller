@@ -108,6 +108,27 @@
   max-width: none;
   max-height: calc(100dvh - var(--space-4) * 2);
 }
+@media (max-width: 1023px) {
+  .whats-new-backdrop {
+    align-items: end;
+  }
+  .whats-new {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - var(--space-6));
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0px));
+    animation: whats-new-up var(--motion-base) ease-out;
+  }
+}
+@keyframes whats-new-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
 .whats-new h2 {
   margin-top: 0;
   flex: none;
