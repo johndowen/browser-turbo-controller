@@ -622,15 +622,6 @@ export function CalendarView({
               onChange={() => setVersion((v) => v + 1)}
             />
           ) : null}
-          {narrow && rides !== null ? (
-            <WeekRow
-              days={
-                weeks.find((w) => w.days.some((d) => d.date === today))?.days ??
-                []
-              }
-              today={today}
-            />
-          ) : null}
           {(rides === null && !error) || accountList === "loading" ? (
             listLoading
           ) : accountList === "failed" ? (
@@ -967,100 +958,6 @@ export function WeekFitnessValues({
         <span>Ramp {signed(fitness.ramp)}</span>
       )}
     </span>
-  );
-}
-
-function dayRide(rides: readonly RideSummary[]) {
-  return [...rides].sort((a, b) => b.durationSeconds - a.durationSeconds)[0];
-}
-
-function mostlyZone(ride: RideSummary) {
-  const counts = new Array<number>(ZONES.length).fill(0);
-  for (const s of ride.powerGraph ?? [])
-    counts[s.zone] = (counts[s.zone] ?? 0) + 1;
-  const top = Math.max(...counts);
-  return top > 0 ? ZONES[counts.indexOf(top)] : undefined;
-}
-
-function goToDay(date: string) {
-  const day = document.querySelector<HTMLElement>(
-    `.calendar-day[data-date="${date}"]`,
-  );
-  if (!day) return;
-  day.scrollIntoView({ block: "start" });
-  day.querySelector<HTMLElement>(".ride-menu-button")?.focus();
-}
-
-function WeekRow({
-  days,
-  today,
-}: {
-  days: ReadonlyArray<{
-    date: string;
-    rides: readonly RideSummary[];
-    plan: unknown;
-  }>;
-  today: string;
-}) {
-  if (days.length !== 7) return null;
-  return (
-    <ol className="calendar-week-row" aria-label="This week">
-      {days.map((d, i) => {
-        const longest = dayRide(d.rides);
-        const picked = longest ? mostlyZone(longest) : undefined;
-        const isToday = d.date === today;
-        let rideLabel = "";
-        if (longest)
-          rideLabel = picked ? `, Ride, mostly ${picked.name}` : ", Ride";
-        const content = (
-          <>
-            <span className="visually-hidden">
-              {dayLabel(d.date)}
-              {rideLabel}
-            </span>
-            <b aria-hidden="true">{"MTWTFSS"[i]}</b>
-            <span aria-hidden="true">{Number(d.date.slice(8))}</span>
-            {longest ? (
-              <svg viewBox="0 0 8 8" aria-hidden="true">
-                <circle
-                  className={
-                    picked
-                      ? "calendar-week-row-dot"
-                      : "calendar-week-row-dot calendar-week-row-dot--plain"
-                  }
-                  cx="4"
-                  cy="4"
-                  r="4"
-                  fill={picked ? picked.colour : "currentColor"}
-                />
-              </svg>
-            ) : null}
-          </>
-        );
-        return (
-          <li
-            key={d.date}
-            className={
-              isToday
-                ? "calendar-week-row-day calendar-week-row-day--today"
-                : "calendar-week-row-day"
-            }
-            {...(isToday ? { "aria-current": "date" as const } : {})}
-          >
-            {d.date <= today || d.plan !== null ? (
-              <Button
-                className="calendar-week-row-go"
-                onClick={() => goToDay(d.date)}
-              >
-                {content}
-              </Button>
-            ) : (
-              content
-            )}
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 

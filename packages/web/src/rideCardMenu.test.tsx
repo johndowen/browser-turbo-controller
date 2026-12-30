@@ -324,98 +324,11 @@ const sweet: RideSummary = {
   ...ride,
   powerGraph: [{ percentOfFtp: 50, zone: 0 }],
 };
-const itemOf = (out: string, date: string) => {
-  const row = out.slice(out.indexOf('<ol class="calendar-week-row"'));
-  const items = row
-    .slice(0, row.indexOf("</ol>"))
-    .split('<li class="calendar-week-row-day')
-    .slice(1);
-  return items.find((i) => i.includes(`>${dayLabel(date)}`)) ?? "";
-};
-
-it("2252-S1 the phone Calendar starts with a row of this week's seven days", () => {
-  const short: RideSummary = {
-    ...ride,
-    id: "r2",
-    name: "Short",
-    startedAt: new Date(2030, 0, 10, 8).getTime(),
-    durationSeconds: 600,
-    powerGraph: [],
-  };
-  const out = phoneHtml([sweet, short]);
-  const open = '<ol class="calendar-week-row" aria-label="This week">';
-  expect(out.split(open).length).toBe(2);
-  expect(out.indexOf(open)).toBeLessThan(
-    out.indexOf('class="calendar-week calendar-week--phone"'),
-  );
-  const row = out.slice(
-    out.indexOf(open),
-    out.indexOf("</ol>", out.indexOf(open)),
-  );
-  const items = row.split('<li class="calendar-week-row-day').slice(1);
-  expect(items).toHaveLength(7);
-  expect(
-    items.map((i) =>
-      /<b aria-hidden="true">(.)<\/b><span aria-hidden="true">(\d+)</
-        .exec(i)
-        ?.slice(1)
-        .join(""),
-    ),
-  ).toEqual(["M7", "T8", "W9", "T10", "F11", "S12", "S13"]);
-  expect(row.split("calendar-week-row-day--today")).toHaveLength(2);
-  expect(items[5]).toContain('calendar-week-row-day--today"');
-  expect(items[5]).toContain('aria-current="date"');
-  expect(items[1]).toContain(
-    `<span class="visually-hidden">${dayLabel("2030-01-08")}, Ride, mostly Active recovery</span>`,
-  );
-  expect(items[1]).toContain('class="calendar-week-row-dot"');
-  expect(items[1]).toContain('fill="#3d8685"');
-  expect(items[3]).toContain(`${dayLabel("2030-01-10")}, Ride</span>`);
-  expect(items[3]).toContain(
-    'class="calendar-week-row-dot calendar-week-row-dot--plain"',
-  );
-  expect(items[3]).toContain('fill="currentColor"');
-  expect(
-    row.split("calendar-week-row-dot ").length +
-      row.split('calendar-week-row-dot"').length,
-  ).toBe(4);
-  expect(row).not.toContain("<a ");
-});
-
-it("2252-S2 the day's dot follows its longest Ride, and the big screen has no row", () => {
-  const hard: RideSummary = {
-    ...ride,
-    id: "r3",
-    name: "Hard",
-    startedAt: new Date(2030, 0, 8, 18).getTime(),
-    durationSeconds: 1800,
-    powerGraph: [{ percentOfFtp: 110, zone: 4 }],
-  };
-  const out = phoneHtml([sweet, hard]);
-  const tue = itemOf(out, "2030-01-08");
-  expect(tue.split("calendar-week-row-dot").length).toBe(2);
-  expect(tue).toContain('fill="#3d8685"');
-  expect(tue).toContain(", Ride, mostly Active recovery");
-  expect(html(false)).not.toContain("calendar-week-row");
-});
-
-it("2255-S1 each week row day up to today is one button that goes to its day", () => {
+it("2266-S1 the phone Calendar has no week row and no week arrows", () => {
   const out = phoneHtml([sweet]);
-  const open = '<ol class="calendar-week-row" aria-label="This week">';
-  const row = out.slice(
-    out.indexOf(open),
-    out.indexOf("</ol>", out.indexOf(open)),
-  );
-  const items = row.split('<li class="calendar-week-row-day').slice(1);
-  const btn = '<button type="button" class="btn calendar-week-row-go">';
-  for (const i of items.slice(0, 6)) {
-    expect(i.split("<button")).toHaveLength(2);
-    expect(i).toContain(btn);
-  }
-  const tue = items[1] ?? "";
-  expect(tue.slice(tue.indexOf(btn))).toContain(
-    `<span class="visually-hidden">${dayLabel("2030-01-08")}, Ride, mostly Active recovery</span><b aria-hidden="true">T</b><span aria-hidden="true">8</span><svg`,
-  );
-  expect(items[6]).not.toContain("<button");
-  expect(out).toContain('<div class="calendar-day" data-date="2030-01-08">');
+  expect(out).not.toContain("calendar-week-row");
+  expect(out).not.toContain("Previous week");
+  expect(out).not.toContain("Next week");
+  expect(out).toContain('class="calendar-week calendar-week--phone');
+  expect(out).toContain('aria-label="Actions for Sweet"');
 });
