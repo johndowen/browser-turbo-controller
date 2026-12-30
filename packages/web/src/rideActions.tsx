@@ -57,7 +57,7 @@ export function rideActionsFor(
   const actions: RideAction[] = [
     { key: "open", kind: "button", label: "Open", run: state.open },
   ];
-  if (state.rideToday && !isOutdoorRideId(ride.id) && !ride.outdoor)
+  if (state.rideToday && !isOutdoorRideId(ride.id))
     actions.push({
       key: "rideToday",
       kind: "button",
@@ -166,7 +166,11 @@ export function useRideActions(
       }
       const read = readOutdoorRide(lines);
       const rebuilt = read
-        ? rebuildWorkout(read.samples, today.ftp ?? 0)
+        ? rebuildWorkout(
+            read.samples,
+            today.ftp ?? 0,
+            ride.outdoor ? { smoothingSeconds: 3 } : {},
+          )
         : null;
       clearBusy();
       if (rebuilt?.ok) {

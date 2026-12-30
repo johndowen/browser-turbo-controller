@@ -1411,6 +1411,7 @@ for (const width of [390, 1280]) {
         .getByRole("menu", { name: "Actions for Burst ride" })
         .getByRole("menuitem"),
     ).toHaveText([
+      "Ride today",
       "Download .fit",
       "Upload to intervals.icu",
       "Strava upload page",

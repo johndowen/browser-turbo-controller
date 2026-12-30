@@ -175,3 +175,57 @@ it("2264-S3 stops at the start, middle and end are left out", () => {
   expect(result).toEqual({ ok: true, text: "-10m 60%\n-10m 80%" });
   roundTrip(result?.ok ? result.text : "", 1200);
 });
+
+type RoadPart = { seconds: number; watts: number | null; speed: number };
+
+function road(parts: RoadPart[]) {
+  const samples: { ts: number; power: number | null; speed: number }[] = [];
+  for (const part of parts) {
+    for (let i = 0; i < part.seconds; i++) {
+      const k = samples.length;
+      samples.push({
+        ts: START + k * 1000,
+        power:
+          part.watts !== null && part.watts > 0
+            ? part.watts + at(WOBBLE, k % 10)
+            : part.watts,
+        speed: part.speed,
+      });
+    }
+  }
+  return samples;
+}
+
+it("2273-S1 a road Ride is rebuilt at 3-second smoothing, standing still left out and coasting kept easy", () => {
+  const result = rebuild?.rebuildWorkout(
+    road([
+      { seconds: 1800, watts: 200, speed: 8 },
+      { seconds: 30, watts: 400, speed: 9 },
+      { seconds: 600, watts: 150, speed: 7 },
+      { seconds: 300, watts: 0, speed: 0 },
+      { seconds: 1800, watts: 225, speed: 8 },
+      { seconds: 120, watts: 0, speed: 12 },
+      { seconds: 12, watts: 500, speed: 10 },
+      { seconds: 1800, watts: 175, speed: 8 },
+      { seconds: 600, watts: null, speed: 0 },
+      { seconds: 1500, watts: 150, speed: 7 },
+    ]),
+    250,
+    { smoothingSeconds: 3 },
+  );
+  expect(result).toEqual({
+    ok: true,
+    text: "-30m 80%\n-30s 160%\n-10m 60%\n-30m 90%\n-2m 40%\n-12s 200%\n-30m 70%\n-25m 60%",
+  });
+  roundTrip(result?.ok ? result.text : "", 7662);
+  expect(
+    rebuild?.rebuildWorkout(
+      road([
+        { seconds: 59, watts: 200, speed: 8 },
+        { seconds: 7200, watts: 0, speed: 8 },
+      ]),
+      250,
+      { smoothingSeconds: 3 },
+    ),
+  ).toEqual({ ok: false, reason: "no-power" });
+});

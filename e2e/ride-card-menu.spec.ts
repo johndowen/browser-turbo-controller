@@ -548,3 +548,84 @@ test("2271-S4 Ride today on an imported indoor Ride opens the screen before a Ri
   await expect(page.getByRole("button", { name: "Start Ride" })).toHaveCount(1);
   expect(await layoutFaults(page)).toEqual([]);
 });
+
+for (const [label, size] of [
+  ["phone", PHONE],
+  ["desktop", { width: 1280, height: 720 }],
+] as const) {
+  test(`2273-S3 Ride today on a long outdoor Ride opens a long Workout that scrolls (${label})`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    const store = await fakeAccount(page);
+    const startedAt = new Date().setHours(8, 0, 0, 0);
+    const levels = [150, 300, 180, 350, 200, 400];
+    let moving = 0;
+    const samples = Array.from({ length: 7500 }, (_, ts) => {
+      if (ts >= 3600 && ts < 3900) return { ts, power: 0, speed: 0 };
+      const m = moving++;
+      return m >= 7140
+        ? { ts, power: 0, speed: 10 }
+        : { ts, power: levels[Math.floor(m / 30) % 6], speed: 8 };
+    }).map((s) => ({
+      ...s,
+      heartRate: null,
+      cadence: null,
+      distance: null,
+    }));
+    const line = JSON.stringify({
+      type: "outdoor-ride",
+      ts: startedAt,
+      ride: {
+        identity: "out_long",
+        startedAt,
+        samples,
+        summary: {},
+        load: {},
+      },
+    });
+    store.answer({
+      method: "PUT",
+      url: "http://127.0.0.1/api/records-rides",
+      body: JSON.stringify({
+        id: "out_long",
+        name: "Long hills",
+        startedAt,
+        durationSeconds: 7200,
+        load: 150,
+        summary: {
+          name: "Long hills",
+          startedAt,
+          durationSeconds: 7200,
+          load: 150,
+          outdoor: true,
+        },
+        lines: [line],
+      }),
+    });
+    await completeSetup(page);
+    await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+    await page.getByRole("button", { name: "Actions for Long hills" }).click();
+    await page
+      .getByRole("menu", { name: "Actions for Long hills" })
+      .getByRole("menuitem", { name: "Ride today" })
+      .click();
+    await expect(page.locator(".preride-title")).toHaveText("Long hills");
+    const steps = page.getByRole("list", { name: "Steps" });
+    const items = steps.getByRole("listitem");
+    await expect(items).toHaveCount(239);
+    await expect(items.first()).toHaveText("30s at 75% of FTP");
+    await expect(items.nth(237)).toHaveText("30s at 175% of FTP");
+    await expect(items.last()).toHaveText("1m at 40% of FTP");
+    await expect(steps).toHaveCSS("overflow-y", "auto");
+    const box = await steps.boundingBox();
+    expect(box?.height ?? Infinity).toBeLessThanOrEqual(size.height / 2);
+    expect(await steps.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+      true,
+    );
+    await expect(page.getByRole("button", { name: "Start Ride" })).toHaveCount(
+      1,
+    );
+    expect(await layoutFaults(page)).toEqual([]);
+  });
+}
