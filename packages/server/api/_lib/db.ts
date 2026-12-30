@@ -78,28 +78,53 @@ export const neonSettingsDb = (url: string): SettingsDb => {
   };
 };
 
-const RIDER_TABLES = [
+export const RIDER_TABLES = [
   "rider_settings",
   "rider_setting_records",
+  "rider_ride_records",
+  "rider_workout_records",
+  "rider_plan_records",
+  "rider_daily_fitness",
+  "rider_daily_fitness_mark",
+  "rider_ride_results",
+  "rider_ai_tools",
   "rider_workouts",
   "rider_plans",
   "rider_rides",
   "rider_deleted_rides",
   "riders",
-  "rider_ai_tools",
 ] as const;
 
+export interface AccountSql {
+  query(text: string, params: unknown[]): Promise<Record<string, unknown>[]>;
+  transaction(
+    statements: { text: string; params: unknown[] }[],
+  ): Promise<unknown>;
+}
+
+export const accountDbWith = (sql: AccountSql): AccountDb => ({
+  async deleteRider(userId) {
+    const found = await sql.query(
+      "select name from unnest($1::text[]) as name where to_regclass(name) is not null",
+      [RIDER_TABLES],
+    );
+    const present = new Set(found.map((r) => r.name));
+    await sql.transaction(
+      RIDER_TABLES.filter((t) => present.has(t)).map((t) => ({
+        text: `delete from ${t} where user_id = $1`,
+        params: [userId],
+      })),
+    );
+  },
+});
+
 export const neonAccountDb = (url: string): AccountDb => {
-  const sql = neon(url);
-  return {
-    async deleteRider(userId) {
-      for (const table of RIDER_TABLES) {
-        const found = await sql`select to_regclass(${table}) as t`;
-        if (found[0]?.t === null) continue;
-        await sql.query(`delete from ${table} where user_id = $1`, [userId]);
-      }
-    },
-  };
+  const raw = rawNeon(url);
+  return accountDbWith({
+    query: (text, params) => raw.query(text, params),
+    transaction: (statements) =>
+      raw.transaction(statements.map((s) => raw.query(s.text, s.params))),
+  });
 };
 
 export const neonRideRecordsDb = (
