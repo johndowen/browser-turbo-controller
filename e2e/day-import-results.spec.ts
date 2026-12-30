@@ -114,7 +114,7 @@ test("2113-S1 importing two long-named files closes the menu and lists results i
   await doImport(s);
   const list = fits(s);
   await expect(list.locator("li")).toHaveCount(2);
-  await expect(s.menu).not.toHaveAttribute("open", "");
+  await expect(s.day.locator("details.day-menu[open]")).toHaveCount(0);
   await expect(list.locator("li").nth(0)).toHaveText(`${A}: Imported`);
   await expect(list.locator("li").nth(1)).toHaveText(`${B}: Imported`);
   expect(await s.menu.locator("ul[aria-label^='Import results']").count()).toBe(
