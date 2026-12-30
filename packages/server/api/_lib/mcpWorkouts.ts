@@ -16,6 +16,12 @@ const day = (v: unknown): number | null => {
   return new Date(t).toISOString().slice(0, 10) === v ? t : null;
 };
 
+const compare = (a: string, b: string): number => {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+};
+
 export const workoutTools = (
   workouts: Pick<WorkoutRecordsDb, "list">,
   plans: Pick<PlanRecordsDb, "list">,
@@ -33,7 +39,7 @@ export const workoutTools = (
       const rows = await workouts.list(identity.userId);
       const sorted = rows
         .map((r) => ({ id: r.id, name: r.name }))
-        .sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1));
+        .sort((a, b) => a.name.localeCompare(b.name) || compare(a.id, b.id));
       return { ok: true, value: { workouts: sorted } };
     },
   },
@@ -106,7 +112,7 @@ export const workoutTools = (
       const rows = await plans.list(identity.userId);
       const planned = rows
         .filter((r) => r.date >= lo && r.date <= hi)
-        .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+        .sort((a, b) => compare(a.date, b.date))
         .map((r) => ({
           date: r.date,
           name: r.name,
