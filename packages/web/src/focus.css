@@ -23,3 +23,7 @@ input[type="checkbox"]:focus-visible {
 .skip-link:focus-visible {
   top: var(--space-2);
 }
+
+.whats-new__list--quiet:focus-visible {
+  outline: none;
+}

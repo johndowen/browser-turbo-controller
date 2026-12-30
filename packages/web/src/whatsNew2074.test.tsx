@@ -63,28 +63,31 @@ describe("2074 What's new", () => {
   });
   it("2074-S3 the dialog groups New and Fixed", () => {
     const both = renderToStaticMarkup(
-      <WhatsNewDialog items={[I[1], I[0]]} onGotIt={() => undefined} />,
+      <WhatsNewDialog
+        items={[I[1], I[0]]}
+        today="2026-12-30"
+        onGotIt={() => undefined}
+      />,
     );
     for (const s of [
       'role="dialog"',
       'aria-modal="true"',
       'aria-label="What&#x27;s new"',
       "<h2>What&#x27;s new</h2>",
-      "<h3>New</h3>",
-      "<li>B.</li>",
-      "<h3>Fixed</h3>",
-      "<li>C.</li>",
       ">Got it</button>",
     ])
       expect(both).toContain(s);
-    expect(both.indexOf("<li>B.</li>")).toBeLessThan(
-      both.indexOf("<li>C.</li>"),
-    );
+    expect(both).toContain("B.");
+    expect(both).toContain("C.");
+    expect(both.indexOf("C.")).toBeLessThan(both.indexOf("B."));
     const fixOnly = renderToStaticMarkup(
-      <WhatsNewDialog items={[I[0]]} onGotIt={() => undefined} />,
+      <WhatsNewDialog
+        items={[I[0]]}
+        today="2026-12-30"
+        onGotIt={() => undefined}
+      />,
     );
-    expect(fixOnly).toContain("<h3>Fixed</h3>");
-    expect(fixOnly).toContain("<li>C.</li>");
+    expect(fixOnly).toContain("C.");
     expect(fixOnly).not.toContain("<h3>New</h3>");
   });
 });
@@ -92,12 +95,15 @@ describe("2074 What's new", () => {
 describe("2077 What's new lists everything", () => {
   it("2077-S2 the dialog lists every item, New before Fixed, and scrolls", () => {
     const html = renderToStaticMarkup(
-      <WhatsNewDialog items={WHATS_NEW} onGotIt={() => undefined} />,
+      <WhatsNewDialog
+        items={WHATS_NEW}
+        today="2026-12-30"
+        onGotIt={() => undefined}
+      />,
     );
     expect(html).toContain('class="dialog whats-new"');
-    expect(html.match(/<li>/g)?.length).toBe(WHATS_NEW.length);
-    expect(html.indexOf("<h3>New</h3>")).toBeLessThan(
-      html.indexOf("<h3>Fixed</h3>"),
+    expect(html.match(/<li class="whats-new__item">/g)?.length).toBe(
+      WHATS_NEW.length,
     );
     const css = readFileSync(
       new URL("./components.css", import.meta.url),
@@ -146,7 +152,7 @@ it("2185-S3 the home screen line is in the list", () => {
 });
 
 it("2195-S4 the newest item says a swipe back, Back or the menu closes pages", () => {
-  expect(WHATS_NEW.find((i) => i.id === "back-closes-pages")).toEqual({
+  expect(WHATS_NEW.find((i) => i.id === "back-closes-pages")).toMatchObject({
     id: "back-closes-pages",
     date: "2026-12-29",
     kind: "feature",
@@ -178,7 +184,7 @@ it("2192-S3 the Calendar upload menu item comes before the home screen line", as
   expect(WHATS_NEW.filter((i) => i.id === "calendar-upload-menu")).toHaveLength(
     1,
   );
-  expect(WHATS_NEW.find((i) => i.id === "calendar-upload-menu")).toEqual({
+  expect(WHATS_NEW.find((i) => i.id === "calendar-upload-menu")).toMatchObject({
     id: "calendar-upload-menu",
     date: "2026-12-29",
     kind: "feature",
@@ -235,7 +241,7 @@ it("2216-S4 the newest item names the street map on the phone Calendar cards", (
 });
 
 it("2232-S3 the newest item names the calmer Ride page", () => {
-  expect(WHATS_NEW.find((i) => i.id === "calm-ride-page")).toEqual({
+  expect(WHATS_NEW.find((i) => i.id === "calm-ride-page")).toMatchObject({
     id: "calm-ride-page",
     date: "2026-12-29",
     kind: "feature",
@@ -285,7 +291,7 @@ it("2235-S3 the Calendar card's credit sits inside the street map box in glass",
 });
 
 it("2241-S2 the newest item names the roomier big-screen Calendar", () => {
-  expect(WHATS_NEW[4]).toEqual({
+  expect(WHATS_NEW[4]).toMatchObject({
     id: "calendar-big-screen",
     date: "2026-12-29",
     kind: "feature",
@@ -295,7 +301,7 @@ it("2241-S2 the newest item names the roomier big-screen Calendar", () => {
 });
 
 it("2248-S3 the newest item names the app opening when the connection fails", () => {
-  expect(WHATS_NEW[3]).toEqual({
+  expect(WHATS_NEW[3]).toMatchObject({
     id: "opens-when-connection-fails",
     date: "2026-12-29",
     kind: "fix",
@@ -308,14 +314,18 @@ describe("2261 What's new fits the window", () => {
   const css = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
   it("2261-S3 the dialog is a wide column with a scrolling list and a fixed Got it", () => {
     const html = renderToStaticMarkup(
-      <WhatsNewDialog items={[I[1], I[0]]} onGotIt={() => undefined} />,
+      <WhatsNewDialog
+        items={[I[1], I[0]]}
+        today="2026-12-30"
+        onGotIt={() => undefined}
+      />,
     );
     expect(html).toContain('class="dialog whats-new"');
     expect(html).toContain(
-      '<h2>What&#x27;s new</h2><div class="whats-new__list" tabindex="0" role="region" aria-label="Changes"><h3>New</h3>',
+      '<h2>What&#x27;s new</h2><div class="whats-new__list whats-new__list--quiet" tabindex="0" role="region" aria-label="Changes"><section class="whats-new__day"><h3 class="whats-new__date">',
     );
     expect(html).toContain(
-      '</ul></div><div class="whats-new__actions"><button type="button" class="btn btn--primary">Got it</button></div>',
+      '</ul></section></div><div class="whats-new__actions"><button type="button" class="btn btn--primary">Got it</button></div>',
     );
     expect(html).not.toContain("onboarding");
     const rule =
@@ -335,7 +345,7 @@ describe("2261 What's new fits the window", () => {
     expect(on).toContain("width: min(100% - var(--space-4) * 2, 480px);");
   });
   it("2261-S4 the newest item names the fit", () => {
-    expect(WHATS_NEW[2]).toEqual({
+    expect(WHATS_NEW[2]).toMatchObject({
       id: "whats-new-fits-the-window",
       date: "2026-12-30",
       kind: "fix",
@@ -364,7 +374,7 @@ describe("2261 What's new fits the window", () => {
 });
 
 it("2287-S4 the newest item says Ride today works on more Rides", () => {
-  expect(WHATS_NEW[0]).toEqual({
+  expect(WHATS_NEW[0]).toMatchObject({
     id: "ride-today-rebuilt",
     date: "2026-12-30",
     kind: "feature",
@@ -372,4 +382,79 @@ it("2287-S4 the newest item says Ride today works on more Rides", () => {
   });
   expect(WHATS_NEW[1]?.id).toBe("ai-tool-reads-rides");
   expect(WHATS_NEW.length).toBe(115);
+});
+
+describe("2295 What's new shows a title and sentence per day", () => {
+  const t1 = {
+    id: "t1",
+    date: "2026-12-30",
+    kind: "feature",
+    title: "Bigger maps",
+    text: "Maps are bigger.",
+  } as const;
+  const t2 = {
+    id: "t2",
+    date: "2026-12-29",
+    kind: "fix",
+    title: "Back works",
+    text: "Back works again.",
+  } as const;
+  const t3 = {
+    id: "t3",
+    date: "2026-12-20",
+    kind: "feature",
+    text: "Old line.",
+  } as const;
+  it("2295-S1 each day is a section with a title and a sentence", () => {
+    const html = renderToStaticMarkup(
+      <WhatsNewDialog
+        items={[t1, t3, t2]}
+        today="2026-12-30"
+        onGotIt={() => undefined}
+      />,
+    );
+    const parts = [
+      '<section class="whats-new__day"><h3 class="whats-new__date">Today</h3><ul class="whats-new__items"><li class="whats-new__item"><span class="whats-new__title">Bigger maps</span><span class="whats-new__text">Maps are bigger.</span></li></ul></section>',
+      '<h3 class="whats-new__date">Yesterday</h3><ul class="whats-new__items"><li class="whats-new__item"><span class="whats-new__title">Back works <span class="whats-new__fixed">Fixed</span></span><span class="whats-new__text">Back works again.</span></li></ul>',
+      '<h3 class="whats-new__date">20 December 2026</h3><ul class="whats-new__items"><li class="whats-new__item"><span class="whats-new__text">Old line.</span></li></ul>',
+    ];
+    let at = -1;
+    for (const p of parts) {
+      const i = html.indexOf(p);
+      expect(i).toBeGreaterThan(at);
+      at = i;
+    }
+    expect(html).not.toContain("<h3>New</h3>");
+    expect(html).not.toContain("<h3>Fixed</h3>");
+    const one = renderToStaticMarkup(
+      <WhatsNewDialog
+        items={[t1]}
+        today="2026-12-30"
+        onGotIt={() => undefined}
+      />,
+    );
+    expect(one).toContain(
+      '<ul class="whats-new__items"><li class="whats-new__item"><span class="whats-new__title">Bigger maps</span>',
+    );
+    expect(one).not.toContain("<h3");
+  });
+  it("2295-S2 recent items have short titles and the button is full width", () => {
+    for (const i of WHATS_NEW.filter((w) => w.date >= "2026-12-29")) {
+      expect(typeof i.title).toBe("string");
+      expect(i.title?.length).toBeGreaterThanOrEqual(1);
+      expect(i.title?.length).toBeLessThanOrEqual(40);
+    }
+    for (const i of WHATS_NEW.filter((w) => w.date < "2026-12-29"))
+      expect(i.title).toBeUndefined();
+    const css = readFileSync(
+      new URL("./components.css", import.meta.url),
+      "utf8",
+    );
+    expect(/\.whats-new__items \{[^}]*\}/.exec(css)?.[0]).toContain(
+      "list-style: none;",
+    );
+    const act = /\.whats-new__actions \.btn \{[^}]*\}/.exec(css)?.[0] ?? "";
+    expect(act).toContain("width: 100%;");
+    expect(act).toContain("min-height: 44px;");
+  });
 });

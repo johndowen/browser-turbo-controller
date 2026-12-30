@@ -86,3 +86,14 @@ describe("2072-S4 this repository", () => {
     expect(entries[0].incident).toContain("#2002");
   });
 });
+
+describe("2295-S3 titles", () => {
+  it("2295-S3 a recent item needs a title of at most 40 characters", () => {
+    const line = (o) => `  ${o},\n`;
+    const src = `${head}${line('{ id: "a", date: "2026-12-29", kind: "feature", text: "A." }')}${line('{ id: "b", date: "2026-12-30", kind: "fix", title: "A title that is far too long to read at a glance", text: "B." }')}${line('{ id: "c", date: "2026-12-30", kind: "fix", title: "Fine", text: "C." }')}${line('{ id: "d", date: "2026-12-28", kind: "feature", text: "D." }')}];\n`;
+    expect(whatsNewProblems(src, A)).toEqual([
+      'packages/web/src/whatsNew.ts: "a" has no title',
+      'packages/web/src/whatsNew.ts: title "A title that is far too long to read at a glance" is longer than 40 characters',
+    ]);
+  });
+});
