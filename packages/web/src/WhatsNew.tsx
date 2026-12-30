@@ -73,8 +73,9 @@ export function WhatsNewDialog({
 }) {
   useBack(() => onClose?.(), onClose !== undefined);
   const box = useRef<HTMLDivElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    box.current?.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    list.current?.focus();
   }, []);
   const onKeyDown = (e: React.KeyboardEvent) => {
     if (e.key !== "Tab" || !box.current) return;
@@ -95,34 +96,46 @@ export function WhatsNewDialog({
   return (
     <Dialog
       label="What's new"
-      className="onboarding"
+      className="whats-new"
       boxRef={box}
       onKeyDown={onKeyDown}
     >
       <h2>What's new</h2>
-      {features.length > 0 ? (
-        <>
-          <h3>New</h3>
-          <ul>
-            {features.map((i) => (
-              <li key={i.id}>{i.text}</li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      {fixes.length > 0 ? (
-        <>
-          <h3>Fixed</h3>
-          <ul>
-            {fixes.map((i) => (
-              <li key={i.id}>{i.text}</li>
-            ))}
-          </ul>
-        </>
-      ) : null}
-      <Button variant="primary" onClick={onGotIt}>
-        {ACKNOWLEDGE}
-      </Button>
+      {/* biome-ignore lint/a11y/useSemanticElements: the markup is fixed to a div region */}
+      <div
+        ref={list}
+        className="whats-new__list"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a focusable list lets the keyboard scroll it
+        tabIndex={0}
+        role="region"
+        aria-label="Changes"
+      >
+        {features.length > 0 ? (
+          <>
+            <h3>New</h3>
+            <ul>
+              {features.map((i) => (
+                <li key={i.id}>{i.text}</li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+        {fixes.length > 0 ? (
+          <>
+            <h3>Fixed</h3>
+            <ul>
+              {fixes.map((i) => (
+                <li key={i.id}>{i.text}</li>
+              ))}
+            </ul>
+          </>
+        ) : null}
+      </div>
+      <div className="whats-new__actions">
+        <Button variant="primary" onClick={onGotIt}>
+          {ACKNOWLEDGE}
+        </Button>
+      </div>
     </Dialog>
   );
 }
