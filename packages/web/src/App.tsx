@@ -978,6 +978,7 @@ export function App() {
           {library && whatsNewVisible && riding === null ? (
             <WhatsNewDialog
               items={whatsNewShown}
+              today={localDay(Date.now())}
               onGotIt={() => {
                 setWhatsNewDone(true);
                 const newest = WHATS_NEW[0];

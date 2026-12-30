@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+const TITLES_FROM = "2026-12-29";
 const FILE = "packages/web/src/whatsNew.ts";
 
 export function riderSourceHash(files) {
@@ -47,6 +48,15 @@ export function whatsNewProblems(source, hash) {
   for (const t of source.matchAll(/text:\s*"([^"]*)"/g)) {
     const why = textProblem(t[1]);
     if (why) out.push(`${FILE}: "${t[1]}" ${why}`);
+  }
+  for (const [line] of source.matchAll(/\{[^{}]*\}/g)) {
+    const id = /\bid:\s*"([^"]*)"/.exec(line);
+    const date = /\bdate:\s*"(\d{4}-\d{2}-\d{2})"/.exec(line);
+    if (!id || !date || date[1] < TITLES_FROM) continue;
+    const title = /\btitle:\s*"([^"]*)"/.exec(line);
+    if (!title) out.push(`${FILE}: "${id[1]}" has no title`);
+    else if (title[1].length > 40)
+      out.push(`${FILE}: title "${title[1]}" is longer than 40 characters`);
   }
   return out;
 }

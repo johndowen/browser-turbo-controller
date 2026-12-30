@@ -2,103 +2,119 @@ export interface WhatsNewItem {
   readonly id: string;
   readonly date: string;
   readonly kind: "feature" | "fix";
+  readonly title?: string;
   readonly text: string;
 }
 
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "9dfc54dbcb7ed907a1beb057bd57bade409793d24e18247c250c6acf80070386";
+  "7d1340793a3f7272d9f2eb1ce9cd12ece3a9bf72fad56855e139fdf9a4b594e4";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
   {
     id: "ride-today-rebuilt",
     date: "2026-12-30",
     kind: "feature",
+    title: "Ride today on more Rides",
     text: "Ride today now also works on Rides brought in from another app and on outdoor Rides, with a Workout rebuilt from the power you held.",
   },
   {
     id: "ai-tool-reads-rides",
     date: "2026-12-30",
     kind: "feature",
+    title: "AI tool reads your Rides",
     text: "An AI tool connected to your btc account can now list your Rides by date and read each Ride's summary.",
   },
   {
     id: "whats-new-fits-the-window",
     date: "2026-12-30",
     kind: "fix",
+    title: "What's new fits the window",
     text: "What's new now uses the width of a big screen, and its Got it button stays in view while the list scrolls.",
   },
   {
     id: "opens-when-connection-fails",
     date: "2026-12-29",
     kind: "fix",
+    title: "App opens when offline",
     text: "The app opens again on a phone when the connection fails, instead of showing a Safari error page.",
   },
   {
     id: "calendar-big-screen",
     date: "2026-12-29",
     kind: "feature",
+    title: "Roomier big-screen Calendar",
     text: "On a computer the Calendar's week is roomier: each Ride is a larger card with three numbers, and clicking it opens the Ride.",
   },
   {
     id: "calm-ride-page",
     date: "2026-12-29",
     kind: "feature",
+    title: "A calmer Ride page",
     text: "A Ride's page is calmer: a short summary under the three numbers, what the Ride built, and More numbers that opens for the rest.",
   },
   {
     id: "calendar-street-map",
     date: "2026-12-29",
     kind: "feature",
+    title: "Street map on Calendar cards",
     text: "On a phone, outdoor Ride cards on the Calendar now show the route on a street map, coloured by effort.",
   },
   {
     id: "calendar-route-shape",
     date: "2026-12-29",
     kind: "feature",
+    title: "Route shape on Calendar cards",
     text: "Outdoor Ride cards on the Calendar now show the shape of the route, coloured by effort, in place of the power picture.",
   },
   {
     id: "back-no-flicker",
     date: "2026-12-29",
     kind: "fix",
+    title: "Swipe back without a flash",
     text: "Going back with a swipe now shows the screen and its menu item at once, with no flash of the screen you left.",
   },
   {
     id: "street-map-retry",
     date: "2026-12-29",
     kind: "fix",
+    title: "Street map tries again",
     text: "A Ride's street map no longer loses its streets when one piece fails to load, tries again by itself, and has a Try again button.",
   },
   {
     id: "calendar-upload-menu",
     date: "2026-12-29",
     kind: "feature",
+    title: "Upload FIT files from the Calendar",
     text: "The Calendar's main menu now has Upload FIT files, and on a phone a day with a Ride shows only its Ride cards, each with its own menu.",
   },
   {
     id: "route-point-readout",
     date: "2026-12-29",
     kind: "feature",
+    title: "Route point readout",
     text: "Tap or click a Ride's route, or use the slider under the map, to see the power, heart rate and speed at that point.",
   },
   {
     id: "route-average-and-plain-map",
     date: "2026-12-29",
     kind: "feature",
+    title: "Route average switch",
     text: "A Ride's route map can colour by a 3 or 30 second average, and still shows the route when the street map cannot load.",
   },
   {
     id: "ride-route-map",
     date: "2026-12-29",
     kind: "feature",
+    title: "Street map on a Ride",
     text: "An outdoor Ride with a route now shows a street map at the top of its page, coloured by the zones you rode in.",
   },
   {
     id: "back-closes-pages",
     date: "2026-12-29",
     kind: "feature",
+    title: "Back closes more pages",
     text: "A Ride, a Workout or your Account page now also closes with a swipe back, the browser's Back or a tap on its screen in the menu.",
   },
   {

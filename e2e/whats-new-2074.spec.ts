@@ -156,3 +156,39 @@ for (const size of SIZES) {
     await checkFit(page, size);
   });
 }
+
+test("2295-S4 What's new opens without a frame and the keyboard shows one", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fakeAccount(page, {
+    whatsNewSeen: false,
+    days: [{ date: first.date, load: 40, fitness: 10, fatigue: 10, form: 0 }],
+  });
+  await page.goto("/");
+  const dialog = page.getByRole("dialog", { name: "What's new" });
+  await expect(dialog).toBeVisible();
+  const opened = await page.evaluate(() => {
+    const a = document.activeElement;
+    return {
+      inDialog: !!a?.closest('[role="dialog"][aria-label="What\'s new"]'),
+      outline: a ? getComputedStyle(a).outlineStyle : "",
+    };
+  });
+  expect(opened.inDialog).toBe(true);
+  expect(opened.outline).toBe("none");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  const after = await page.evaluate(() => {
+    const a = document.activeElement;
+    return {
+      isList: a?.classList.contains("whats-new__list") ?? false,
+      outline: a ? getComputedStyle(a).outlineStyle : "none",
+    };
+  });
+  expect(after.isList).toBe(true);
+  expect(after.outline).not.toBe("none");
+  await expect(dialog.locator(".whats-new__item").first()).toContainText(
+    first.title ?? "",
+  );
+});

@@ -1,4 +1,4 @@
-import type { FitnessDay, SettingValues } from "@turbo/core";
+import { type FitnessDay, localDay, type SettingValues } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
 import { useAccountFitness } from "./accountFitness.js";
 import { Button, Dialog, Section } from "./components.js";
@@ -62,12 +62,61 @@ export function whatsNewOpen(s: {
   );
 }
 
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+function dayLabel(date: string, today: string): string {
+  const prev = new Date(`${today}T12:00:00Z`);
+  prev.setUTCDate(prev.getUTCDate() - 1);
+  if (date === today) return "Today";
+  if (date === prev.toISOString().slice(0, 10)) return "Yesterday";
+  const [y, m, d] = date.split("-").map(Number);
+  return `${d} ${MONTHS[(m ?? 1) - 1]} ${y}`;
+}
+
+function dayGroups(items: readonly WhatsNewItem[], today: string) {
+  const sorted = items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      if (a.item.date !== b.item.date)
+        return a.item.date < b.item.date ? 1 : -1;
+      return a.index - b.index;
+    })
+    .map((e) => e.item);
+  const out: { date: string; label: string; items: WhatsNewItem[] }[] = [];
+  for (const item of sorted) {
+    const last = out[out.length - 1];
+    if (last && last.date === item.date) last.items.push(item);
+    else
+      out.push({
+        date: item.date,
+        label: dayLabel(item.date, today),
+        items: [item],
+      });
+  }
+  return out;
+}
+
 export function WhatsNewDialog({
   items,
+  today,
   onGotIt,
   onClose,
 }: {
   items: readonly WhatsNewItem[];
+  today: string;
   onGotIt: () => void;
   onClose?: () => void;
 }) {
@@ -77,7 +126,9 @@ export function WhatsNewDialog({
   useEffect(() => {
     list.current?.focus();
   }, []);
+  const [quiet, setQuiet] = useState(true);
   const onKeyDown = (e: React.KeyboardEvent) => {
+    setQuiet(false);
     if (e.key !== "Tab" || !box.current) return;
     const nodes = [...box.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
     const active = document.activeElement;
@@ -91,8 +142,7 @@ export function WhatsNewDialog({
       target.focus();
     }
   };
-  const features = items.filter((i) => i.kind === "feature");
-  const fixes = items.filter((i) => i.kind === "fix");
+  const days = dayGroups(items, today);
   return (
     <Dialog
       label="What's new"
@@ -104,32 +154,36 @@ export function WhatsNewDialog({
       {/* biome-ignore lint/a11y/useSemanticElements: the markup is fixed to a div region */}
       <div
         ref={list}
-        className="whats-new__list"
+        className={
+          quiet ? "whats-new__list whats-new__list--quiet" : "whats-new__list"
+        }
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a focusable list lets the keyboard scroll it
         tabIndex={0}
         role="region"
         aria-label="Changes"
       >
-        {features.length > 0 ? (
-          <>
-            <h3>New</h3>
-            <ul>
-              {features.map((i) => (
-                <li key={i.id}>{i.text}</li>
+        {days.map((d) => (
+          <section className="whats-new__day" key={d.date}>
+            {days.length > 1 ? (
+              <h3 className="whats-new__date">{d.label}</h3>
+            ) : null}
+            <ul className="whats-new__items">
+              {d.items.map((i) => (
+                <li className="whats-new__item" key={i.id}>
+                  {i.title !== undefined ? (
+                    <span className="whats-new__title">
+                      {i.kind === "fix" ? `${i.title} ` : i.title}
+                      {i.kind === "fix" ? (
+                        <span className="whats-new__fixed">Fixed</span>
+                      ) : null}
+                    </span>
+                  ) : null}
+                  <span className="whats-new__text">{i.text}</span>
+                </li>
               ))}
             </ul>
-          </>
-        ) : null}
-        {fixes.length > 0 ? (
-          <>
-            <h3>Fixed</h3>
-            <ul>
-              {fixes.map((i) => (
-                <li key={i.id}>{i.text}</li>
-              ))}
-            </ul>
-          </>
-        ) : null}
+          </section>
+        ))}
       </div>
       <div className="whats-new__actions">
         <Button variant="primary" onClick={onGotIt}>
@@ -156,7 +210,12 @@ export function WhatsNewSection({ items }: { items: readonly WhatsNewItem[] }) {
         Show what's new
       </Button>
       {open ? (
-        <WhatsNewDialog items={items} onGotIt={close} onClose={close} />
+        <WhatsNewDialog
+          items={items}
+          today={localDay(Date.now())}
+          onGotIt={close}
+          onClose={close}
+        />
       ) : null}
     </Section>
   );
