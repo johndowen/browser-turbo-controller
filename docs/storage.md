@@ -25,9 +25,9 @@ Database `browser-turbo-controller`. When the app is opened for one account's ar
 
 Database `browser-turbo-controller-answers`:
 
-| Store or key           | Holds                                                                           | If lost                        | On the server     |
-| ---------------------- | ------------------------------------------------------------------------------- | ------------------------------ | ----------------- |
-| `answers` (key `last`) | The account's last answers (Calendar, Fitness), copied read-only with their age | Screens wait for the next read | Yes, it is a copy |
+| Store or key           | Holds                                                                                          | If lost                        | On the server     |
+| ---------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------ | ----------------- |
+| `answers` (key `last`) | The account's last answers (Calendar, Fitness, AI tools list), copied read-only with their age | Screens wait for the next read | Yes, it is a copy |
 
 Database `browser-turbo-controller-answers@<area>`: the same store and key, one database per account area. The app uses it once the area is switched on.
 Database `browser-turbo-controller-device-store`: the device store, holding saved records by kind, the outbox entries and the confirmed snapshots. For one account's area it is `browser-turbo-controller-device-store@<account id>`.

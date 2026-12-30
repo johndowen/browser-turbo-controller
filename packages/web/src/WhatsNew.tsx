@@ -1,5 +1,5 @@
 import { type FitnessDay, localDay, type SettingValues } from "@turbo/core";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useAccountFitness } from "./accountFitness.js";
 import { Button, Dialog, Section } from "./components.js";
 import { useBack } from "./confirm.js";
@@ -123,7 +123,7 @@ export function WhatsNewDialog({
   useBack(() => onClose?.(), onClose !== undefined);
   const box = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     list.current?.focus();
   }, []);
   const [quiet, setQuiet] = useState(true);

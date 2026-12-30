@@ -86,6 +86,7 @@ const RIDER_TABLES = [
   "rider_rides",
   "rider_deleted_rides",
   "riders",
+  "rider_ai_tools",
 ] as const;
 
 export const neonAccountDb = (url: string): AccountDb => {

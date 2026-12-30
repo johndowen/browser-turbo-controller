@@ -11,6 +11,7 @@ export interface AccountStart {
   workouts?: Record<string, unknown>[];
   plans?: Record<string, unknown>[];
   rides?: Record<string, unknown>[];
+  aiTools?: { clientId: string; name: string; lastUsedAt: number }[];
   days?: {
     date: string;
     load: number;
@@ -59,6 +60,7 @@ export function accountStore(start: AccountStart = {}) {
   const rides = new Map<string, Record<string, unknown>>(
     (start.rides ?? []).map((r) => [String(r.id), r]),
   );
+  let aiTools = [...(start.aiTools ?? [])];
   const rideLines = new Map<string, string[]>();
   const deleted: string[] = [];
   const unknown: string[] = [];
@@ -228,7 +230,19 @@ export function accountStore(start: AccountStart = {}) {
       if (path === "/api/records-rides") return ridesAnswer(request, url);
       if (path === "/api/calendar") return calendarAnswer(url);
       if (path === "/api/coach-debrief") return notWorkedOut;
+      if (path === "/api/ai-tools" && request.method === "GET") {
+        return { status: 200, json: { tools: aiTools } };
+      }
+      if (path === "/api/ai-tools" && request.method === "DELETE") {
+        const id = url.searchParams.get("clientId");
+        if (!aiTools.some((t) => t.clientId === id)) {
+          return { status: 404, json: { error: "No such AI tool." } };
+        }
+        aiTools = aiTools.filter((t) => t.clientId !== id);
+        return { status: 200, json: { ok: true } };
+      }
       if (path === "/api/account" && request.method === "DELETE") {
+        aiTools = [];
         settings.clear();
         workouts.clear();
         plans.clear();

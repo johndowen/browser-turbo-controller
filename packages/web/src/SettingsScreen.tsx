@@ -7,6 +7,7 @@ import {
   type ThemeChoice,
 } from "@turbo/core";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { AiToolsSection } from "./AiTools.js";
 import { AppleMusicConnection } from "./AppleMusicConnection.js";
 import { accountSeasonPlan } from "./accountSettings.js";
 import {
@@ -381,6 +382,9 @@ export function SettingsScreen({
                 onChange={() => redrawMusic((n) => n + 1)}
               />
             </Section>
+            {who.state === "ready" && who.auth.user() ? (
+              <AiToolsSection token={() => who.auth.token()} />
+            ) : null}
           </>
         )}
         <Section title="Data">

@@ -114,13 +114,13 @@ describe("2077 What's new lists everything", () => {
     expect(rule).toContain("overscroll-behavior: contain;");
   });
   it("2077-S4 the list starts with the What's new in Settings item", () => {
-    expect(WHATS_NEW[16]).toEqual({
+    expect(WHATS_NEW[17]).toEqual({
       id: "debrief-written",
       date: "2026-12-28",
       kind: "feature",
       text: "Every Ride now has a debrief, worked out by btc itself.",
     });
-    expect(WHATS_NEW.length).toBe(115);
+    expect(WHATS_NEW.length).toBe(116);
   });
   it("2077-S6 each group is newest first and Got it saves the newest item", () => {
     const J = [
@@ -143,7 +143,7 @@ describe("2077 What's new lists everything", () => {
 });
 
 it("2185-S3 the home screen line is in the list", () => {
-  expect(WHATS_NEW[15]).toEqual({
+  expect(WHATS_NEW[16]).toEqual({
     id: "home-screen",
     date: "2026-12-28",
     kind: "feature",
@@ -158,7 +158,7 @@ it("2195-S4 the newest item says a swipe back, Back or the menu closes pages", (
     kind: "feature",
     text: "A Ride, a Workout or your Account page now also closes with a swipe back, the browser's Back or a tap on its screen in the menu.",
   });
-  expect(WHATS_NEW.length).toBe(115);
+  expect(WHATS_NEW.length).toBe(116);
 });
 
 it("2202-S4 the newest item names the route average switch and the plain route", () => {
@@ -291,23 +291,23 @@ it("2235-S3 the Calendar card's credit sits inside the street map box in glass",
 });
 
 it("2241-S2 the newest item names the roomier big-screen Calendar", () => {
-  expect(WHATS_NEW[4]).toMatchObject({
+  expect(WHATS_NEW[5]).toMatchObject({
     id: "calendar-big-screen",
     date: "2026-12-29",
     kind: "feature",
     text: "On a computer the Calendar's week is roomier: each Ride is a larger card with three numbers, and clicking it opens the Ride.",
   });
-  expect(WHATS_NEW.length).toBe(115);
+  expect(WHATS_NEW.length).toBe(116);
 });
 
 it("2248-S3 the newest item names the app opening when the connection fails", () => {
-  expect(WHATS_NEW[3]).toMatchObject({
+  expect(WHATS_NEW[4]).toMatchObject({
     id: "opens-when-connection-fails",
     date: "2026-12-29",
     kind: "fix",
     text: "The app opens again on a phone when the connection fails, instead of showing a Safari error page.",
   });
-  expect(WHATS_NEW.length).toBe(115);
+  expect(WHATS_NEW.length).toBe(116);
 });
 
 describe("2261 What's new fits the window", () => {
@@ -345,13 +345,13 @@ describe("2261 What's new fits the window", () => {
     expect(on).toContain("width: min(100% - var(--space-4) * 2, 480px);");
   });
   it("2261-S4 the newest item names the fit", () => {
-    expect(WHATS_NEW[2]).toMatchObject({
+    expect(WHATS_NEW[3]).toMatchObject({
       id: "whats-new-fits-the-window",
       date: "2026-12-30",
       kind: "fix",
       text: "What's new now uses the width of a big screen, and its Got it button stays in view while the list scrolls.",
     });
-    expect(WHATS_NEW.length).toBe(115);
+    expect(WHATS_NEW.length).toBe(116);
   });
   it("2269-S1 the three untrue AI lines are gone", () => {
     expect(
@@ -361,27 +361,41 @@ describe("2261 What's new fits the window", () => {
     ).toEqual([]);
     expect(
       WHATS_NEW.filter((i) => /\bAI\b/.test(i.text)).map((i) => i.id),
-    ).toEqual(["ai-tool-reads-rides"]);
+    ).toEqual(["ai-tools-read-more", "ai-tool-reads-rides"]);
     expect(WHATS_NEW.find((i) => i.id === "debrief-written")).toEqual({
       id: "debrief-written",
       date: "2026-12-28",
       kind: "feature",
       text: "Every Ride now has a debrief, worked out by btc itself.",
     });
-    expect(WHATS_NEW[2]?.id).toBe("whats-new-fits-the-window");
-    expect(WHATS_NEW.length).toBe(115);
+    expect(WHATS_NEW[3]?.id).toBe("whats-new-fits-the-window");
+    expect(WHATS_NEW.length).toBe(116);
   });
 });
 
 it("2287-S4 the newest item says Ride today works on more Rides", () => {
-  expect(WHATS_NEW[0]).toMatchObject({
+  expect(WHATS_NEW[1]).toMatchObject({
     id: "ride-today-rebuilt",
     date: "2026-12-30",
     kind: "feature",
     text: "Ride today now also works on Rides brought in from another app and on outdoor Rides, with a Workout rebuilt from the power you held.",
   });
-  expect(WHATS_NEW[1]?.id).toBe("ai-tool-reads-rides");
-  expect(WHATS_NEW.length).toBe(115);
+  expect(WHATS_NEW[2]?.id).toBe("ai-tool-reads-rides");
+  expect(WHATS_NEW.length).toBe(116);
+});
+
+it("2304-S1 the newest item says AI tools read more and Settings has a Remove", () => {
+  const { date, ...rest } = WHATS_NEW[0] ?? { date: "" };
+  expect(rest).toEqual({
+    id: "ai-tools-read-more",
+    kind: "feature",
+    title: "AI tools read more; Remove in Settings",
+    text: "AI tools connected to btc now also read your saved and planned Workouts, Fitness forecast and Ride laps, and Settings lists each one with a Remove.",
+  });
+  expect(date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  expect(date >= "2026-12-30").toBe(true);
+  expect(WHATS_NEW[1]?.id).toBe("ride-today-rebuilt");
+  expect(WHATS_NEW.length).toBe(116);
 });
 
 describe("2295 What's new shows a title and sentence per day", () => {
