@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { PGlite } from "@electric-sql/pglite";
 import type { DailyFitnessRow } from "./dailyFitness.js";
 import type { PlanRecordRow } from "./planRecords.js";
 import type { SettingsDb } from "./settings.js";
@@ -16,6 +17,8 @@ const fitness = await import("./mcpFitness.js").catch(() => undefined);
 const profile = await import("./mcpProfile.js").catch(() => undefined);
 const forecast = await import("./mcpForecast.js").catch(() => undefined);
 const workouts = await import("./mcpWorkouts.js").catch(() => undefined);
+const aiTools = await import("./aiTools.js").catch(() => undefined);
+const dbMod = await import("./db.js").catch(() => undefined);
 const auth = await import("./auth.js").catch(() => undefined);
 const worker = await import("../../cloud/cloudflare/worker.js").catch(
   () => undefined,
@@ -1879,4 +1882,238 @@ test("2297-S4 the Ride summary description names the laps and the worker passes 
       "rideTools(neonRideRecordsDb(databaseUrl),neonRideResultsDb(databaseUrl))",
     ),
   );
+});
+
+const aiDb = () => {
+  const pg = new PGlite();
+  const sql = async (strings: TemplateStringsArray, ...values: unknown[]) => {
+    let text = strings[0] ?? "";
+    for (let i = 1; i < strings.length; i++) text += `$${i}${strings[i]}`;
+    return (await pg.query<Record<string, unknown>>(text, values)).rows;
+  };
+  return dbMod?.neonAiToolsDb?.("postgres://none", sql);
+};
+
+test("2301-S1 each AI tool that reads an account is noted and a taken-off one is refused", async () => {
+  const db = aiDb();
+  const looked: string[] = [];
+  const appName = async (c: string) => {
+    looked.push(c);
+    return c === "cl_claude" ? "Claude" : "";
+  };
+  const ids: Record<string, { userId: string; clientId?: string }> = {
+    good: { userId: "u1", clientId: "cl_claude" },
+    gpt: { userId: "u1", clientId: "cl_gpt" },
+    other: { userId: "u2", clientId: "cl_claude" },
+    plain: { userId: "u3" },
+  };
+  const verify = async (t: string) => ids[t] ?? null;
+  let t = 0;
+  assert.ok(db);
+  const allow = aiTools?.aiToolGate(db, appName, () => t);
+  const ping = async (token: string, at: number) => {
+    t = at;
+    return mcp?.handleMcp(
+      post('{"jsonrpc":"2.0","id":1,"method":"ping"}', token),
+      { verify, allow },
+    );
+  };
+  for (const at of [1000, 2000]) {
+    const r = await ping("good", at);
+    assert.equal(r?.status, 200);
+    assert.deepEqual(await r?.json(), { jsonrpc: "2.0", id: 1, result: {} });
+  }
+  assert.deepEqual(await db?.list("u1"), [
+    { clientId: "cl_claude", name: "Claude", lastUsedAt: 2000 },
+  ]);
+  assert.deepEqual(looked, ["cl_claude"]);
+  await ping("gpt", 2500);
+  await ping("gpt", 2600);
+  assert.deepEqual(looked, ["cl_claude", "cl_gpt", "cl_gpt"]);
+  assert.deepEqual(await db?.list("u1"), [
+    { clientId: "cl_gpt", name: "", lastUsedAt: 2600 },
+    { clientId: "cl_claude", name: "Claude", lastUsedAt: 2000 },
+  ]);
+  await ping("other", 3000);
+  assert.deepEqual(await db?.list("u2"), [
+    { clientId: "cl_claude", name: "Claude", lastUsedAt: 3000 },
+  ]);
+  assert.equal((await ping("plain", 3500))?.status, 200);
+  assert.deepEqual(await db?.list("u3"), []);
+  assert.equal(await db?.remove("u1", "cl_claude"), true);
+  assert.equal(await db?.remove("u1", "cl_claude"), false);
+  const gone = await ping("good", 4000);
+  assert.equal(gone?.status, 403);
+  assert.equal(gone?.headers.get("content-type"), "application/json");
+  assert.equal(gone?.headers.get("WWW-Authenticate"), null);
+  assert.deepEqual(await gone?.json(), {
+    jsonrpc: "2.0",
+    id: null,
+    error: {
+      code: -32001,
+      message: "This AI tool was removed from this btc account in Settings.",
+    },
+  });
+  assert.deepEqual(await db?.list("u1"), [
+    { clientId: "cl_gpt", name: "", lastUsedAt: 2600 },
+  ]);
+  assert.equal((await ping("other", 5000))?.status, 200);
+  const bad = await mcp?.handleMcp(
+    post('{"jsonrpc":"2.0","id":1,"method":"ping"}', "good"),
+    {
+      verify,
+      allow: async () => {
+        throw new Error("SECRET-db");
+      },
+    },
+  );
+  assert.equal(bad?.status, 503);
+  assert.deepEqual(await bad?.json(), {
+    jsonrpc: "2.0",
+    id: null,
+    error: { code: -32603, message: "Internal error" },
+  });
+});
+
+test("2301-S2 the Clerk grant carries the AI tool and its name is looked up", async () => {
+  const g = (clientId: string) => ({
+    subject: "u1",
+    revoked: false,
+    expired: false,
+    clientId,
+  });
+  assert.deepEqual(
+    await auth?.clerkOAuthAuth?.("sk", async () => g("cl_claude"))?.verify("t"),
+    { userId: "u1", clientId: "cl_claude" },
+  );
+  assert.deepEqual(
+    await auth?.clerkOAuthAuth?.("sk", async () => g(""))?.verify("t"),
+    { userId: "u1" },
+  );
+  const asked: unknown[] = [];
+  const list = async (q: unknown) => {
+    asked.push(q);
+    return {
+      data: [
+        { clientId: "cl_claudeX", name: "Not it" },
+        { clientId: "cl_claude", name: " Claude " },
+      ],
+    };
+  };
+  assert.equal(await auth?.clerkAppName?.("sk", list)("cl_claude"), "Claude");
+  assert.deepEqual(asked, [{ nameQuery: "cl_claude" }]);
+  assert.equal(
+    await auth?.clerkAppName?.("sk", async () => ({ data: [] }))("cl_claude"),
+    "",
+  );
+  assert.equal(
+    await auth?.clerkAppName?.("sk", async () => {
+      throw new Error("no");
+    })("cl_claude"),
+    "",
+  );
+  const src = readFileSync(
+    join(repo, "packages/server/cloud/cloudflare/worker.ts"),
+    "utf8",
+  )
+    .replace(/\s+/g, "")
+    .replaceAll(",)", ")");
+  assert.ok(
+    src.includes(
+      "verify:clerkOAuthAuth(secretKey).verify,allow:aiToolGate(neonAiToolsDb(databaseUrl),clerkAppName(secretKey),()=>Date.now())",
+    ),
+  );
+});
+
+test("2301-S3 a Rider lists and takes off their AI tools", async () => {
+  const db = aiDb();
+  await db?.put("u1", {
+    clientId: "cl_claude",
+    name: "Claude",
+    lastUsedAt: 2000,
+  });
+  await db?.put("u1", { clientId: "cl_gpt", name: "", lastUsedAt: 5000 });
+  await db?.put("u2", {
+    clientId: "cl_other",
+    name: "Other",
+    lastUsedAt: 9000,
+  });
+  const a = {
+    verify: async (t: string) => (t === "t1" ? { userId: "u1" } : null),
+  };
+  assert.ok(db);
+  const h = (method: string, authorization?: string, clientId?: string) =>
+    aiTools?.handleAiTools(
+      { method, authorization, query: { clientId } },
+      { auth: a, db },
+    );
+  assert.deepEqual(await h("GET", "Bearer t1"), {
+    status: 200,
+    body: {
+      tools: [
+        { clientId: "cl_gpt", name: "", lastUsedAt: 5000 },
+        { clientId: "cl_claude", name: "Claude", lastUsedAt: 2000 },
+      ],
+    },
+  });
+  assert.deepEqual(await h("GET"), {
+    status: 401,
+    body: { error: "Sign in required." },
+  });
+  assert.deepEqual(await h("DELETE", "Bearer t1", "cl_claude"), {
+    status: 200,
+    body: { ok: true },
+  });
+  assert.deepEqual(await h("GET", "Bearer t1"), {
+    status: 200,
+    body: { tools: [{ clientId: "cl_gpt", name: "", lastUsedAt: 5000 }] },
+  });
+  const nope = { status: 404, body: { error: "No such AI tool." } };
+  assert.deepEqual(await h("DELETE", "Bearer t1", "cl_other"), nope);
+  assert.deepEqual(await h("DELETE", "Bearer t1", "cl_claude"), nope);
+  assert.deepEqual(await db?.list("u2"), [
+    { clientId: "cl_other", name: "Other", lastUsedAt: 9000 },
+  ]);
+  assert.deepEqual(await h("DELETE", "Bearer t1"), {
+    status: 400,
+    body: { error: "Bad change." },
+  });
+  assert.deepEqual(await h("PUT", "Bearer t1"), {
+    status: 405,
+    body: { error: "Not allowed." },
+  });
+  const broken = await aiTools?.handleAiTools(
+    { method: "GET", authorization: "Bearer t1", query: {} },
+    {
+      auth: a,
+      db: {
+        ...db,
+        list: async () => {
+          throw new Error("x");
+        },
+      },
+    },
+  );
+  assert.deepEqual(broken, {
+    status: 503,
+    body: { error: "The database is unavailable." },
+  });
+  await db?.put("u1", {
+    clientId: "cl_claude",
+    name: "Claude",
+    lastUsedAt: 6000,
+  });
+  assert.deepEqual(
+    (await db?.list("u1"))?.map((x) => x.clientId),
+    ["cl_gpt"],
+  );
+  const res = await worker?.default.fetch(
+    new Request("https://btc.example/api/ai-tools"),
+    {
+      CLERK_SECRET_KEY: "sk",
+      ASSETS: { fetch: async () => new Response("") },
+    },
+  );
+  assert.equal(res?.status, 503);
+  assert.deepEqual(await res?.json(), { error: "Accounts are not set up." });
 });

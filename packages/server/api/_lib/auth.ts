@@ -2,6 +2,7 @@ import { createClerkClient, verifyToken } from "@clerk/backend";
 
 export interface Identity {
   readonly userId: string;
+  readonly clientId?: string;
 }
 export interface Auth {
   verify(token: string): Promise<Identity | null>;
@@ -20,19 +21,40 @@ export const clerkAuth = (secretKey: string): Auth => ({
 
 export const clerkOAuthAuth = (
   secretKey: string,
-  verifyOAuth: (
-    token: string,
-  ) => Promise<{ subject: string; revoked: boolean; expired: boolean }> = (
-    token,
-  ) => createClerkClient({ secretKey }).idPOAuthAccessToken.verify(token),
+  verifyOAuth: (token: string) => Promise<{
+    subject: string;
+    revoked: boolean;
+    expired: boolean;
+    clientId?: string;
+  }> = (token) =>
+    createClerkClient({ secretKey }).idPOAuthAccessToken.verify(token),
 ): Auth => ({
   async verify(token) {
     try {
       const grant = await verifyOAuth(token);
       if (grant.revoked || grant.expired || !grant.subject) return null;
-      return { userId: grant.subject };
+      return grant.clientId
+        ? { userId: grant.subject, clientId: grant.clientId }
+        : { userId: grant.subject };
     } catch {
       return null;
     }
   },
 });
+
+export const clerkAppName =
+  (
+    secretKey: string,
+    list: (query: { nameQuery: string }) => Promise<{
+      data: { clientId: string; name: string }[];
+    }> = (query) =>
+      createClerkClient({ secretKey }).oauthApplications.list(query),
+  ) =>
+  async (clientId: string): Promise<string> => {
+    try {
+      const found = await list({ nameQuery: clientId });
+      return found.data.find((a) => a.clientId === clientId)?.name.trim() ?? "";
+    } catch {
+      return "";
+    }
+  };

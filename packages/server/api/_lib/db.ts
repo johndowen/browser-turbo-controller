@@ -1,5 +1,6 @@
 import { neon as rawNeon } from "@neondatabase/serverless";
 import type { AccountDb } from "./account.js";
+import type { AiToolsDb } from "./aiTools.js";
 import type { DailyFitnessDb } from "./dailyFitness.js";
 import { activeMeter, meteredQuery, meteredSql } from "./dbMeter.js";
 import type { Sql } from "./neonRideFiles.js";
@@ -648,6 +649,56 @@ export const neonRideSettingsDb = (
     },
     async putSetting() {
       throw new Error("Ride answers only read settings.");
+    },
+  };
+};
+
+export const neonAiToolsDb = (url: string, sql: Sql = neon(url)): AiToolsDb => {
+  const ready = sql`create table if not exists rider_ai_tools (
+    user_id text not null,
+    client_id text not null,
+    name text not null default '',
+    last_used_at bigint not null,
+    removed boolean not null default false,
+    primary key (user_id, client_id)
+  )`;
+  return {
+    async list(userId) {
+      await ready;
+      const rows = await sql`
+        select client_id, name, last_used_at from rider_ai_tools
+        where user_id = ${userId} and not removed
+        order by last_used_at desc`;
+      return rows.map((r) => ({
+        clientId: String(r.client_id),
+        name: String(r.name),
+        lastUsedAt: Number(r.last_used_at),
+      }));
+    },
+    async get(userId, clientId) {
+      await ready;
+      const rows = await sql`
+        select name, removed from rider_ai_tools
+        where user_id = ${userId} and client_id = ${clientId}`;
+      const r = rows[0];
+      return r ? { name: String(r.name), removed: r.removed === true } : null;
+    },
+    async put(userId, tool) {
+      await ready;
+      await sql`
+        insert into rider_ai_tools (user_id, client_id, name, last_used_at)
+        values (${userId}, ${tool.clientId}, ${tool.name}, ${tool.lastUsedAt})
+        on conflict (user_id, client_id) do update
+        set name = excluded.name, last_used_at = excluded.last_used_at
+        where not rider_ai_tools.removed`;
+    },
+    async remove(userId, clientId) {
+      await ready;
+      const rows = await sql`
+        update rider_ai_tools set removed = true
+        where user_id = ${userId} and client_id = ${clientId} and not removed
+        returning client_id`;
+      return rows.length > 0;
     },
   };
 };
