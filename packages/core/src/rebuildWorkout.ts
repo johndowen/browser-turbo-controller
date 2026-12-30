@@ -128,6 +128,63 @@ function repeats(lines: readonly string[]): string {
   return blocks.join("\n\n");
 }
 
+function coarseRebuild(
+  samples: readonly PowerSample[],
+  ftp: number,
+  seconds: number,
+): RebuiltWorkout {
+  const moving = [...samples]
+    .sort((a, b) => a.ts - b.ts)
+    .filter((s) => typeof s.speed !== "number" || s.speed > 0)
+    .map((s) =>
+      typeof s.power === "number" && Number.isFinite(s.power) && s.power > 0
+        ? s.power
+        : 0,
+    );
+  if (moving.filter((v) => v > 0).length < MIN_POWER_SECONDS)
+    return { ok: false, reason: "no-power" };
+  const w = [...moving];
+  let i = 0;
+  while (i < w.length) {
+    if ((moving[i] ?? 0) > 0) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j < w.length && (moving[j] ?? 0) <= 0) j++;
+    if (j - i >= seconds)
+      for (let k = i; k < j; k++) w[k] = (COAST_FLOOR * ftp) / 100;
+    i = j;
+  }
+  const blocks: { start: number; end: number }[] = [];
+  for (let s = 0; s < w.length; s += seconds)
+    blocks.push({ start: s, end: Math.min(w.length, s + seconds) });
+  const last = blocks[blocks.length - 1];
+  const prev = blocks[blocks.length - 2];
+  if (last && prev && last.end - last.start < seconds) {
+    prev.end = last.end;
+    blocks.pop();
+  }
+  const steps: { start: number; end: number }[] = [];
+  for (const b of blocks) {
+    const step = steps[steps.length - 1];
+    if (
+      step &&
+      (Math.abs(mean(w, b.start, b.end) - mean(w, step.start, step.end)) *
+        100) /
+        ftp <
+        STEADY_MERGE
+    )
+      step.end = b.end;
+    else steps.push({ ...b });
+  }
+  const lines = steps.map(
+    (p) =>
+      `-${formatDuration(p.end - p.start)} ${Math.round((mean(w, p.start, p.end) * 100) / ftp)}%`,
+  );
+  return { ok: true, text: repeats(lines) };
+}
+
 export function rebuildWorkout(
   samples: readonly PowerSample[],
   ftp: number,
@@ -143,6 +200,11 @@ export function rebuildWorkout(
   const minPiece = fine ? FINE_MIN_PIECE_SECONDS : MIN_PIECE_SECONDS;
   const roundSeconds = fine ? FINE_ROUND_SECONDS : ROUND_SECONDS;
   if (!Number.isFinite(ftp) || ftp <= 0) return { ok: false, reason: "no-ftp" };
+  if (
+    options.smoothingSeconds !== undefined &&
+    options.smoothingSeconds > FINE_SMOOTHING_SECONDS
+  )
+    return coarseRebuild(samples, ftp, options.smoothingSeconds);
   const w = [...samples]
     .sort((a, b) => a.ts - b.ts)
     .flatMap((s): number[] => {
