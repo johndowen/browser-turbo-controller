@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { PGlite } from "@electric-sql/pglite";
 import type { DailyFitnessRow } from "./dailyFitness.js";
+import type { McpTool } from "./mcp.js";
 import type { PlanRecordRow } from "./planRecords.js";
 import type { SettingsDb } from "./settings.js";
 
@@ -1361,6 +1362,7 @@ test("2294-S1 list_workouts answers id and name sorted, for the signed-in Rider 
       { id: "w1", name: "Easy" },
       { id: "w2", name: "Sweet spot" },
     ],
+    next: null,
   });
   assert.deepEqual(wkAsked, ["u1"]);
   assert.ok(!r.text.includes("SECRET"));
@@ -1431,6 +1433,7 @@ test("2294-S3 list_planned_workouts answers the days asked and refuses bad ones"
       { date: "2027-01-02", name: "Easy", load: null },
       { date: "2027-01-05", name: "Tempo", load: 62 },
     ],
+    next: null,
   });
   for (const args of [
     { from: "2027-01-05", to: "2027-01-01" },
@@ -1459,6 +1462,10 @@ test("2294-S4 the workout tools are listed, fail safely and the worker serves th
     properties: {
       from: { type: "string", description: "First day, YYYY-MM-DD" },
       to: { type: "string", description: "Last day, YYYY-MM-DD" },
+      cursor: {
+        type: "string",
+        description: "The next of the previous answer, to get the following 50",
+      },
     },
     required: ["from", "to"],
     additionalProperties: false,
@@ -1467,10 +1474,16 @@ test("2294-S4 the workout tools are listed, fail safely and the worker serves th
     {
       name: "list_workouts",
       description:
-        "The signed-in Rider's saved Workouts: id and name, sorted by name.",
+        "The signed-in Rider's saved Workouts: id and name, sorted by name, 50 at a time (next gives the cursor for the following 50).",
       inputSchema: {
         type: "object",
-        properties: {},
+        properties: {
+          cursor: {
+            type: "string",
+            description:
+              "The next of the previous answer, to get the following 50",
+          },
+        },
         additionalProperties: false,
       },
     },
@@ -1493,7 +1506,7 @@ test("2294-S4 the workout tools are listed, fail safely and the worker serves th
     {
       name: "list_planned_workouts",
       description:
-        "The Workouts the signed-in Rider has planned between two days (both included), with name, date and load, by date.",
+        "The Workouts the signed-in Rider has planned between two days (both included), with name, date and load, by date, 50 at a time (next gives the cursor for the following 50).",
       inputSchema: days,
     },
   ]);
@@ -2116,4 +2129,142 @@ test("2301-S3 a Rider lists and takes off their AI tools", async () => {
   );
   assert.equal(res?.status, 503);
   assert.deepEqual(await res?.json(), { error: "Accounts are not set up." });
+});
+
+test("2309-S1 get_fitness_forecast counts today's plan when the latest stored day is today", async () => {
+  const s = fcStores({
+    u1: [fcDay("2026-12-29", 49, 45, 0), fcDay("2026-12-30", 50, 40, 10)],
+  });
+  const r = await fcAsk(s.daily, s.plans, 3, "tools/call", {
+    name: "get_fitness_forecast",
+    arguments: {},
+  });
+  const out = r.body?.result?.structuredContent;
+  assert.equal(out?.today, "2026-12-30");
+  assert.equal(out?.days?.length, 30);
+  assert.deepEqual(out?.days?.slice(0, 3), [
+    {
+      day: "2026-12-31",
+      plannedLoad: 80,
+      fitness: 51.2,
+      fatigue: 47.6,
+      form: 7.8,
+    },
+    {
+      day: "2027-01-01",
+      plannedLoad: 0,
+      fitness: 50,
+      fatigue: 41.3,
+      form: 3.5,
+    },
+    {
+      day: "2027-01-02",
+      plannedLoad: 36,
+      fitness: 49.6,
+      fatigue: 40.5,
+      form: 8.7,
+    },
+  ]);
+  assert.deepEqual(out?.days?.[29], {
+    day: "2027-01-29",
+    plannedLoad: 0,
+    fitness: 26.1,
+    fatigue: 0.9,
+    form: 25.7,
+  });
+  assert.ok(!r.text.includes("SECRET"));
+});
+
+const pageAsk = async (tools: McpTool[], name: string, args: unknown) => {
+  const verify = async (t: string) => (t === "good" ? { userId: "u1" } : null);
+  const r = await mcp?.handleMcp(
+    post(
+      JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name, arguments: args },
+      }),
+      "good",
+    ),
+    { verify, tools },
+  );
+  const text = (await r?.text()) ?? "";
+  return { text, result: JSON.parse(text || "null")?.result };
+};
+const pageErr = {
+  content: [
+    { type: "text", text: "cursor must be the next of the previous answer." },
+  ],
+  isError: true,
+};
+
+test("2309-S2 list_workouts comes 50 at a time with a cursor", async () => {
+  const rows = Array.from({ length: 51 }, (_, k) => {
+    const n = String(k).padStart(2, "0");
+    return { id: `w${n}`, name: `W${n}`, text: "-1m 50%", at: 1 };
+  }).reverse();
+  const store = {
+    async list() {
+      return rows;
+    },
+  };
+  const tools = workouts?.workoutTools(store, wkPlans) ?? [];
+  const a = await pageAsk(tools, "list_workouts", {});
+  const w = a.result?.structuredContent?.workouts;
+  assert.equal(w?.length, 50);
+  assert.deepEqual(w?.[0], { id: "w00", name: "W00" });
+  assert.deepEqual(w?.[49], { id: "w49", name: "W49" });
+  assert.equal(a.result?.structuredContent?.next, "50");
+  const b = await pageAsk(tools, "list_workouts", { cursor: "50" });
+  assert.deepEqual(b.result?.structuredContent, {
+    workouts: [{ id: "w50", name: "W50" }],
+    next: null,
+  });
+  for (const cursor of ["x", "-1"])
+    assert.deepEqual(
+      (await pageAsk(tools, "list_workouts", { cursor })).result,
+      pageErr,
+    );
+});
+
+test("2309-S3 list_planned_workouts comes 50 at a time with a cursor", async () => {
+  const rows = Array.from({ length: 51 }, (_, k) => ({
+    date: new Date(Date.UTC(2027, 0, 1 + k)).toISOString().slice(0, 10),
+    name: `P${String(k).padStart(2, "0")}`,
+    text: "SECRET-text",
+    load: 10,
+    at: 1,
+  })).reverse();
+  const store = {
+    async list() {
+      return rows;
+    },
+  };
+  const tools = workouts?.workoutTools(wkStore(), store) ?? [];
+  const q = { from: "2027-01-01", to: "2027-12-31" };
+  const a = await pageAsk(tools, "list_planned_workouts", q);
+  const p = a.result?.structuredContent?.planned;
+  assert.equal(p?.length, 50);
+  assert.deepEqual(p?.[0], { date: "2027-01-01", name: "P00", load: 10 });
+  assert.deepEqual(p?.[49], { date: "2027-02-19", name: "P49", load: 10 });
+  assert.equal(a.result?.structuredContent?.next, "50");
+  const b = await pageAsk(tools, "list_planned_workouts", {
+    ...q,
+    cursor: "50",
+  });
+  assert.deepEqual(b.result?.structuredContent, {
+    planned: [{ date: "2027-02-20", name: "P50", load: 10 }],
+    next: null,
+  });
+  const c = await pageAsk(tools, "list_planned_workouts", {
+    ...q,
+    cursor: "x",
+  });
+  assert.deepEqual(c.result, pageErr);
+  assert.ok(
+    !a.text.includes("SECRET") &&
+      !b.text.includes("SECRET") &&
+      !c.text.includes("SECRET"),
+  );
 });

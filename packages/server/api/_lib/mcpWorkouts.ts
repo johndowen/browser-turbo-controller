@@ -22,6 +22,21 @@ const compare = (a: string, b: string): number => {
   return 0;
 };
 
+const PAGE = 50;
+const BAD_CURSOR = "cursor must be the next of the previous answer.";
+const CURSOR_PROP = {
+  type: "string",
+  description: "The next of the previous answer, to get the following 50",
+};
+const offset = (v: unknown): number | null => {
+  if (v === undefined) return 0;
+  return typeof v === "string" && /^\d{1,9}$/.test(v) ? Number(v) : null;
+};
+const page = <T>(all: T[], start: number) => ({
+  items: all.slice(start, start + PAGE),
+  next: start + PAGE < all.length ? String(start + PAGE) : null,
+});
+
 export const workoutTools = (
   workouts: Pick<WorkoutRecordsDb, "list">,
   plans: Pick<PlanRecordsDb, "list">,
@@ -29,18 +44,21 @@ export const workoutTools = (
   {
     name: "list_workouts",
     description:
-      "The signed-in Rider's saved Workouts: id and name, sorted by name.",
+      "The signed-in Rider's saved Workouts: id and name, sorted by name, 50 at a time (next gives the cursor for the following 50).",
     inputSchema: {
       type: "object",
-      properties: {},
+      properties: { cursor: CURSOR_PROP },
       additionalProperties: false,
     },
-    async run(identity) {
+    async run(identity, args) {
+      const start = offset(args.cursor);
+      if (start === null) return { ok: false, message: BAD_CURSOR };
       const rows = await workouts.list(identity.userId);
       const sorted = rows
         .map((r) => ({ id: r.id, name: r.name }))
         .sort((a, b) => a.name.localeCompare(b.name) || compare(a.id, b.id));
-      return { ok: true, value: { workouts: sorted } };
+      const { items, next } = page(sorted, start);
+      return { ok: true, value: { workouts: items, next } };
     },
   },
   {
@@ -92,12 +110,13 @@ export const workoutTools = (
   {
     name: "list_planned_workouts",
     description:
-      "The Workouts the signed-in Rider has planned between two days (both included), with name, date and load, by date.",
+      "The Workouts the signed-in Rider has planned between two days (both included), with name, date and load, by date, 50 at a time (next gives the cursor for the following 50).",
     inputSchema: {
       type: "object",
       properties: {
         from: { type: "string", description: "First day, YYYY-MM-DD" },
         to: { type: "string", description: "Last day, YYYY-MM-DD" },
+        cursor: CURSOR_PROP,
       },
       required: ["from", "to"],
       additionalProperties: false,
@@ -107,6 +126,8 @@ export const workoutTools = (
       const to = day(args.to);
       if (from === null || to === null || from > to || (to - from) / DAY > 366)
         return { ok: false, message: BAD_DAYS };
+      const start = offset(args.cursor);
+      if (start === null) return { ok: false, message: BAD_CURSOR };
       const lo = String(args.from);
       const hi = String(args.to);
       const rows = await plans.list(identity.userId);
@@ -118,7 +139,8 @@ export const workoutTools = (
           name: r.name,
           load: r.load === null ? null : Math.round(r.load),
         }));
-      return { ok: true, value: { planned } };
+      const { items, next } = page(planned, start);
+      return { ok: true, value: { planned: items, next } };
     },
   },
 ];
