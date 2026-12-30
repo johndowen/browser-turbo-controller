@@ -12,6 +12,12 @@ export const RIDER_SOURCE =
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
   {
+    id: "ai-tool-reads-rides",
+    date: "2026-12-30",
+    kind: "feature",
+    text: "An AI tool connected to your btc account can now list your Rides by date and read each Ride's summary.",
+  },
+  {
     id: "whats-new-fits-the-window",
     date: "2026-12-30",
     kind: "fix",

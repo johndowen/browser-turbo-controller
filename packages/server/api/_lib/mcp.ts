@@ -1,7 +1,21 @@
 import type { Identity } from "./auth.js";
 
+export interface McpTool {
+  readonly name: string;
+  readonly description: string;
+  readonly inputSchema: Record<string, unknown>;
+  run(
+    identity: Identity,
+    args: Record<string, unknown>,
+  ): Promise<
+    | { readonly ok: true; readonly value: Record<string, unknown> }
+    | { readonly ok: false; readonly message: string }
+  >;
+}
+
 export interface McpDeps {
   verify(token: string): Promise<Identity | null>;
+  readonly tools?: readonly McpTool[];
 }
 
 const reply = (
@@ -22,9 +36,14 @@ const unauthorized = (origin: string) =>
     },
   });
 
+const isPlain = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
 const parseMessage = async (
   request: Request,
-): Promise<{ id?: unknown; method?: unknown } | "invalid" | null> => {
+): Promise<
+  { id?: unknown; method?: unknown; params?: unknown } | "invalid" | null
+> => {
   try {
     const parsed: unknown = JSON.parse(await request.text());
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
@@ -64,6 +83,7 @@ export const handleMcp = async (
       error: { code: -32600, message: "Invalid Request" },
     });
   if (message.id === undefined) return new Response(null, { status: 202 });
+  const tools = deps.tools ?? [];
   const answer = (result: unknown) =>
     reply(200, { jsonrpc: "2.0", id: message.id, result });
   switch (message.method) {
@@ -74,7 +94,43 @@ export const handleMcp = async (
         serverInfo: { name: "btc", version: "1.0.0" },
       });
     case "tools/list":
-      return answer({ tools: [] });
+      return answer({
+        tools: tools.map(({ name, description, inputSchema }) => ({
+          name,
+          description,
+          inputSchema,
+        })),
+      });
+    case "tools/call": {
+      const params = isPlain(message.params) ? message.params : {};
+      const tool = tools.find((t) => t.name === params.name);
+      if (!tool)
+        return reply(200, {
+          jsonrpc: "2.0",
+          id: message.id,
+          error: { code: -32602, message: "Unknown tool" },
+        });
+      try {
+        const out = await tool.run(
+          identity,
+          isPlain(params.arguments) ? params.arguments : {},
+        );
+        return answer(
+          out.ok
+            ? {
+                content: [{ type: "text", text: JSON.stringify(out.value) }],
+                structuredContent: out.value,
+              }
+            : { content: [{ type: "text", text: out.message }], isError: true },
+        );
+      } catch {
+        return reply(200, {
+          jsonrpc: "2.0",
+          id: message.id,
+          error: { code: -32603, message: "Internal error" },
+        });
+      }
+    }
     case "ping":
       return answer({});
     default:

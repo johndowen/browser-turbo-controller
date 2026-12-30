@@ -228,7 +228,7 @@
     "name": "A Rider's AI tool reaches btc only through the read-only MCP endpoint",
     "kind": "mechanical",
     "check": "unit-tests",
-    "incident": "#1910 (parent #1273), mcp1910.test.ts"
+    "incident": "#1910 (parent #1273), mcp1910.test.ts, 2277-S3 (no secret in any answer, no write)"
   },
   {
     "name": "A change to what a Rider sees brings a What's new sentence or says there is nothing to tell",
