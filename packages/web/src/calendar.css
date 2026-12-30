@@ -552,3 +552,15 @@
   color: inherit;
   font: inherit;
 }
+.calendar-week-row-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--color-bg);
+}
+.calendar-week-row-steps {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-phone-card) 0;
+}

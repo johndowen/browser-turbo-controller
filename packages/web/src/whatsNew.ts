@@ -8,9 +8,15 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "26fe3d630f3aa1a78011d408e61c144394dd4556386f48ab993d2587881d7f36";
+  "ee46e72596839542c441313e68a0874cf437bff41ee4556efffff129036deb93";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "phone-week-row",
+    date: "2026-12-30",
+    kind: "feature",
+    text: "On a phone the Calendar starts with your week: a dot on each day you rode, tap a day to jump to it, and Previous, Next or a swipe change the week.",
+  },
   {
     id: "opens-when-connection-fails",
     date: "2026-12-29",

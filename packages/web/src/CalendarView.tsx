@@ -168,6 +168,23 @@ export function CalendarView({
     );
   const waitingNote = notes.length > 0 ? notes.join(" ") : null;
   const [retrying, setRetrying] = useState(false);
+  const [weeksBack, setWeeksBack] = useState(0);
+  const pendingWeek = useRef<string | null>(null);
+  useEffect(() => {
+    const week = pendingWeek.current;
+    if (!week) return;
+    const node = document.querySelector<HTMLElement>(
+      `.calendar-week[data-week-start="${week}"]`,
+    );
+    if (!node) return;
+    pendingWeek.current = null;
+    const barHeight =
+      document.querySelector<HTMLElement>(".calendar-week-row-bar")
+        ?.offsetHeight ?? 0;
+    window.scrollTo({
+      top: node.getBoundingClientRect().top + window.scrollY - barHeight,
+    });
+  });
   const [retryFailure, setRetryFailure] = useState<string | null>(null);
   const retryingRef = useRef(false);
   const tryAgain = () => {
@@ -394,6 +411,18 @@ export function CalendarView({
     start,
   });
   const projectionByWeek = new Map(projections.map((p) => [p.weekStart, p]));
+  const todayIndex = Math.max(
+    0,
+    weeks.findIndex((w) => w.days.some((d) => d.date === today)),
+  );
+  const rowWeek = weeks[todayIndex + weeksBack];
+  const stepWeek = (by: 1 | -1) => {
+    const next = weeksBack + by;
+    if (next < 0 || todayIndex + next > weeks.length - 1) return;
+    const target = weeks[todayIndex + next];
+    if (target) pendingWeek.current = target.weekStart;
+    setWeeksBack(next);
+  };
   const accountLatest = accountFitness?.days
     ? latestOnOrBefore(accountFitness.days, today)
     : undefined;
@@ -623,12 +652,12 @@ export function CalendarView({
             />
           ) : null}
           {narrow && rides !== null ? (
-            <WeekRow
-              days={
-                weeks.find((w) => w.days.some((d) => d.date === today))?.days ??
-                []
-              }
+            <WeekBar
+              days={rowWeek?.days ?? []}
               today={today}
+              atCurrent={weeksBack === 0}
+              atOldest={todayIndex + weeksBack >= weeks.length - 1}
+              onStep={stepWeek}
             />
           ) : null}
           {(rides === null && !error) || accountList === "loading" ? (
@@ -639,6 +668,7 @@ export function CalendarView({
             <WeeksScroller
               weeks={weeks}
               initialShown={weeksShown.current}
+              minShown={todayIndex + weeksBack + 1}
               onShownChange={rememberWeeksShown}
               renderWeek={(w) => {
                 const weekPlan = projectionByWeek.get(w.weekStart);
@@ -691,6 +721,7 @@ export function CalendarView({
                         : "calendar-week"
                     }
                     key={w.weekStart}
+                    data-week-start={w.weekStart}
                   >
                     {narrow ? (
                       <p className="calendar-week-line">
@@ -991,9 +1022,14 @@ function goToDay(date: string) {
   day.querySelector<HTMLElement>(".ride-menu-button")?.focus();
 }
 
-function WeekRow({
+const SWIPE_MIN = 40;
+
+function WeekBar({
   days,
   today,
+  atCurrent,
+  atOldest,
+  onStep,
 }: {
   days: ReadonlyArray<{
     date: string;
@@ -1001,10 +1037,61 @@ function WeekRow({
     plan: unknown;
   }>;
   today: string;
+  atCurrent: boolean;
+  atOldest: boolean;
+  onStep: (by: 1 | -1) => void;
+}) {
+  const down = useRef<{ x: number; y: number } | null>(null);
+  return (
+    <div
+      className="calendar-week-row-bar"
+      onPointerDown={(e) => {
+        if (e.pointerType !== "touch") return;
+        down.current = { x: e.clientX, y: e.clientY };
+      }}
+      onPointerUp={(e) => {
+        const from = down.current;
+        down.current = null;
+        if (!from || e.pointerType !== "touch") return;
+        const dx = e.clientX - from.x;
+        const dy = e.clientY - from.y;
+        if (Math.abs(dx) < SWIPE_MIN || Math.abs(dy) > Math.abs(dx)) return;
+        if (dx > 0 && !atOldest) onStep(1);
+        else if (dx < 0 && !atCurrent) onStep(-1);
+      }}
+    >
+      <div className="calendar-week-row-steps">
+        <Button disabled={atOldest} onClick={() => onStep(1)}>
+          Previous week
+        </Button>
+        <Button disabled={atCurrent} onClick={() => onStep(-1)}>
+          Next week
+        </Button>
+      </div>
+      <WeekRow days={days} today={today} current={atCurrent} />
+    </div>
+  );
+}
+
+function WeekRow({
+  days,
+  today,
+  current,
+}: {
+  days: ReadonlyArray<{
+    date: string;
+    rides: readonly RideSummary[];
+    plan: unknown;
+  }>;
+  today: string;
+  current: boolean;
 }) {
   if (days.length !== 7) return null;
   return (
-    <ol className="calendar-week-row" aria-label="This week">
+    <ol
+      className="calendar-week-row"
+      aria-label={current ? "This week" : "Week"}
+    >
       {days.map((d, i) => {
         const longest = dayRide(d.rides);
         const picked = longest ? mostlyZone(longest) : undefined;
