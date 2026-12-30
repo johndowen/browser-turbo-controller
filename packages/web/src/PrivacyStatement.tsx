@@ -15,6 +15,10 @@ export function PrivacyStatement() {
         </li>
         <li>Your own Workouts, planned Workouts and calendar.</li>
         <li>Your finished Rides, with their Ride Files.</li>
+        <li>
+          The names of the AI tools that read your account, and when each last
+          did.
+        </li>
       </ul>
       <h4>Who can see it</h4>
       <ul>

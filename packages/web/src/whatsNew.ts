@@ -9,9 +9,16 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "ce2833ce80db33743e4449af457595042047454b99ae61cd9ced4ed6f35bf609";
+  "adb794870de6984142a962dff3ef3df5ac707255b1613bd26134b51a3211f511";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "ai-tools-read-more",
+    date: "2026-12-30",
+    kind: "feature",
+    title: "AI tools read more; Remove in Settings",
+    text: "AI tools connected to btc now also read your saved and planned Workouts, Fitness forecast and Ride laps, and Settings lists each one with a Remove.",
+  },
   {
     id: "ride-today-rebuilt",
     date: "2026-12-30",
