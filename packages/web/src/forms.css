@@ -214,9 +214,6 @@ input[type="checkbox"] {
 
 .ai-tools__item .btn {
   flex: none;
-}
-
-.ai-tools__item .btn {
   min-height: 44px;
   touch-action: manipulation;
 }

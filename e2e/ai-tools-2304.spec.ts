@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import { fakeAccount, layoutFaults } from "./helpers";
 
 const gpt = Date.UTC(2026, 11, 30, 8, 0);
@@ -81,7 +81,7 @@ test("2304-S3 the AI tools list shows, Remove confirms and the tool stays gone a
   await expect(again.getByRole("listitem")).toHaveCount(1);
 });
 
-const separated = async (page: import("@playwright/test").Page) => {
+const separated = async (page: Page) => {
   await fakeAccount(page, {
     aiTools: [
       {
