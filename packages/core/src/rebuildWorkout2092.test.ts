@@ -113,11 +113,65 @@ it("2092-S4 recordings with too little power or no FTP give a reason", () => {
     ),
   ).toEqual({
     ok: true,
-    text: "-1m 80%\n-39m 0%",
+    text: "-1m 80%",
   });
   const full: Part[] = [{ seconds: 600, watts: 150 }];
   expect(rebuild?.rebuildWorkout(record(full), 0)).toEqual({
     ok: false,
     reason: "no-ftp",
   });
+});
+
+function intervals(
+  on: number,
+  onW: number,
+  off: number,
+  offW: number,
+  times: number,
+): Part[] {
+  const parts: Part[] = [{ seconds: 600, watts: 150 }];
+  for (let i = 0; i < times; i++)
+    parts.push({ seconds: on, watts: onW }, { seconds: off, watts: offW });
+  parts.push({ seconds: 300, watts: 125 });
+  return parts;
+}
+
+it("2264-S2 short efforts are kept as steps", () => {
+  expect(
+    rebuild?.rebuildWorkout(record(intervals(15, 375, 15, 100, 10)), 250),
+  ).toEqual({
+    ok: true,
+    text: "-10m 60%\n\n10x\n-15s 150%\n-15s 40%\n\n-5m 50%",
+  });
+  expect(
+    rebuild?.rebuildWorkout(record(intervals(60, 300, 60, 100, 6)), 250),
+  ).toEqual({
+    ok: true,
+    text: "-10m 60%\n\n6x\n-1m 120%\n-1m 40%\n\n-5m 50%",
+  });
+  const thirty = rebuild?.rebuildWorkout(
+    record(intervals(30, 300, 30, 100, 10)),
+    250,
+  );
+  expect(thirty).toEqual({
+    ok: true,
+    text: "-10m 60%\n\n10x\n-30s 120%\n-30s 40%\n\n-5m 50%",
+  });
+  roundTrip(thirty?.ok ? thirty.text : "", 1500);
+});
+
+it("2264-S3 stops at the start, middle and end are left out", () => {
+  const samples = record([
+    { seconds: 20, watts: 150 },
+    { seconds: 600, watts: 150 },
+    { seconds: 60, watts: 150 },
+    { seconds: 600, watts: 200 },
+    { seconds: 30, watts: 200 },
+  ]);
+  for (let k = 0; k < 20; k++) at(samples, k).power = 0;
+  for (let k = 620; k < 680; k++) at(samples, k).power = 0;
+  for (let k = 1280; k < 1310; k++) at(samples, k).power = null;
+  const result = rebuild?.rebuildWorkout(samples, 250);
+  expect(result).toEqual({ ok: true, text: "-10m 60%\n-10m 80%" });
+  roundTrip(result?.ok ? result.text : "", 1200);
 });

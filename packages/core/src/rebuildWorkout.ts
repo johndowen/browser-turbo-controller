@@ -12,7 +12,7 @@ const SMOOTH_HALF = 7;
 const SEED_SECONDS = 5;
 const TOLERANCE = 3;
 const MAX_SLOPE = 0.5;
-const MIN_PIECE_SECONDS = 30;
+const MIN_PIECE_SECONDS = 15;
 const RAMP_RISE = 10;
 const STEADY_MERGE = 5;
 const ROUND_SECONDS = 15;
@@ -126,10 +126,10 @@ export function rebuildWorkout(
   if (!Number.isFinite(ftp) || ftp <= 0) return { ok: false, reason: "no-ftp" };
   const w = [...samples]
     .sort((a, b) => a.ts - b.ts)
-    .map((s) =>
-      typeof s.power === "number" && Number.isFinite(s.power) && s.power > 0
-        ? s.power
-        : 0,
+    .map((s) => s.power)
+    .filter(
+      (power): power is number =>
+        typeof power === "number" && Number.isFinite(power) && power > 0,
     );
   const n = w.length;
   if (w.filter((v) => v > 0).length < MIN_POWER_SECONDS)
