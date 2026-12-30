@@ -4,6 +4,7 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import type { DailyFitnessRow } from "./dailyFitness.js";
+import type { PlanRecordRow } from "./planRecords.js";
 import type { SettingsDb } from "./settings.js";
 
 type Settings = Awaited<ReturnType<SettingsDb["allSettings"]>>;
@@ -13,6 +14,7 @@ const rides = await import("./mcpRides.js").catch(() => undefined);
 const streams = await import("./mcpStreams.js").catch(() => undefined);
 const fitness = await import("./mcpFitness.js").catch(() => undefined);
 const profile = await import("./mcpProfile.js").catch(() => undefined);
+const forecast = await import("./mcpForecast.js").catch(() => undefined);
 const workouts = await import("./mcpWorkouts.js").catch(() => undefined);
 const auth = await import("./auth.js").catch(() => undefined);
 const worker = await import("../../cloud/cloudflare/worker.js").catch(
@@ -515,9 +517,12 @@ test("2277-S3 no answer holds a secret, nothing is written and a failure logs no
 test("2277-S4 the route, the owner rule, the ledger and What's new say it", () => {
   const read = (p: string) => readFileSync(join(repo, p), "utf8");
   assert.ok(
-    read("packages/server/cloud/cloudflare/worker.ts").includes(
-      "rideTools(neonRideRecordsDb(databaseUrl))",
-    ),
+    read("packages/server/cloud/cloudflare/worker.ts")
+      .replace(/\s+/g, "")
+      .replace(/,\)/g, ")")
+      .includes(
+        "rideTools(neonRideRecordsDb(databaseUrl),neonRideResultsDb(databaseUrl))",
+      ),
   );
   const line = read("CLAUDE.md")
     .split("\n")
@@ -714,7 +719,11 @@ test("2279-S3 the tools list names get_ride_stream and the worker serves it", as
       "streamTools(neonRideResultsDb(databaseUrl),neonRideRecordsDb(databaseUrl))",
     ),
   );
-  assert.ok(src.includes("rideTools(neonRideRecordsDb(databaseUrl))"));
+  assert.ok(
+    src.includes(
+      "rideTools(neonRideRecordsDb(databaseUrl),neonRideResultsDb(databaseUrl))",
+    ),
+  );
 });
 
 const fitnessDesc = [
@@ -1506,6 +1515,368 @@ test("2294-S4 the workout tools are listed, fail safely and the worker serves th
   assert.ok(
     src.includes(
       "workoutTools(neonWorkoutRecordsDb(databaseUrl),neonPlanRecordsDb(databaseUrl))",
+    ),
+  );
+});
+
+const fcDay = (
+  day: string,
+  fitness: number,
+  fatigue: number,
+  form: number,
+) => ({
+  day,
+  load: 0,
+  rideCount: 0,
+  durationSeconds: 0,
+  distanceMeters: 0,
+  fitness,
+  fatigue,
+  form,
+});
+const fcStores = (rows: Record<string, DailyFitnessRow[]>) => {
+  const asked: [string, string][] = [];
+  const planAsked: string[] = [];
+  const daily = {
+    async before(userId: string, day: string) {
+      asked.push([userId, day]);
+      const mine = (rows[userId] ?? []).filter((r) => r.day < day);
+      return mine[mine.length - 1] ?? null;
+    },
+  };
+  const p = (date: string, name: string, load: number | null) => ({
+    date,
+    name,
+    load,
+    text: "SECRET-text",
+    at: 1,
+  });
+  const held: Record<string, ReturnType<typeof p>[]> = {
+    u1: [
+      p("2026-12-29", "Missed", 100),
+      p("2026-12-30", "SECRET-today", 20),
+      p("2026-12-31", "A", 70),
+      p("2026-12-31", "B", 10),
+      p("2027-01-02", "C", 35.6),
+      p("2027-01-03", "D", null),
+      p("2027-02-01", "Far", 99),
+    ],
+    u2: [p("2026-12-31", "X", 500)],
+  };
+  const plans = {
+    async list(userId: string) {
+      planAsked.push(userId);
+      return held[userId] ?? [];
+    },
+  };
+  return { asked, planAsked, daily, plans };
+};
+const fcNow = () => Date.UTC(2026, 11, 30, 12);
+const fcAsk = async (
+  daily: { before(u: string, d: string): Promise<DailyFitnessRow | null> },
+  plans: { list(u: string): Promise<PlanRecordRow[]> },
+  id: number,
+  method: string,
+  params: unknown,
+) => {
+  const tools = forecast?.forecastTools(daily, plans, fcNow);
+  const r = await mcp?.handleMcp(
+    post(JSON.stringify({ jsonrpc: "2.0", id, method, params }), "good"),
+    { verify, tools: tools ?? [] },
+  );
+  const text = (await r?.text()) ?? "";
+  return { status: r?.status, text, body: JSON.parse(text || "null") };
+};
+
+test("2297-S1 get_fitness_forecast steps the next 30 days from the latest Fitness and the plans", async () => {
+  const s = fcStores({
+    u1: [fcDay("2026-12-27", 49, 45, 0), fcDay("2026-12-28", 50, 40, 12)],
+    u2: [fcDay("2026-12-29", 999, 999, 0)],
+  });
+  const r = await fcAsk(s.daily, s.plans, 3, "tools/call", {
+    name: "get_fitness_forecast",
+    arguments: {},
+  });
+  const out = r.body?.result?.structuredContent;
+  assert.equal(out?.today, "2026-12-30");
+  assert.equal(out?.days?.length, 30);
+  assert.deepEqual(out?.days?.slice(0, 4), [
+    {
+      day: "2026-12-31",
+      plannedLoad: 80,
+      fitness: 48.9,
+      fatigue: 39,
+      form: 15.4,
+    },
+    {
+      day: "2027-01-01",
+      plannedLoad: 0,
+      fitness: 47.7,
+      fatigue: 33.8,
+      form: 9.9,
+    },
+    {
+      day: "2027-01-02",
+      plannedLoad: 36,
+      fitness: 47.5,
+      fatigue: 34.1,
+      form: 13.9,
+    },
+    {
+      day: "2027-01-03",
+      plannedLoad: 0,
+      fitness: 46.3,
+      fatigue: 29.5,
+      form: 13.4,
+    },
+  ]);
+  assert.deepEqual(out?.days?.[29], {
+    day: "2027-01-29",
+    plannedLoad: 0,
+    fitness: 25,
+    fatigue: 0.7,
+    form: 24.7,
+  });
+  assert.deepEqual(s.asked, [["u1", "9999-12-31"]]);
+  assert.deepEqual(s.planAsked, ["u1"]);
+  assert.ok(!r.text.includes("SECRET"));
+  const none = fcStores({});
+  const e = await fcAsk(none.daily, none.plans, 4, "tools/call", {
+    name: "get_fitness_forecast",
+    arguments: {},
+  });
+  assert.deepEqual(e.body?.result?.structuredContent, {
+    today: "2026-12-30",
+    days: [],
+  });
+});
+
+test("2297-S2 the forecast tool is listed, fails safely and the worker serves it", async () => {
+  const s = fcStores({ u1: [fcDay("2026-12-28", 50, 40, 12)] });
+  const list = await fcAsk(s.daily, s.plans, 2, "tools/list", {});
+  assert.deepEqual(list.body?.result?.tools, [
+    {
+      name: "get_fitness_forecast",
+      description:
+        "The signed-in Rider's Fitness, Fatigue and Form for each of the next 30 days, if they ride only what they have planned.",
+      inputSchema: {
+        type: "object",
+        properties: {},
+        additionalProperties: false,
+      },
+    },
+  ]);
+  const bad = await fcAsk(
+    {
+      async before() {
+        throw new Error("SECRET-db");
+      },
+    },
+    s.plans,
+    9,
+    "tools/call",
+    { name: "get_fitness_forecast", arguments: {} },
+  );
+  assert.equal(bad.status, 200);
+  assert.deepEqual(bad.body, {
+    jsonrpc: "2.0",
+    id: 9,
+    error: { code: -32603, message: "Internal error" },
+  });
+  const src = readFileSync(
+    join(repo, "packages/server/cloud/cloudflare/worker.ts"),
+    "utf8",
+  )
+    .replace(/\s+/g, "")
+    .replace(/,\)/g, ")");
+  assert.ok(
+    src.includes(
+      "forecastTools(neonDailyFitnessDb(databaseUrl),neonPlanRecordsDb(databaseUrl),()=>Date.now())",
+    ),
+  );
+});
+
+const lapRow = (o: Record<string, unknown>) => ({
+  kind: "step",
+  stepIndex: 0,
+  skipped: false,
+  heartRateTarget: null,
+  secondsOnTarget: null,
+  ...o,
+});
+const lapAnalyses = (r3Laps: unknown[]) => {
+  const lapAsked: [string, string][] = [];
+  return {
+    lapAsked,
+    async getAnalysis(userId: string, id: string) {
+      lapAsked.push([userId, id]);
+      if (userId === "u1" && id === "r3")
+        return {
+          hasPower: true,
+          analysis: {
+            name: "SECRET-name",
+            chart: { time: [0], power: [1], heartRate: [null], target: [null] },
+            laps: r3Laps,
+          },
+        };
+      if (userId === "u1" && id === "r1")
+        return { hasPower: false, analysis: { laps: [] } };
+      return null;
+    },
+  };
+};
+const lapCall = async (
+  store: Store,
+  analyses: ReturnType<typeof lapAnalyses>,
+  id: number,
+  method: string,
+  params: unknown,
+) => {
+  const r = await mcp?.handleMcp(
+    post(JSON.stringify({ jsonrpc: "2.0", id, method, params }), "good"),
+    { verify, tools: rides?.rideTools(store, analyses) },
+  );
+  const text = (await r?.text()) ?? "";
+  return { text, body: JSON.parse(text || "null") };
+};
+
+test("2297-S3 get_ride_summary adds the laps of a Ride, at most 200", async () => {
+  const w = world(base());
+  const a = lapAnalyses([
+    lapRow({
+      kind: "step",
+      label: "Warm up",
+      startSecond: 0,
+      sampleCount: 600,
+      averagePower: 150.4,
+      averageHeartRate: 120.6,
+      averageTarget: 150,
+      targetAccuracy: 100.26,
+    }),
+    lapRow({
+      kind: "manual",
+      stepIndex: 1,
+      label: "Lap (Main)",
+      startSecond: 600,
+      sampleCount: 300,
+      averagePower: 251.5,
+      averageHeartRate: null,
+      averageTarget: 250,
+      targetAccuracy: 100.6,
+    }),
+    lapRow({
+      stepIndex: 2,
+      label: "Main",
+      skipped: true,
+      startSecond: 900,
+      sampleCount: 0,
+      averagePower: null,
+      averageHeartRate: null,
+      averageTarget: null,
+      targetAccuracy: null,
+    }),
+  ]);
+  const r3 = await lapCall(w.store, a, 5, "tools/call", {
+    name: "get_ride_summary",
+    arguments: { id: "r3" },
+  });
+  assert.deepEqual(r3.body.result.structuredContent, {
+    id: "r3",
+    name: "Hill loop",
+    startedAt: "2026-12-03T18:00:00.000Z",
+    durationSeconds: 5400,
+    load: 95,
+    outdoor: true,
+    averagePower: 182,
+    averageHeartRate: 141,
+    distanceMeters: 42100,
+    powerGraph: [
+      { percentOfFtp: 72, zone: 2 },
+      { percentOfFtp: 105, zone: 4 },
+    ],
+    laps: [
+      {
+        label: "Warm up",
+        startSecond: 0,
+        durationSeconds: 600,
+        averagePower: 150,
+        averageHeartRate: 121,
+        targetPower: 150,
+        targetAccuracy: 100,
+        skipped: false,
+      },
+      {
+        label: "Lap (Main)",
+        startSecond: 600,
+        durationSeconds: 300,
+        averagePower: 252,
+        averageHeartRate: null,
+        targetPower: 250,
+        targetAccuracy: 101,
+        skipped: false,
+      },
+      {
+        label: "Main",
+        startSecond: 900,
+        durationSeconds: 0,
+        averagePower: null,
+        averageHeartRate: null,
+        targetPower: null,
+        targetAccuracy: null,
+        skipped: true,
+      },
+    ],
+  });
+  const r1 = await lapCall(w.store, a, 6, "tools/call", {
+    name: "get_ride_summary",
+    arguments: { id: "r1" },
+  });
+  assert.ok(!("laps" in r1.body.result.structuredContent));
+  assert.equal(r1.body.result.structuredContent.id, "r1");
+  const r9 = await lapCall(w.store, a, 7, "tools/call", {
+    name: "get_ride_summary",
+    arguments: { id: "r9" },
+  });
+  assert.deepEqual(r9.body.result, {
+    content: [{ type: "text", text: "No Ride with that id." }],
+    isError: true,
+  });
+  assert.deepEqual(a.lapAsked, [
+    ["u1", "r3"],
+    ["u1", "r1"],
+  ]);
+  assert.ok(!(r3.text + r1.text + r9.text).includes("SECRET"));
+  const many = lapAnalyses(
+    Array.from({ length: 250 }, (_, i) =>
+      lapRow({ label: `L${i}`, startSecond: i, sampleCount: 1 }),
+    ),
+  );
+  const big = await lapCall(w.store, many, 8, "tools/call", {
+    name: "get_ride_summary",
+    arguments: { id: "r3" },
+  });
+  assert.equal(big.body.result.structuredContent.laps.length, 200);
+});
+
+test("2297-S4 the Ride summary description names the laps and the worker passes the results store", async () => {
+  const w = world(base());
+  const list = await lapCall(w.store, lapAnalyses([]), 2, "tools/list", {});
+  const t = list.body.result.tools.find(
+    (x: { name: string }) => x.name === "get_ride_summary",
+  );
+  assert.equal(
+    t.description,
+    "One of the signed-in Rider's Rides: name, start, duration, load, outdoor or not, average power and heart rate, distance, its power graph and, when it has them, its laps.",
+  );
+  const src = readFileSync(
+    join(repo, "packages/server/cloud/cloudflare/worker.ts"),
+    "utf8",
+  )
+    .replace(/\s+/g, "")
+    .replace(/,\)/g, ")");
+  assert.ok(
+    src.includes(
+      "rideTools(neonRideRecordsDb(databaseUrl),neonRideResultsDb(databaseUrl))",
     ),
   );
 });
