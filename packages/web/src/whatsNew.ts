@@ -23,8 +23,8 @@ export const WHATS_NEW: readonly WhatsNewItem[] = [
     id: "ai-tool-reads-rides",
     date: "2026-12-30",
     kind: "feature",
-    title: "AI tool reads your Rides",
     text: "An AI tool connected to your btc account can now list your Rides by date and read each Ride's summary.",
+    title: "AI tool reads your Rides",
   },
   {
     id: "whats-new-fits-the-window",
