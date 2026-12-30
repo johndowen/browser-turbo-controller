@@ -541,7 +541,7 @@ test("2277-S4 the route, the owner rule, the ledger and What's new say it", () =
   assert.ok(text.includes("#1273") && /#1273[^"]*2277-S3/.test(text));
   assert.ok(
     read("packages/web/src/whatsNew.ts").includes(
-      'id: "ai-tool-reads-rides",\n    date: "2026-12-30",\n    kind: "feature",\n    text: "An AI tool connected to your btc account can now list your Rides by date and read each Ride\'s summary.",',
+      'id: "ai-tool-reads-rides",\n    date: "2026-12-30",\n    kind: "feature",\n    title: "AI tool reads your Rides",\n    text: "An AI tool connected to your btc account can now list your Rides by date and read each Ride\'s summary.",',
     ),
   );
 });
