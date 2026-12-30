@@ -84,3 +84,38 @@ it("2304-S4 deleting an account also deletes the AI tool notes", () => {
   const list = /const RIDER_TABLES = \[([^\]]*)\]/.exec(db)?.[1] ?? "";
   expect(list).toContain('"rider_ai_tools"');
 });
+
+const aiToolsCss = () =>
+  readFileSync(new URL("./forms.css", import.meta.url), "utf8");
+const ruleOf = (css: string, selector: string) =>
+  css.match(
+    new RegExp(`${selector.replace(/[.+]/g, "\\$&")}\\s*\\{([^}]*)\\}`),
+  )?.[1] ?? "";
+
+describe("2310-S1 each AI tool row is separated with Remove beside its name", () => {
+  it("2310-S1 the row does not wrap, the name shrinks, Remove keeps its size", () => {
+    const css = aiToolsCss();
+    const item = ruleOf(css, ".ai-tools__item");
+    expect(item).not.toContain("flex-wrap: wrap");
+    expect(item).toMatch(/padding:\s*var\(--space-2\) 0/);
+    expect(ruleOf(css, ".ai-tools__label")).toMatch(/min-width:\s*0/);
+    expect(ruleOf(css, ".ai-tools__item .btn")).toMatch(/flex:\s*none/);
+  });
+
+  it("2310-S1 every row after the first has a solid 1px top border", () => {
+    const rule = ruleOf(css(), ".ai-tools__item + .ai-tools__item");
+    expect(rule).toMatch(/border-top:\s*1px solid/);
+  });
+});
+
+describe("2310-S2 the same rows hold on a wide dark screen", () => {
+  it("2310-S2 the separation uses theme colour tokens, not fixed colours", () => {
+    const rule = ruleOf(aiToolsCss(), ".ai-tools__item + .ai-tools__item");
+    expect(rule).toMatch(/var\(--color-border-subtle\)/);
+    expect(aiToolsCss()).not.toMatch(/\.ai-tools__item[^{]*\{[^}]*max-width/);
+  });
+});
+
+function css() {
+  return aiToolsCss();
+}
