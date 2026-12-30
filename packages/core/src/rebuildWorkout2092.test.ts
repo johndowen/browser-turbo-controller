@@ -229,3 +229,85 @@ it("2273-S1 a road Ride is rebuilt at 3-second smoothing, standing still left ou
     ),
   ).toEqual({ ok: false, reason: "no-power" });
 });
+
+it("2280-S1 a road Ride keeps its surges in steps no shorter than the smoothing", () => {
+  const parts = () =>
+    road([
+      { seconds: 600, watts: 200, speed: 8 },
+      { seconds: 60, watts: 0, speed: 0 },
+      { seconds: 30, watts: 0, speed: 8 },
+      { seconds: 300, watts: 300, speed: 8 },
+      { seconds: 8, watts: 0, speed: 8 },
+      { seconds: 292, watts: 300, speed: 8 },
+    ]);
+  const expected: Record<number, string> = {
+    5: "-10m 80%\n-30s 40%\n-5m 120%\n-5s 40%\n-5s 72%\n-4m50s 120%",
+    10: "-10m 80%\n-30s 40%\n-5m 120%\n-10s 24%\n-4m50s 120%",
+    20: "-10m 80%\n-20s 40%\n-20s 80%\n-4m40s 120%\n-20s 72%\n-4m50s 120%",
+    30: "-10m 80%\n-30s 40%\n-5m 120%\n-30s 88%\n-4m30s 120%",
+  };
+  for (const s of [5, 10, 20, 30]) {
+    const result = rebuild?.rebuildWorkout(parts(), 250, {
+      smoothingSeconds: s,
+    });
+    expect(result).toEqual({ ok: true, text: expected[s] });
+    roundTrip(result?.ok ? result.text : "", 1230);
+  }
+});
+
+it("2280-S2 hill repeats, a long road Ride and the refusals at coarse smoothing", () => {
+  const hills = Array.from({ length: 600 }, (_, k) => ({
+    ts: START + k * 1000,
+    power: k % 60 < 12 ? 400 : 200,
+    speed: 8,
+  }));
+  const texts: Record<number, string> = {
+    5: "10x\n-10s 200%\n-5s 140%\n-45s 100%",
+    10: "10x\n-10s 200%\n-10s 120%\n-40s 100%",
+    20: "10x\n-20s 160%\n-40s 100%",
+    30: "10x\n-30s 140%\n-30s 100%",
+  };
+  for (const s of [5, 10, 20, 30]) {
+    expect(
+      rebuild?.rebuildWorkout(hills, 200, { smoothingSeconds: s }),
+    ).toEqual({
+      ok: true,
+      text: texts[s],
+    });
+  }
+  const long = rebuild?.rebuildWorkout(
+    road([
+      { seconds: 1800, watts: 200, speed: 8 },
+      { seconds: 30, watts: 400, speed: 9 },
+      { seconds: 600, watts: 150, speed: 7 },
+      { seconds: 300, watts: 0, speed: 0 },
+      { seconds: 1800, watts: 225, speed: 8 },
+      { seconds: 120, watts: 0, speed: 12 },
+      { seconds: 12, watts: 500, speed: 10 },
+      { seconds: 1800, watts: 175, speed: 8 },
+      { seconds: 600, watts: null, speed: 0 },
+      { seconds: 1500, watts: 150, speed: 7 },
+    ]),
+    250,
+    { smoothingSeconds: 30 },
+  );
+  expect(long).toEqual({
+    ok: true,
+    text: "-30m 80%\n-30s 160%\n-10m 60%\n-30m 90%\n-2m 40%\n-30s 122%\n-29m30s 70%\n-25m12s 60%",
+  });
+  roundTrip(long?.ok ? long.text : "", 7662);
+  expect(
+    rebuild?.rebuildWorkout(
+      road([
+        { seconds: 59, watts: 200, speed: 8 },
+        { seconds: 7200, watts: 0, speed: 8 },
+      ]),
+      250,
+      { smoothingSeconds: 30 },
+    ),
+  ).toEqual({ ok: false, reason: "no-power" });
+  expect(rebuild?.rebuildWorkout(hills, 0, { smoothingSeconds: 30 })).toEqual({
+    ok: false,
+    reason: "no-ftp",
+  });
+});
