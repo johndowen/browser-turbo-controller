@@ -153,11 +153,22 @@
   gap: var(--space-1);
   padding: var(--space-2) 0;
 }
+.whats-new__item + .whats-new__item {
+  border-top: 1px solid var(--color-border-subtle);
+}
 .whats-new__title {
-  font-weight: 600;
+  font-weight: 700;
+}
+.whats-new__text {
+  color: var(--color-muted);
 }
 .whats-new__fixed {
+  display: inline-block;
+  font-size: var(--text-sm);
   font-weight: 400;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
   color: var(--color-muted);
 }
 .whats-new__actions {

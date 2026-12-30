@@ -165,7 +165,7 @@ export function WhatsNewDialog({
       >
         {days.map((d) => (
           <section className="whats-new__day" key={d.date}>
-            {days.length > 1 ? (
+            {days.length > 1 || items.length > 1 || onClose !== undefined ? (
               <h3 className="whats-new__date">{d.label}</h3>
             ) : null}
             <ul className="whats-new__items">
