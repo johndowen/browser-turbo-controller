@@ -125,3 +125,105 @@ test("deleting removes every imported Ride file of the Rider, none remains", asy
   );
   assert.ok(w.files.has(`${ridePrefixFor("u2")}r2.json.gz`));
 });
+
+const dbMod = await import("./db.js").catch(() => undefined);
+
+test("2315-S1 every table with a user_id is named in RIDER_TABLES", async () => {
+  const { readdirSync, readFileSync, statSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const root = join(import.meta.dirname, "../..");
+  const files: string[] = [];
+  const walk = (d: string) => {
+    for (const n of readdirSync(d)) {
+      if (n === "node_modules" || n === "dist") continue;
+      const p = join(d, n);
+      if (statSync(p).isDirectory()) walk(p);
+      else if (
+        n.endsWith(".ts") &&
+        !n.endsWith(".test.ts") &&
+        !n.endsWith(".d.ts")
+      )
+        files.push(p);
+    }
+  };
+  walk(root);
+  const found = new Set<string>();
+  for (const f of files) {
+    const text = readFileSync(f, "utf8");
+    for (const m of text.matchAll(/create table if not exists (\w+) \(/g)) {
+      let depth = 1;
+      let i = (m.index ?? 0) + m[0].length;
+      const start = i;
+      for (; i < text.length && depth > 0; i++) {
+        if (text[i] === "(") depth++;
+        else if (text[i] === ")") depth--;
+      }
+      if (text.slice(start, i).includes("user_id")) found.add(m[1] ?? "");
+    }
+  }
+  assert.deepEqual(
+    [...found].sort(),
+    [
+      "riders",
+      "rider_settings",
+      "rider_setting_records",
+      "rider_ride_records",
+      "rider_workout_records",
+      "rider_plan_records",
+      "rider_daily_fitness",
+      "rider_daily_fitness_mark",
+      "rider_ride_results",
+      "rider_ai_tools",
+    ].sort(),
+  );
+  for (const n of found)
+    assert.ok(
+      dbMod?.RIDER_TABLES.some((x) => x === n),
+      n,
+    );
+});
+
+test("2315-S2 deleteRider empties the present tables in one transaction", async () => {
+  const queries: unknown[] = [];
+  const txs: unknown[] = [];
+  const fake = (fail: boolean) => ({
+    query: async (text: string, params: unknown[]) => {
+      queries.push([text, params]);
+      return [
+        { name: "rider_ai_tools" },
+        { name: "riders" },
+        { name: "rider_ride_records" },
+      ];
+    },
+    transaction: async (statements: unknown) => {
+      txs.push(statements);
+      if (fail) throw new Error("SECRET-dsn");
+    },
+  });
+  const accountDbWith = dbMod?.accountDbWith;
+  const RIDER_TABLES = dbMod?.RIDER_TABLES;
+  const db =
+    typeof accountDbWith === "function"
+      ? accountDbWith(fake(false))
+      : undefined;
+  await db?.deleteRider("u1");
+  assert.deepEqual(queries, [
+    [
+      "select name from unnest($1::text[]) as name where to_regclass(name) is not null",
+      [RIDER_TABLES],
+    ],
+  ]);
+  assert.deepEqual(txs, [
+    [
+      {
+        text: "delete from rider_ride_records where user_id = $1",
+        params: ["u1"],
+      },
+      { text: "delete from rider_ai_tools where user_id = $1", params: ["u1"] },
+      { text: "delete from riders where user_id = $1", params: ["u1"] },
+    ],
+  ]);
+  assert.equal(typeof accountDbWith, "function");
+  if (typeof accountDbWith !== "function") return;
+  await assert.rejects(accountDbWith(fake(true)).deleteRider("u1"));
+});
