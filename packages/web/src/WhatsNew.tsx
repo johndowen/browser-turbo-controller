@@ -172,10 +172,14 @@ export function WhatsNewDialog({
                 <li className="whats-new__item" key={i.id}>
                   {i.title !== undefined ? (
                     <span className="whats-new__title">
-                      {i.kind === "fix" ? `${i.title} ` : i.title}
                       {i.kind === "fix" ? (
-                        <span className="whats-new__fixed">Fixed</span>
-                      ) : null}
+                        <>
+                          {i.title}{" "}
+                          <span className="whats-new__fixed">Fixed</span>
+                        </>
+                      ) : (
+                        i.title
+                      )}
                     </span>
                   ) : null}
                   <span className="whats-new__text">{i.text}</span>
