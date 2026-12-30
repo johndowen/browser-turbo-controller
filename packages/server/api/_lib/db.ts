@@ -100,7 +100,9 @@ export const neonAccountDb = (url: string): AccountDb => {
   };
 };
 
-export const neonRideRecordsDb = (url: string): RideRecordsDb => {
+export const neonRideRecordsDb = (
+  url: string,
+): RideRecordsDb & Required<Pick<RideRecordsDb, "listRange">> => {
   const sql = neon(url);
   const ready = sql`create table if not exists rider_ride_records (
     user_id text not null,

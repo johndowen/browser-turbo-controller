@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const mcp = await import("./mcp.js").catch(() => undefined);
+const rides = await import("./mcpRides.js").catch(() => undefined);
 const auth = await import("./auth.js").catch(() => undefined);
 const worker = await import("../../cloud/cloudflare/worker.js").catch(
   () => undefined,
@@ -222,4 +223,312 @@ test("1920-S4 a body that is not a JSON-RPC 2.0 request gets Invalid Request", a
       error: { code: -32700, message: "Parse error" },
     },
   });
+});
+
+type Rec = ReturnType<typeof rec>;
+type Store = import("./mcpRides.js").McpRideReads;
+const rec = (
+  id: string,
+  startedAt: number,
+  extra: Record<string, unknown> = {},
+) => ({
+  id,
+  startedAt,
+  durationSeconds: 60,
+  load: 1,
+  source: "s",
+  name: id,
+  summary: null as unknown,
+  version: 1,
+  deleted: false,
+  pointer: "p",
+  ...extra,
+});
+const world = (data: Record<string, Rec[]>, fail = false) => {
+  const users: string[] = [];
+  const writes: unknown[] = [];
+  const calls: unknown[][] = [];
+  const store = {
+    listRange: async (u: string, from: number, to: number) => {
+      users.push(u);
+      calls.push([u, from, to]);
+      if (fail) throw new Error("SECRET-db");
+      return (data[u] ?? [])
+        .filter((r) => r.startedAt >= from && r.startedAt < to)
+        .sort((a, b) => a.startedAt - b.startedAt);
+    },
+    getRecord: async (u: string, id: string) => {
+      users.push(u);
+      if (fail) throw new Error("SECRET-db");
+      return data[u]?.find((r) => r.id === id) ?? null;
+    },
+    putRecord: async (u: string, r: unknown) => {
+      users.push(u);
+      writes.push(r);
+    },
+  };
+  return { store, users, writes, calls };
+};
+const verify = async (t: string) => (t === "good" ? { userId: "u1" } : null);
+const rpc = async (
+  store: Store,
+  id: number,
+  method: string,
+  params?: unknown,
+) => {
+  const r = await mcp?.handleMcp(
+    post(JSON.stringify({ jsonrpc: "2.0", id, method, params }), "good"),
+    { verify, tools: rides?.rideTools(store) },
+  );
+  const text = (await r?.text()) ?? "";
+  return { status: r?.status, text, body: JSON.parse(text || "null") };
+};
+const call = (store: Store, id: number, name: string, args: unknown) =>
+  rpc(store, id, "tools/call", { name, arguments: args });
+const base = () => ({
+  u1: [
+    rec("r1", Date.UTC(2026, 11, 1, 8), {
+      name: "Morning spin",
+      durationSeconds: 3600,
+      load: 60,
+      summary: null,
+    }),
+    rec("r2", Date.UTC(2026, 11, 2, 8), { deleted: true }),
+    rec("r3", Date.UTC(2026, 11, 3, 18), {
+      name: "Hill loop",
+      durationSeconds: 5400,
+      load: 95,
+      summary: {
+        name: "Hill loop",
+        outdoor: true,
+        averagePower: 182,
+        averageHeartRate: 141,
+        distanceMeters: 42100,
+        powerGraph: [
+          { percentOfFtp: 72, zone: 2, extra: "x" },
+          { percentOfFtp: 105, zone: 4 },
+        ],
+      },
+    }),
+  ],
+  u2: [rec("r9", Date.UTC(2026, 11, 2, 9))],
+});
+const BAD =
+  "from and to must be days written YYYY-MM-DD, from no later than to and at most 366 days apart.";
+
+test("2277-S1 an AI tool lists the Rider's Rides by date, 50 at a time", async () => {
+  const w = world(base());
+  const list = await rpc(w.store, 2, "tools/list");
+  assert.deepEqual(
+    list.body.result.tools.map((t: { name: string }) => t.name),
+    ["list_rides", "get_ride_summary"],
+  );
+  assert.equal(
+    list.body.result.tools[0].inputSchema.required.join(),
+    "from,to",
+  );
+  const got = await call(w.store, 5, "list_rides", {
+    from: "2026-12-01",
+    to: "2026-12-03",
+  });
+  const sc = {
+    rides: [
+      {
+        id: "r1",
+        name: "Morning spin",
+        startedAt: "2026-12-01T08:00:00.000Z",
+        durationSeconds: 3600,
+        load: 60,
+        outdoor: false,
+      },
+      {
+        id: "r3",
+        name: "Hill loop",
+        startedAt: "2026-12-03T18:00:00.000Z",
+        durationSeconds: 5400,
+        load: 95,
+        outdoor: true,
+      },
+    ],
+    next: null,
+  };
+  assert.deepEqual(got.body.result.structuredContent, sc);
+  assert.deepEqual(got.body.result.content, [
+    { type: "text", text: JSON.stringify(sc) },
+  ]);
+  assert.deepEqual(w.calls, [
+    ["u1", Date.UTC(2026, 11, 1), Date.UTC(2026, 11, 4)],
+  ]);
+  assert.deepEqual([...new Set(w.users)], ["u1"]);
+  assert.deepEqual(w.writes, []);
+  const many = world({
+    u1: Array.from({ length: 51 }, (_, i) =>
+      rec(
+        `p${String(i).padStart(2, "0")}`,
+        Date.UTC(2026, 10, 1, 8) + i * 1000,
+      ),
+    ),
+  });
+  const a = { from: "2026-11-01", to: "2026-11-01" };
+  const p1 = (await call(many.store, 5, "list_rides", a)).body.result
+    .structuredContent;
+  assert.equal(p1.rides.length, 50);
+  assert.equal(p1.rides[49].id, "p49");
+  assert.equal(p1.next, "50");
+  const p2 = (await call(many.store, 5, "list_rides", { ...a, cursor: "50" }))
+    .body.result.structuredContent;
+  assert.deepEqual(
+    p2.rides.map((r: { id: string }) => r.id),
+    ["p50"],
+  );
+  assert.equal(p2.next, null);
+  const bad = await call(w.store, 5, "list_rides", {
+    from: "2026-12-05",
+    to: "2026-12-01",
+  });
+  assert.deepEqual(bad.body.result, {
+    content: [{ type: "text", text: BAD }],
+    isError: true,
+  });
+  const nope = await call(w.store, 6, "nope", {});
+  assert.deepEqual(nope.body, {
+    jsonrpc: "2.0",
+    id: 6,
+    error: { code: -32602, message: "Unknown tool" },
+  });
+});
+
+test("2277-S2 an AI tool reads one Ride's summary and no other Rider's", async () => {
+  const w = world(base());
+  const r3 = await call(w.store, 5, "get_ride_summary", { id: "r3" });
+  assert.deepEqual(r3.body.result.structuredContent, {
+    id: "r3",
+    name: "Hill loop",
+    startedAt: "2026-12-03T18:00:00.000Z",
+    durationSeconds: 5400,
+    load: 95,
+    outdoor: true,
+    averagePower: 182,
+    averageHeartRate: 141,
+    distanceMeters: 42100,
+    powerGraph: [
+      { percentOfFtp: 72, zone: 2 },
+      { percentOfFtp: 105, zone: 4 },
+    ],
+  });
+  const r1 = await call(w.store, 5, "get_ride_summary", { id: "r1" });
+  assert.deepEqual(r1.body.result.structuredContent, {
+    id: "r1",
+    name: "Morning spin",
+    startedAt: "2026-12-01T08:00:00.000Z",
+    durationSeconds: 3600,
+    load: 60,
+    outdoor: false,
+    averagePower: null,
+    averageHeartRate: null,
+    distanceMeters: null,
+    powerGraph: [],
+  });
+  for (const id of ["r2", "r9", "../x"]) {
+    const x = await call(w.store, 5, "get_ride_summary", { id });
+    assert.deepEqual(x.body.result, {
+      content: [{ type: "text", text: "No Ride with that id." }],
+      isError: true,
+    });
+  }
+  assert.deepEqual([...new Set(w.users)], ["u1"]);
+});
+
+test("2277-S3 no answer holds a secret, nothing is written and a failure logs nothing", async () => {
+  const data = base();
+  data.u1[0] = {
+    ...rec("r1", Date.UTC(2026, 11, 1, 8)),
+    pointer: "SECRET-pointer",
+    source: "SECRET-source",
+    summary: {
+      token: "SECRET-token",
+      deviceId: "SECRET-device",
+      key: "SECRET-key",
+      route: "SECRET-route",
+      positions: "SECRET-positions",
+      home: "SECRET-home",
+    },
+  };
+  const w = world(data);
+  const names = (await rpc(w.store, 2, "tools/list")).body.result.tools.map(
+    (t: { name: string }) => t.name,
+  );
+  assert.deepEqual(names, ["list_rides", "get_ride_summary"]);
+  const texts = [
+    (
+      await call(w.store, 3, "list_rides", {
+        from: "2026-12-01",
+        to: "2026-12-31",
+      })
+    ).text,
+    (await call(w.store, 4, "get_ride_summary", { id: "r1" })).text,
+  ];
+  assert.ok(texts.every((t) => !t.includes("SECRET")));
+  assert.deepEqual(w.writes, []);
+  const broken = world(base(), true);
+  const logged: unknown[] = [];
+  const savedLog = console.log;
+  const savedWarn = console.warn;
+  const savedError = console.error;
+  console.log =
+    console.warn =
+    console.error =
+      (...a: unknown[]) => void logged.push(a);
+  try {
+    const a = await call(broken.store, 7, "list_rides", {
+      from: "2026-12-01",
+      to: "2026-12-31",
+    });
+    const b = await call(broken.store, 8, "get_ride_summary", { id: "r1" });
+    for (const [x, id] of [
+      [a, 7],
+      [b, 8],
+    ] as const) {
+      assert.equal(x.status, 200);
+      assert.deepEqual(x.body, {
+        jsonrpc: "2.0",
+        id,
+        error: { code: -32603, message: "Internal error" },
+      });
+    }
+  } finally {
+    console.log = savedLog;
+    console.warn = savedWarn;
+    console.error = savedError;
+  }
+  assert.deepEqual(logged, []);
+});
+
+test("2277-S4 the route, the owner rule, the ledger and What's new say it", () => {
+  const read = (p: string) => readFileSync(join(repo, p), "utf8");
+  assert.ok(
+    read("packages/server/cloud/cloudflare/worker.ts").includes(
+      "rideTools(neonRideRecordsDb(databaseUrl))",
+    ),
+  );
+  const line = read("CLAUDE.md")
+    .split("\n")
+    .find((l) =>
+      l.startsWith(
+        "- **A Rider's AI tool reaches btc only through the read-only MCP endpoint.**",
+      ),
+    );
+  assert.ok(
+    line?.includes(
+      "It never returns a connection token, device id, key, route, position or home area, and error reports carry no query or answer. Its answers go only to the Rider's own signed-in AI tool.",
+    ),
+  );
+  const ledger = JSON.parse(read("scripts/checks/guardrails.json"));
+  const text = JSON.stringify(ledger);
+  assert.ok(text.includes("#1273") && /#1273[^"]*2277-S3/.test(text));
+  assert.ok(
+    read("packages/web/src/whatsNew.ts").includes(
+      'id: "ai-tool-reads-rides",\n    date: "2026-12-30",\n    kind: "feature",\n    text: "An AI tool connected to your btc account can now list your Rides by date and read each Ride\'s summary.",',
+    ),
+  );
 });
