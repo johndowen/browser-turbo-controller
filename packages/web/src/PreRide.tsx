@@ -30,6 +30,7 @@ export type Speed = (typeof SPEEDS)[number];
 export interface PreRideProps {
   readonly name: string;
   readonly text: string;
+  readonly rebuilt?: boolean | undefined;
   readonly ftp: number | null;
   readonly thresholdHeartRate?: number | null;
   readonly sim: Simulation;
@@ -203,6 +204,22 @@ export function PreRide(p: PreRideProps) {
             {formatDuration(plan.durationSeconds)}. Set your FTP to see Load and
             Zones.
           </p>
+        ) : null}
+        {p.rebuilt && plan ? (
+          <>
+            <p className="preride-rebuilt">
+              Rebuilt from the power recorded on this Ride.
+            </p>
+            <ol className="preride-steps" aria-label="Steps">
+              {plan.steps.map((step) => (
+                <li key={step.line}>
+                  {step.target.kind === "ramp"
+                    ? `${formatDuration(step.durationSeconds)} from ${step.target.from}% to ${step.target.to}% of FTP`
+                    : `${formatDuration(step.durationSeconds)} at ${step.target.value}% of FTP`}
+                </li>
+              ))}
+            </ol>
+          </>
         ) : null}
       </Card>
 

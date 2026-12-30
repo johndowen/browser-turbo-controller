@@ -205,6 +205,7 @@ export interface RideScreenProps {
         readonly kind: "new";
         readonly name: string;
         readonly text: string;
+        readonly rebuilt?: boolean;
         readonly simulated?: boolean;
       }
     | {
@@ -780,6 +781,7 @@ export function RideScreen({
       <PreRide
         name={source.name}
         text={source.text}
+        rebuilt={source.rebuilt}
         ftp={ftp}
         thresholdHeartRate={thresholdHeartRate}
         sim={sim}

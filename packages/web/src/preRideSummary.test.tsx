@@ -157,3 +157,20 @@ describe("1817 plain Bluetooth wording", () => {
     expect(on.filter((a) => a.includes("disabled"))).toHaveLength(0);
   });
 });
+
+it("2271-S3 a rebuilt Workout says so and lists its steps", () => {
+  const rebuilt = {
+    name: "Imported tempo",
+    text: "-5m 50%\n-8m ramp 60-100%",
+    ftp: 250,
+  };
+  const out = html({ ...rebuilt, rebuilt: true });
+  expect(out).toContain("Rebuilt from the power recorded on this Ride.");
+  const list = /<ol[^>]*aria-label="Steps"[^>]*>(.*?)<\/ol>/.exec(out);
+  expect(
+    [...(list?.[1] ?? "").matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((m) => m[1]),
+  ).toEqual(["5m at 50% of FTP", "8m from 60% to 100% of FTP"]);
+  const plain = html(rebuilt);
+  expect(plain).not.toContain("Rebuilt from");
+  expect(plain).not.toContain('aria-label="Steps"');
+});

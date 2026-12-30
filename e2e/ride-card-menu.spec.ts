@@ -490,3 +490,61 @@ test("2212-S2 swiping back from a Ride shows the Calendar and its menu item at o
   await expect(calendar).toHaveAttribute("aria-current", "page");
   await expect(calendar).toHaveCSS("transition-duration", "0s");
 });
+
+test("2271-S4 Ride today on an imported indoor Ride opens the screen before a Ride with a rebuilt Workout", async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  const store = await fakeAccount(page);
+  const startedAt = new Date().setHours(8, 0, 0, 0);
+  const line = JSON.stringify({
+    type: "outdoor-ride",
+    ts: startedAt,
+    ride: {
+      identity: "imp_tempo",
+      startedAt,
+      indoor: true,
+      samples: Array.from({ length: 1200 }, (_, ts) => ({
+        ts,
+        power: ts < 600 ? 150 : 200,
+        heartRate: null,
+        cadence: null,
+        speed: null,
+        distance: null,
+      })),
+      summary: {},
+      load: {},
+    },
+  });
+  store.answer({
+    method: "PUT",
+    url: "http://127.0.0.1/api/records-rides",
+    body: JSON.stringify({
+      id: "imp_tempo",
+      name: "Imported tempo",
+      startedAt,
+      durationSeconds: 1200,
+      load: 30,
+      source: "power",
+      lines: [line],
+    }),
+  });
+  await completeSetup(page);
+  await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
+  await page
+    .getByRole("button", { name: "Actions for Imported tempo" })
+    .click();
+  await page
+    .getByRole("menu", { name: "Actions for Imported tempo" })
+    .getByRole("menuitem", { name: "Ride today" })
+    .click();
+  await expect(page.locator(".preride-title")).toHaveText("Imported tempo");
+  await expect(
+    page.getByText("Rebuilt from the power recorded on this Ride."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("list", { name: "Steps" }).getByRole("listitem"),
+  ).toHaveText(["10m at 75% of FTP", "10m at 100% of FTP"]);
+  await expect(page.getByRole("button", { name: "Start Ride" })).toHaveCount(1);
+  expect(await layoutFaults(page)).toEqual([]);
+});

@@ -54,8 +54,9 @@ function Probe(props: {
   waiting: WaitingRides;
   library: Library;
   fetchRide: (id: string) => Promise<string[] | null>;
-  onRide: (p: { name: string; text: string }) => void;
+  onRide: (p: { name: string; text: string; rebuilt?: boolean }) => void;
   inAccount: boolean;
+  ftp: number | null;
   expose: (a: ReturnType<typeof useRideActions>) => void;
 }) {
   props.expose(
@@ -67,6 +68,7 @@ function Probe(props: {
       {
         onRide: props.onRide,
         inAccount: () => props.inAccount,
+        ftp: props.ftp,
       },
     ),
   );
@@ -76,6 +78,7 @@ function Probe(props: {
 async function world(
   inAccount: boolean,
   fetchAnswers: (() => Promise<string[] | null>)[],
+  ftp: number | null = null,
 ) {
   const store = memoryLibraryStore();
   await store.putWorkout({ id: "w1", name: "Sweet", text: "Warmup\n-10m 90%" });
@@ -88,7 +91,7 @@ async function world(
   await put("R", DEVICE);
   await put("D", SWEET);
   const asked: string[] = [];
-  const plans: { name: string; text: string }[] = [];
+  const plans: { name: string; text: string; rebuilt?: boolean }[] = [];
   const fetchRide = (id: string) => {
     asked.push(id);
     return (fetchAnswers.shift() ?? (async () => null))();
@@ -102,6 +105,7 @@ async function world(
       fetchRide={fetchRide}
       onRide={(p) => plans.push(p)}
       inAccount={inAccount}
+      ftp={ftp}
       expose={(a) => {
         current = a;
       }}
@@ -199,4 +203,64 @@ it("2064-S5 Ride History offers Ride today once, for the indoor Ride", async () 
     />,
   );
   expect(html.split(">Ride today<").length - 1).toBe(1);
+});
+
+const importedLine = (power: (second: number) => number | null) =>
+  JSON.stringify({
+    type: "outdoor-ride",
+    ts: 1,
+    ride: {
+      identity: "imp_1",
+      startedAt: 1000,
+      indoor: true,
+      samples: Array.from({ length: 1200 }, (_, ts) => ({
+        ts,
+        power: power(ts),
+        heartRate: null,
+        cadence: null,
+        speed: null,
+        distance: null,
+      })),
+      summary: {},
+      load: {},
+    },
+  });
+const TEMPO = importedLine((s) => (s < 600 ? 150 : 200));
+
+it("2271-S1 Ride today on an imported indoor Ride rides a rebuilt Workout", async () => {
+  const w = await world(true, [async () => [TEMPO]], 250);
+  const before = w.library.workouts.map((x) => [x.name, x.text]);
+  await w.run("imp_1");
+  expect(w.plans).toEqual([
+    { name: "Ride imp_1", text: "-10m 60%\n-10m 80%", rebuilt: true },
+  ]);
+  expect(w.asked).toEqual(["imp_1"]);
+  expect(w.view("imp_1").message).toBeNull();
+  expect(w.library.plans).toEqual([]);
+  expect(w.library.workouts.map((x) => [x.name, x.text])).toEqual(before);
+});
+
+it("2271-S2 a Ride with no power or no FTP says why, plainly, and keeps the action", async () => {
+  const w = await world(
+    true,
+    [async () => [importedLine((s) => (s < 30 ? 200 : null))]],
+    250,
+  );
+  await w.run("imp_1");
+  const v = w.view("imp_1");
+  expect(v.message).toEqual({
+    text: "This Ride has no power to rebuild a Workout from.",
+    failed: true,
+  });
+  expect(w.plans).toEqual([]);
+  expect(v.a.label).toBe("Ride today");
+  expect(v.a.kind === "button" && v.a.disabled).toBeFalsy();
+  expect(v.message?.text).not.toContain("try again");
+  const n = await world(true, [async () => [TEMPO]], null);
+  await n.run("imp_1");
+  expect(n.view("imp_1").message).toEqual({
+    text: "Set your FTP in Settings to rebuild a Workout from this Ride.",
+    failed: true,
+  });
+  expect(n.plans).toEqual([]);
 });

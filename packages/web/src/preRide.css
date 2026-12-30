@@ -152,3 +152,12 @@
   max-width: 100%;
   white-space: normal;
 }
+
+.preride-rebuilt {
+  margin: var(--space-3) 0 0;
+}
+
+.preride-steps {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+}
