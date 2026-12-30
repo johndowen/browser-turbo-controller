@@ -6,6 +6,14 @@ export interface McpRideReads {
   getRecord(userId: string, id: string): Promise<RideRecord | null>;
 }
 
+export interface McpRideAnalyses {
+  getAnalysis?(
+    userId: string,
+    id: string,
+  ): Promise<{ analysis: unknown | null; hasPower: boolean } | null>;
+}
+
+const MAX_LAPS = 200;
 const PAGE = 50;
 const DAY = 86_400_000;
 const ID = /^[A-Za-z0-9_-]{1,100}$/;
@@ -31,6 +39,20 @@ const obj = (v: unknown): Record<string, unknown> =>
     : {};
 const numOrNull = (v: unknown): number | null =>
   typeof v === "number" && Number.isFinite(v) ? v : null;
+const roundedOrNull = (v: unknown): number | null => {
+  const n = numOrNull(v);
+  return n === null ? null : Math.round(n);
+};
+const lapOf = (l: unknown) => ({
+  label: obj(l).label,
+  startSecond: obj(l).startSecond,
+  durationSeconds: obj(l).sampleCount,
+  averagePower: roundedOrNull(obj(l).averagePower),
+  averageHeartRate: roundedOrNull(obj(l).averageHeartRate),
+  targetPower: roundedOrNull(obj(l).averageTarget),
+  targetAccuracy: roundedOrNull(obj(l).targetAccuracy),
+  skipped: obj(l).skipped === true,
+});
 const iso = (t: number) => new Date(t).toISOString();
 
 const head = (r: RideRecord) => ({
@@ -42,7 +64,10 @@ const head = (r: RideRecord) => ({
   outdoor: obj(r.summary).outdoor === true,
 });
 
-export const rideTools = (rides: McpRideReads): McpTool[] => [
+export const rideTools = (
+  rides: McpRideReads,
+  analyses?: McpRideAnalyses,
+): McpTool[] => [
   {
     name: "list_rides",
     description:
@@ -86,7 +111,7 @@ export const rideTools = (rides: McpRideReads): McpTool[] => [
   {
     name: "get_ride_summary",
     description:
-      "One of the signed-in Rider's Rides: name, start, duration, load, outdoor or not, average power and heart rate, distance and its power graph.",
+      "One of the signed-in Rider's Rides: name, start, duration, load, outdoor or not, average power and heart rate, distance, its power graph and, when it has them, its laps.",
     inputSchema: {
       type: "object",
       properties: {
@@ -102,6 +127,11 @@ export const rideTools = (rides: McpRideReads): McpTool[] => [
       if (!r || r.deleted) return none;
       const s = obj(r.summary);
       const graph = Array.isArray(s.powerGraph) ? s.powerGraph : [];
+      const found = await analyses?.getAnalysis?.(identity.userId, args.id);
+      const rawLaps = obj(found?.analysis).laps;
+      const laps = (Array.isArray(rawLaps) ? rawLaps : [])
+        .slice(0, MAX_LAPS)
+        .map(lapOf);
       return {
         ok: true,
         value: {
@@ -113,6 +143,7 @@ export const rideTools = (rides: McpRideReads): McpTool[] => [
             percentOfFtp: obj(p).percentOfFtp,
             zone: obj(p).zone,
           })),
+          ...(laps.length > 0 ? { laps } : {}),
         },
       };
     },

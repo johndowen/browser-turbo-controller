@@ -19,6 +19,7 @@ import {
 import { readMeter, useMeter } from "../../api/_lib/dbMeter.js";
 import { handleMcp } from "../../api/_lib/mcp.js";
 import { fitnessTools } from "../../api/_lib/mcpFitness.js";
+import { forecastTools } from "../../api/_lib/mcpForecast.js";
 import { profileTools } from "../../api/_lib/mcpProfile.js";
 import { rideTools } from "../../api/_lib/mcpRides.js";
 import { streamTools } from "../../api/_lib/mcpStreams.js";
@@ -192,7 +193,10 @@ const routes: Record<
     handleMcp(request, {
       verify: clerkOAuthAuth(secretKey).verify,
       tools: [
-        ...rideTools(neonRideRecordsDb(databaseUrl)),
+        ...rideTools(
+          neonRideRecordsDb(databaseUrl),
+          neonRideResultsDb(databaseUrl),
+        ),
         ...streamTools(
           neonRideResultsDb(databaseUrl),
           neonRideRecordsDb(databaseUrl),
@@ -205,6 +209,11 @@ const routes: Record<
         ...profileTools(
           neonRideResultsDb(databaseUrl),
           neonRideSettingsDb(databaseUrl),
+          () => Date.now(),
+        ),
+        ...forecastTools(
+          neonDailyFitnessDb(databaseUrl),
+          neonPlanRecordsDb(databaseUrl),
           () => Date.now(),
         ),
         ...workoutTools(
