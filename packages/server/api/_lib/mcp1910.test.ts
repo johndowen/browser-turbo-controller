@@ -13,6 +13,7 @@ const rides = await import("./mcpRides.js").catch(() => undefined);
 const streams = await import("./mcpStreams.js").catch(() => undefined);
 const fitness = await import("./mcpFitness.js").catch(() => undefined);
 const profile = await import("./mcpProfile.js").catch(() => undefined);
+const workouts = await import("./mcpWorkouts.js").catch(() => undefined);
 const auth = await import("./auth.js").catch(() => undefined);
 const worker = await import("../../cloud/cloudflare/worker.js").catch(
   () => undefined,
@@ -1289,6 +1290,222 @@ test("2291-S3 the profile tools are listed, fail safely and the worker serves th
   assert.ok(
     src.includes(
       "profileTools(neonRideResultsDb(databaseUrl),neonRideSettingsDb(databaseUrl),()=>Date.now())",
+    ),
+  );
+});
+
+const wkAsked: string[] = [];
+const wkStore = (boom = false) => ({
+  async list(userId: string) {
+    wkAsked.push(userId);
+    if (boom) throw new Error("SECRET-db");
+    if (userId === "u2")
+      return [{ id: "x", name: "SECRET-other", text: "-1m 50%", at: 1 }];
+    return [
+      {
+        id: "w2",
+        name: "Sweet spot",
+        text: "Main 2x\n-5m 105%\n-3m 150w",
+        at: 2,
+      },
+      { id: "w1", name: "Easy", text: "Warm up\n-10m ramp 50-70%", at: 1 },
+      { id: "bad", name: "Broken", text: "nonsense\n-xx 50%", at: 3 },
+    ];
+  },
+});
+const wkPlans = {
+  async list(userId: string) {
+    if (userId !== "u1") return [];
+    return [
+      { date: "2027-01-05", name: "Tempo", text: "-1h 80%", load: 61.6, at: 1 },
+      { date: "2027-01-02", name: "Easy", text: "-1h 60%", load: null, at: 1 },
+      { date: "2026-12-31", name: "Before", text: "-1h 60%", load: 40, at: 1 },
+      { date: "2027-01-09", name: "After", text: "-1h 60%", load: 40, at: 1 },
+    ];
+  },
+};
+const wkAsk = async (method: string, params: unknown, boom = false, id = 1) => {
+  const verify = async (t: string) => (t === "good" ? { userId: "u1" } : null);
+  const r = await mcp?.handleMcp(
+    post(JSON.stringify({ jsonrpc: "2.0", id, method, params }), "good"),
+    { verify, tools: workouts?.workoutTools(wkStore(boom), wkPlans) ?? [] },
+  );
+  const text = (await r?.text()) ?? "";
+  return { status: r?.status, text, body: JSON.parse(text || "null") };
+};
+const wkCall = (name: string, args: unknown) =>
+  wkAsk("tools/call", { name, arguments: args });
+const wkErr = (text: string) => ({
+  content: [{ type: "text", text }],
+  isError: true,
+});
+
+test("2294-S1 list_workouts answers id and name sorted, for the signed-in Rider only", async () => {
+  wkAsked.length = 0;
+  const r = await wkCall("list_workouts", {});
+  assert.deepEqual(r.body?.result?.structuredContent, {
+    workouts: [
+      { id: "bad", name: "Broken" },
+      { id: "w1", name: "Easy" },
+      { id: "w2", name: "Sweet spot" },
+    ],
+  });
+  assert.deepEqual(wkAsked, ["u1"]);
+  assert.ok(!r.text.includes("SECRET"));
+});
+
+test("2294-S2 get_workout answers the steps and fails safely", async () => {
+  const a = await wkCall("get_workout", { id: "w2" });
+  assert.deepEqual(a.body?.result?.structuredContent, {
+    id: "w2",
+    name: "Sweet spot",
+    durationSeconds: 960,
+    steps: [
+      {
+        label: "Main",
+        durationSeconds: 300,
+        target: { kind: "steady", value: 105, unit: "%" },
+        repeat: { index: 1, count: 2 },
+      },
+      {
+        label: "Main",
+        durationSeconds: 180,
+        target: { kind: "steady", value: 150, unit: "w" },
+        repeat: { index: 1, count: 2 },
+      },
+      {
+        label: "Main",
+        durationSeconds: 300,
+        target: { kind: "steady", value: 105, unit: "%" },
+        repeat: { index: 2, count: 2 },
+      },
+      {
+        label: "Main",
+        durationSeconds: 180,
+        target: { kind: "steady", value: 150, unit: "w" },
+        repeat: { index: 2, count: 2 },
+      },
+    ],
+  });
+  const b = await wkCall("get_workout", { id: "w1" });
+  assert.deepEqual(b.body?.result?.structuredContent, {
+    id: "w1",
+    name: "Easy",
+    durationSeconds: 600,
+    steps: [
+      {
+        label: "Warm up",
+        durationSeconds: 600,
+        target: { kind: "ramp", from: 50, to: 70, unit: "%" },
+        repeat: null,
+      },
+    ],
+  });
+  const c = await wkCall("get_workout", { id: "bad" });
+  assert.deepEqual(c.body?.result, wkErr("That Workout's text can't be read."));
+  for (const id of ["x", "nope", 5]) {
+    const d = await wkCall("get_workout", { id });
+    assert.deepEqual(d.body?.result, wkErr("No Workout with that id."));
+  }
+});
+
+test("2294-S3 list_planned_workouts answers the days asked and refuses bad ones", async () => {
+  const a = await wkCall("list_planned_workouts", {
+    from: "2027-01-01",
+    to: "2027-01-05",
+  });
+  assert.deepEqual(a.body?.result?.structuredContent, {
+    planned: [
+      { date: "2027-01-02", name: "Easy", load: null },
+      { date: "2027-01-05", name: "Tempo", load: 62 },
+    ],
+  });
+  for (const args of [
+    { from: "2027-01-05", to: "2027-01-01" },
+    { from: "2027-01-01", to: "2028-01-03" },
+    { from: "x", to: "2027-01-01" },
+  ]) {
+    const r = await wkCall("list_planned_workouts", args);
+    assert.deepEqual(
+      r.body?.result,
+      wkErr(
+        "from and to must be days written YYYY-MM-DD, from no later than to and at most 366 days apart.",
+      ),
+    );
+  }
+});
+
+test("2294-S4 the workout tools are listed, fail safely and the worker serves them", async () => {
+  const list = await wkAsk("tools/list", {});
+  const tools = list.body?.result?.tools ?? [];
+  assert.deepEqual(
+    tools.map((t: { name: string }) => t.name),
+    ["list_workouts", "get_workout", "list_planned_workouts"],
+  );
+  const days = {
+    type: "object",
+    properties: {
+      from: { type: "string", description: "First day, YYYY-MM-DD" },
+      to: { type: "string", description: "Last day, YYYY-MM-DD" },
+    },
+    required: ["from", "to"],
+    additionalProperties: false,
+  };
+  assert.deepEqual(tools, [
+    {
+      name: "list_workouts",
+      description:
+        "The signed-in Rider's saved Workouts: id and name, sorted by name.",
+      inputSchema: {
+        type: "object",
+        properties: {},
+        additionalProperties: false,
+      },
+    },
+    {
+      name: "get_workout",
+      description:
+        "One of the signed-in Rider's saved Workouts: name, total seconds and its steps with their targets.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          id: {
+            type: "string",
+            description: "A Workout id from list_workouts",
+          },
+        },
+        required: ["id"],
+        additionalProperties: false,
+      },
+    },
+    {
+      name: "list_planned_workouts",
+      description:
+        "The Workouts the signed-in Rider has planned between two days (both included), with name, date and load, by date.",
+      inputSchema: days,
+    },
+  ]);
+  const boom = await wkAsk(
+    "tools/call",
+    { name: "list_workouts", arguments: {} },
+    true,
+    9,
+  );
+  assert.equal(boom.status, 200);
+  assert.deepEqual(boom.body, {
+    jsonrpc: "2.0",
+    id: 9,
+    error: { code: -32603, message: "Internal error" },
+  });
+  const src = readFileSync(
+    join(repo, "packages/server/cloud/cloudflare/worker.ts"),
+    "utf8",
+  )
+    .replace(/\s+/g, "")
+    .replace(/,\)/g, ")");
+  assert.ok(
+    src.includes(
+      "workoutTools(neonWorkoutRecordsDb(databaseUrl),neonPlanRecordsDb(databaseUrl))",
     ),
   );
 });
