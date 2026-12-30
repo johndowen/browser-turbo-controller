@@ -187,7 +187,7 @@ it("2240-S2 the big screen Ride card is a roomy card with three numbers and toda
     '<button type="button" class="card calendar-desk-ride card--select"><span class="ride-card-title"><b>Sweet</b></span><dl class="card__facts ride-card-numbers"><div><dt>Time</dt><dd>1h00m</dd></div><div><dt>Avg power</dt><dd>150 W</dd></div><div><dt>Load</dt><dd>50</dd></div></dl></button>',
   );
   expect(
-    out.split('<div class="calendar-day calendar-day--today">'),
+    out.split('<div class="calendar-day calendar-day--today" data-date="'),
   ).toHaveLength(2);
   expect(out).toContain(
     '<b>Outdoor Ride 2030-01-10</b><span class="sync-dot" data-sync-dot="red"',
@@ -379,7 +379,6 @@ it("2252-S1 the phone Calendar starts with a row of this week's seven days", () 
     row.split("calendar-week-row-dot ").length +
       row.split('calendar-week-row-dot"').length,
   ).toBe(4);
-  expect(row).not.toContain("<button");
   expect(row).not.toContain("<a ");
 });
 
@@ -398,4 +397,25 @@ it("2252-S2 the day's dot follows its longest Ride, and the big screen has no ro
   expect(tue).toContain('fill="#3d8685"');
   expect(tue).toContain(", Ride, mostly Active recovery");
   expect(html(false)).not.toContain("calendar-week-row");
+});
+
+it("2255-S1 each week row day up to today is one button that goes to its day", () => {
+  const out = phoneHtml([sweet]);
+  const open = '<ol class="calendar-week-row" aria-label="This week">';
+  const row = out.slice(
+    out.indexOf(open),
+    out.indexOf("</ol>", out.indexOf(open)),
+  );
+  const items = row.split('<li class="calendar-week-row-day').slice(1);
+  const btn = '<button type="button" class="btn calendar-week-row-go">';
+  for (const i of items.slice(0, 6)) {
+    expect(i.split("<button")).toHaveLength(2);
+    expect(i).toContain(btn);
+  }
+  const tue = items[1] ?? "";
+  expect(tue.slice(tue.indexOf(btn))).toContain(
+    `<span class="visually-hidden">${dayLabel("2030-01-08")}, Ride, mostly Active recovery</span><b aria-hidden="true">T</b><span aria-hidden="true">8</span><svg`,
+  );
+  expect(items[6]).not.toContain("<button");
+  expect(out).toContain('<div class="calendar-day" data-date="2030-01-08">');
 });

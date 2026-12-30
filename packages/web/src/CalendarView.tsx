@@ -755,6 +755,7 @@ export function CalendarView({
                       ).map((d) => (
                         <div
                           className={dayClassName(d, today, narrow)}
+                          data-date={d.date}
                           key={d.date}
                         >
                           {narrow && d.rides.length > 0 ? null : (
@@ -981,11 +982,24 @@ function mostlyZone(ride: RideSummary) {
   return top > 0 ? ZONES[counts.indexOf(top)] : undefined;
 }
 
+function goToDay(date: string) {
+  const day = document.querySelector<HTMLElement>(
+    `.calendar-day[data-date="${date}"]`,
+  );
+  if (!day) return;
+  day.scrollIntoView({ block: "start" });
+  day.querySelector<HTMLElement>(".ride-menu-button")?.focus();
+}
+
 function WeekRow({
   days,
   today,
 }: {
-  days: ReadonlyArray<{ date: string; rides: readonly RideSummary[] }>;
+  days: ReadonlyArray<{
+    date: string;
+    rides: readonly RideSummary[];
+    plan: unknown;
+  }>;
   today: string;
 }) {
   if (days.length !== 7) return null;
@@ -998,16 +1012,8 @@ function WeekRow({
         let rideLabel = "";
         if (longest)
           rideLabel = picked ? `, Ride, mostly ${picked.name}` : ", Ride";
-        return (
-          <li
-            key={d.date}
-            className={
-              isToday
-                ? "calendar-week-row-day calendar-week-row-day--today"
-                : "calendar-week-row-day"
-            }
-            {...(isToday ? { "aria-current": "date" as const } : {})}
-          >
+        const content = (
+          <>
             <span className="visually-hidden">
               {dayLabel(d.date)}
               {rideLabel}
@@ -1029,6 +1035,28 @@ function WeekRow({
                 />
               </svg>
             ) : null}
+          </>
+        );
+        return (
+          <li
+            key={d.date}
+            className={
+              isToday
+                ? "calendar-week-row-day calendar-week-row-day--today"
+                : "calendar-week-row-day"
+            }
+            {...(isToday ? { "aria-current": "date" as const } : {})}
+          >
+            {d.date <= today || d.plan !== null ? (
+              <Button
+                className="calendar-week-row-go"
+                onClick={() => goToDay(d.date)}
+              >
+                {content}
+              </Button>
+            ) : (
+              content
+            )}
           </li>
         );
       })}

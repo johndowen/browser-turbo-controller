@@ -74,6 +74,7 @@ const daysSinceMonday = () => (new Date().getDay() + 6) % 7;
 const openCalendar = async (
   page: Page,
   size: { width: number; height: number },
+  extra: ReadonlyArray<readonly [string, number]> = [],
 ) => {
   await page.setViewportSize(size);
   await completeSetup(page);
@@ -87,11 +88,12 @@ const openCalendar = async (
     "card-last",
     size.width < 600 ? weekDay(daysSinceMonday()) : weekDay(6),
   );
+  for (const [id, start] of extra) await seed(page, id, start);
   await page.reload();
   await mainMenu(page).getByRole("button", { name: "Calendar" }).click();
   await expect(
     page.getByRole("button", { name: "Actions for Sweet" }),
-  ).toHaveCount(2);
+  ).toHaveCount(2 + extra.length);
   if (size.width < 600) {
     const phoneCard = page
       .locator(".calendar-day .calendar-phone-ride")
@@ -522,5 +524,30 @@ test("2252-S3 the phone Calendar starts with this week's row, today marked, one 
         document.documentElement.clientWidth,
     ),
   ).toBe(true);
+  expect(await layoutFaults(page)).toEqual([]);
+});
+
+test("2255-S2 tapping a day in the week row scrolls to it and focuses its actions", async ({
+  page,
+}) => {
+  await openCalendar(page, PHONE, [["row-monday", weekDay(0)]]);
+  const row = page.locator(".calendar-week-row");
+  const days = page.locator(".calendar-week").first().locator(".calendar-day");
+  const monday = row
+    .locator(".calendar-week-row-day")
+    .first()
+    .locator(".calendar-week-row-go");
+  await expect(monday).toHaveCount(1);
+  await monday.focus();
+  await page.keyboard.press("Enter");
+  const first = days.last().locator(".ride-menu-button").first();
+  await expect(first).toBeFocused();
+  await expect(first).toBeInViewport();
+  await page
+    .locator(".calendar-week-row-day--today .calendar-week-row-go")
+    .click();
+  const top = days.first().locator(".ride-menu-button").first();
+  await expect(top).toBeFocused();
+  await expect(top).toBeInViewport();
   expect(await layoutFaults(page)).toEqual([]);
 });
