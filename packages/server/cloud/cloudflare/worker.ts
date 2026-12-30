@@ -18,6 +18,7 @@ import {
 } from "../../api/_lib/db.js";
 import { readMeter, useMeter } from "../../api/_lib/dbMeter.js";
 import { handleMcp } from "../../api/_lib/mcp.js";
+import { fitnessTools } from "../../api/_lib/mcpFitness.js";
 import { rideTools } from "../../api/_lib/mcpRides.js";
 import { streamTools } from "../../api/_lib/mcpStreams.js";
 import { whoAmI } from "../../api/_lib/me.js";
@@ -193,6 +194,11 @@ const routes: Record<
         ...streamTools(
           neonRideResultsDb(databaseUrl),
           neonRideRecordsDb(databaseUrl),
+        ),
+        ...fitnessTools(
+          neonDailyFitnessDb(databaseUrl),
+          neonRideResultsDb(databaseUrl),
+          neonRideSettingsDb(databaseUrl),
         ),
       ],
     }),
