@@ -457,36 +457,33 @@ describe("2295 What's new shows a title and sentence per day", () => {
     expect(act).toContain("width: 100%;");
     expect(act).toContain("min-height: 44px;");
   });
+});
 
-  it("2302-S1 on a phone the dialog is a bottom sheet and on a computer a card", () => {
-    const html = renderToStaticMarkup(
-      <WhatsNewDialog
-        items={[I[0]]}
-        today="2026-12-30"
-        onGotIt={() => undefined}
-      />,
-    );
-    expect(
-      html.startsWith('<div class="dialog-backdrop whats-new-backdrop">'),
-    ).toBe(true);
-    const c = readFileSync(
-      new URL("./components.css", import.meta.url),
-      "utf8",
-    );
-    const media =
-      /@media \(max-width: 1023px\) \{([\s\S]*?)\n\}/.exec(c)?.[1] ?? "";
-    const rule = /\.whats-new \{[^}]*\}/.exec(media)?.[0] ?? "";
-    for (const d of [
-      "width: 100%;",
-      "border-radius: var(--radius-lg) var(--radius-lg) 0 0;",
-      "padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0px));",
-      "animation: whats-new-up var(--motion-base) ease-out;",
-    ])
-      expect(rule).toContain(d);
-    expect(
-      /@keyframes whats-new-up \{\s*from \{[^}]*transform: translateY\(100%\);/.test(
-        c,
-      ),
-    ).toBe(true);
-  });
+it("2302-S1 on a phone the dialog is a bottom sheet and on a computer a card", () => {
+  const html = renderToStaticMarkup(
+    <WhatsNewDialog
+      items={[I[0]]}
+      today="2026-12-30"
+      onGotIt={() => undefined}
+    />,
+  );
+  expect(
+    html.startsWith('<div class="dialog-backdrop whats-new-backdrop">'),
+  ).toBe(true);
+  const c = readFileSync(new URL("./components.css", import.meta.url), "utf8");
+  const media =
+    /@media \(max-width: 1023px\) \{([\s\S]*?)\n\}/.exec(c)?.[1] ?? "";
+  const rule = /\.whats-new \{[^}]*\}/.exec(media)?.[0] ?? "";
+  for (const d of [
+    "width: 100%;",
+    "border-radius: var(--radius-lg) var(--radius-lg) 0 0;",
+    "padding-bottom: calc(var(--space-5) + env(safe-area-inset-bottom, 0px));",
+    "animation: whats-new-up var(--motion-base) ease-out;",
+  ])
+    expect(rule).toContain(d);
+  expect(
+    /@keyframes whats-new-up \{\s*from \{[^}]*transform: translateY\(100%\);/.test(
+      c,
+    ),
+  ).toBe(true);
 });
