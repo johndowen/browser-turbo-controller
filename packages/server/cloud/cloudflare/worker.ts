@@ -24,6 +24,7 @@ import {
 } from "../../api/_lib/db.js";
 import { readMeter, useMeter } from "../../api/_lib/dbMeter.js";
 import { handleMcp } from "../../api/_lib/mcp.js";
+import { balanceTools } from "../../api/_lib/mcpBalance.js";
 import { evidenceTools } from "../../api/_lib/mcpEvidence.js";
 import { fitnessTools } from "../../api/_lib/mcpFitness.js";
 import { forecastTools } from "../../api/_lib/mcpForecast.js";
@@ -229,6 +230,13 @@ const routes: Record<
           neonRideResultsDb(databaseUrl),
           neonDailyFitnessDb(databaseUrl),
           neonRideSettingsDb(databaseUrl),
+          () => Date.now(),
+        ),
+        ...balanceTools(
+          neonRideResultsDb(databaseUrl),
+          neonDailyFitnessDb(databaseUrl),
+          neonRideSettingsDb(databaseUrl),
+          neonPlanRecordsDb(databaseUrl),
           () => Date.now(),
         ),
         ...forecastTools(

@@ -18,6 +18,7 @@ const fitness = await import("./mcpFitness.js").catch(() => undefined);
 const profile = await import("./mcpProfile.js").catch(() => undefined);
 const season = await import("./mcpSeason.js").catch(() => undefined);
 const evidence = await import("./mcpEvidence.js").catch(() => undefined);
+const balance = await import("./mcpBalance.js").catch(() => undefined);
 const forecast = await import("./mcpForecast.js").catch(() => undefined);
 const workouts = await import("./mcpWorkouts.js").catch(() => undefined);
 const aiTools = await import("./aiTools.js").catch(() => undefined);
@@ -2686,6 +2687,284 @@ test("2332-S4 the evidence tool is listed, fails closed and is wired in the work
   assert.ok(
     src.includes(
       "evidenceTools(neonRideResultsDb(databaseUrl),neonDailyFitnessDb(databaseUrl),neonRideSettingsDb(databaseUrl),()=>Date.now())",
+    ),
+  );
+});
+
+const blDesc =
+  "The signed-in Rider's training balance at their FTP today: for each hard indoor Ride of the last 12 weeks, the hard steps' power against target (under 95% falls short) with their average heart rate, steps skipped, stops and whether it ended early; load of the last 7 days against the weekly average of the 4 weeks before; the share of riding time in Zones 1 to 2, Zone 3 and Zones 4 to 7 over the last 4 weeks beside the target share for today's phase; Rides a week and planned Workouts done against planned over the last 4 weeks; and how many weeks of Rides this covers. Power against target alone never shows a Ride went well: the trainer holds the target in ERG mode, so read the heart rate beside it.";
+const blRide = (
+  id: string,
+  d: number,
+  outdoor: boolean,
+  hasPower: boolean,
+  powerBands: Record<string, number>,
+) => evRide(id, Date.UTC(2026, 11, d, 8), outdoor, hasPower, powerBands);
+const blLap = (
+  stepIndex: number | null,
+  sampleCount: number,
+  p: number,
+  t: number,
+  hr: number,
+  skipped = false,
+  kind = "step",
+) => ({
+  kind,
+  stepIndex,
+  skipped,
+  sampleCount,
+  averagePower: p,
+  averageTarget: t,
+  averageHeartRate: hr,
+});
+const blAnalyses: Record<string, unknown> = {
+  B: {
+    hasPower: true,
+    analysis: {
+      ftp: 200,
+      planned: { durationSeconds: 1800 },
+      gaps: [{ reason: "rider", from: 1, startSecond: 900, seconds: 30 }],
+      laps: [
+        blLap(0, 600, 100, 100, 120),
+        blLap(1, 300, 200, 220, 150),
+        blLap(2, 300, 210, 220, 160),
+        blLap(null, 300, 90, 90, 110, false, "cooldown"),
+      ],
+    },
+  },
+  C: {
+    hasPower: true,
+    analysis: {
+      ftp: 200,
+      planned: { durationSeconds: 3600 },
+      gaps: [],
+      laps: [blLap(0, 1500, 178, 180, 140), blLap(1, 60, 175, 180, 150, true)],
+    },
+  },
+};
+const blAsk = async (
+  o: { plan?: unknown; settings?: Record<string, unknown>; boom?: boolean },
+  method: string,
+  params: unknown,
+  id = 1,
+) => {
+  const analysisAsked: string[] = [];
+  const balanceDailyAsked: unknown[] = [];
+  const held = [
+    blRide("A", 1, false, true, { "200": 1800 }),
+    blRide("B", 10, false, true, { "100": 1200, "220": 600 }),
+    blRide("C", 20, false, true, { "180": 1500 }),
+    blRide("D", 22, true, true, { "180": 1500 }),
+    blRide("E", 28, false, true, { "100": 3600 }),
+    blRide("F", 29, false, false, {}),
+  ];
+  const rows = (
+    [
+      ["2026-12-01", 80],
+      ["2026-12-10", 70],
+      ["2026-12-20", 60],
+      ["2026-12-22", 50],
+      ["2026-12-24", 30],
+      ["2026-12-28", 40],
+      ["2026-12-29", 20],
+    ] satisfies [string, number][]
+  ).map(
+    ([day, load]): DailyFitnessRow => ({
+      day,
+      load,
+      rideCount: 1,
+      durationSeconds: 3600,
+      distanceMeters: 0,
+      fitness: 50,
+      fatigue: 50,
+      form: 0,
+    }),
+  );
+  const results = {
+    async listResults() {
+      if (o.boom) throw new Error("SECRET-db");
+      return held;
+    },
+    async getAnalysis(_u: string, id: string) {
+      analysisAsked.push(id);
+      return JSON.parse(JSON.stringify(blAnalyses[id] ?? null));
+    },
+  };
+  const daily = {
+    async range(userId: string, from: string, to: string) {
+      balanceDailyAsked.push([userId, from, to]);
+      return rows.filter((r) => r.day >= from && r.day <= to);
+    },
+  };
+  const plan = "plan" in o ? o.plan : { holdFitness: 70, goals: [] };
+  const settings = {
+    async allSettings() {
+      return JSON.parse(
+        JSON.stringify(
+          o.settings ?? {
+            ftp: { value: 200, at: 1 },
+            ...(plan === undefined
+              ? {}
+              : { seasonPlan: { value: plan, at: 1 } }),
+            spotifyTokens: { value: "SECRET-spotify", at: 1 },
+          },
+        ),
+      );
+    },
+  };
+  const p = (date: string, name: string, text = "") => ({
+    date,
+    name,
+    text,
+    load: 50,
+    at: 1,
+  });
+  const plans = {
+    async list() {
+      return [
+        p("2026-12-02", "Old", "SECRET-text"),
+        p("2026-12-10", "Intervals"),
+        p("2026-12-15", "Missed"),
+        p("2026-12-20", "Tempo"),
+        p("2026-12-30", "Today"),
+        p("2027-01-02", "Later"),
+      ];
+    },
+  };
+  const verify = async (t: string) => (t === "good" ? { userId: "u1" } : null);
+  const r = await mcp?.handleMcp(
+    post(JSON.stringify({ jsonrpc: "2.0", id, method, params }), "good"),
+    {
+      verify,
+      tools:
+        balance?.balanceTools(results, daily, settings, plans, evNow) ?? [],
+    },
+  );
+  const text = (await r?.text()) ?? "";
+  return {
+    status: r?.status,
+    text,
+    body: JSON.parse(text || "null"),
+    analysisAsked,
+    balanceDailyAsked,
+  };
+};
+const blCall = { name: "get_training_balance", arguments: {} };
+
+test("2334-S1 get_training_balance reads hard indoor work against target", async () => {
+  const r = await blAsk({}, "tools/call", blCall);
+  assert.deepEqual(r.body?.result?.structuredContent?.hardWork, [
+    {
+      id: "B",
+      day: "2026-12-10",
+      hardSteps: 2,
+      powerOfTarget: 93,
+      heartRate: 155,
+      fellShort: true,
+      stepsSkipped: 0,
+      stops: 1,
+      endedEarly: false,
+    },
+    {
+      id: "C",
+      day: "2026-12-20",
+      hardSteps: 1,
+      powerOfTarget: 99,
+      heartRate: 140,
+      fellShort: false,
+      stepsSkipped: 1,
+      stops: 0,
+      endedEarly: true,
+    },
+  ]);
+  assert.equal(r.body?.result?.structuredContent?.hardWorkNotAnalysed, 1);
+  assert.deepEqual([...r.analysisAsked].sort(), ["A", "B", "C"]);
+  assert.ok(!r.text.includes("SECRET"));
+});
+
+test("2334-S2 get_training_balance gives load, zone share and turning up", async () => {
+  const r = await blAsk({}, "tools/call", blCall);
+  const s = r.body?.result?.structuredContent;
+  assert.deepEqual(s?.load, {
+    last7Days: 90,
+    weeklyAverageBefore: 65,
+    ratio: 1.38,
+  });
+  assert.deepEqual(s?.zoneShare, {
+    from: "2026-12-03",
+    phase: "hold",
+    percent: { zones1to2: 57, zone3: 36, zones4to7: 7 },
+    target: { zones1to2: 80, zone3: 10, zones4to7: 10 },
+  });
+  assert.deepEqual(s?.turningUp, {
+    ridesPerWeek: 1.3,
+    planned: 3,
+    plannedDone: 2,
+  });
+  assert.equal(s?.weeksCovered, 5);
+  assert.equal(s?.today, "2026-12-30");
+  assert.deepEqual(r.balanceDailyAsked, [["u1", "2026-11-26", "2026-12-30"]]);
+});
+
+test("2334-S3 get_training_balance follows the season plan phase and needs an FTP", async () => {
+  const a = await blAsk(
+    {
+      plan: {
+        holdFitness: null,
+        goals: [{ kind: "peak", name: "Etape", date: "2027-02-15" }],
+      },
+    },
+    "tools/call",
+    blCall,
+  );
+  const z = a.body?.result?.structuredContent?.zoneShare;
+  assert.equal(z?.phase, "build");
+  assert.deepEqual(z?.target, { zones1to2: 75, zone3: 10, zones4to7: 15 });
+  const b = await blAsk({ plan: undefined }, "tools/call", blCall);
+  const bz = b.body?.result?.structuredContent?.zoneShare;
+  assert.equal(bz?.phase, null);
+  assert.equal(bz?.target, null);
+  const c = await blAsk({ settings: {} }, "tools/call", blCall);
+  assert.deepEqual(c.body?.result, {
+    content: [
+      {
+        type: "text",
+        text: "Set an FTP in btc first: zones are worked out from it.",
+      },
+    ],
+    isError: true,
+  });
+});
+
+test("2334-S4 the balance tool is listed, fails closed and is wired in the worker", async () => {
+  const l = await blAsk({}, "tools/list", {});
+  assert.deepEqual(l.body?.result?.tools, [
+    {
+      name: "get_training_balance",
+      description: blDesc,
+      inputSchema: {
+        type: "object",
+        properties: {},
+        additionalProperties: false,
+      },
+    },
+  ]);
+  const boom = await blAsk({ boom: true }, "tools/call", blCall, 9);
+  assert.equal(boom.status, 200);
+  assert.deepEqual(boom.body, {
+    jsonrpc: "2.0",
+    id: 9,
+    error: { code: -32603, message: "Internal error" },
+  });
+  const src = readFileSync(
+    join(repo, "packages/server/cloud/cloudflare/worker.ts"),
+    "utf8",
+  )
+    .replace(/\s+/g, "")
+    .replace(/,\)/g, ")");
+  assert.ok(
+    src.includes(
+      "balanceTools(neonRideResultsDb(databaseUrl),neonDailyFitnessDb(databaseUrl),neonRideSettingsDb(databaseUrl),neonPlanRecordsDb(databaseUrl),()=>Date.now())",
     ),
   );
 });
