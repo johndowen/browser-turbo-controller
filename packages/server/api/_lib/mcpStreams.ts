@@ -6,6 +6,18 @@ export interface McpResultReads {
   getResult(userId: string, id: string): Promise<RideResult | null>;
 }
 
+export interface McpDailyReads {
+  takeReads(
+    userId: string,
+    day: string,
+    count: number,
+    limit: number,
+  ): Promise<boolean>;
+}
+
+const DAILY_READS = 100;
+const OVER_LIMIT =
+  "Today's 100 Rides in full detail are used up. Reading a Ride in full detail starts again at 00:00 UTC.";
 const ID = /^[A-Za-z0-9_-]{1,100}$/;
 const MAX_POINTS = 21_600;
 const BAD_STEP = "step must be a whole number of seconds from 1 to 60.";
@@ -22,6 +34,8 @@ const pointsFor = (seconds: readonly number[], step: number): number =>
 export const streamTools = (
   results: McpResultReads,
   rides: McpRideReads,
+  daily: McpDailyReads,
+  now: () => number,
 ): McpTool[] => [
   {
     name: "get_ride_stream",
@@ -46,8 +60,6 @@ export const streamTools = (
       if (typeof args.id !== "string" || !ID.test(args.id)) return none;
       const record = await rides.getRecord(identity.userId, args.id);
       if (!record || record.deleted) return none;
-      const result = await results.getResult(identity.userId, args.id);
-      if (!result) return none;
       const step = args.step === undefined ? 1 : args.step;
       if (
         typeof step !== "number" ||
@@ -56,6 +68,11 @@ export const streamTools = (
         step > 60
       )
         return { ok: false, message: BAD_STEP };
+      const day = new Date(now()).toISOString().slice(0, 10);
+      if (!(await daily.takeReads(identity.userId, day, 1, DAILY_READS)))
+        return { ok: false, message: OVER_LIMIT };
+      const result = await results.getResult(identity.userId, args.id);
+      if (!result) return none;
       const seconds = result.samples.map((s) => s.second);
       if (pointsFor(seconds, step) > MAX_POINTS) {
         let least = step + 1;

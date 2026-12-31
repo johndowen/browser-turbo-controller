@@ -11,6 +11,7 @@ import { handleCalendarRange } from "../../api/_lib/calendarRange.js";
 import { handleFitness } from "../../api/_lib/dailyFitness.js";
 import {
   neonAccountDb,
+  neonAiDailyDb,
   neonAiPlansDb,
   neonAiToolsDb,
   neonAiWorkoutsDb,
@@ -225,6 +226,8 @@ const routes: Record<
         ...streamTools(
           neonRideResultsDb(databaseUrl),
           neonRideRecordsDb(databaseUrl),
+          neonAiDailyDb(databaseUrl),
+          () => Date.now(),
         ),
         ...fitnessTools(
           neonDailyFitnessDb(databaseUrl),
