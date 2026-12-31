@@ -342,5 +342,6 @@ it("2317-S1 a big-screen Calendar Ride card pins its saved dot beside the menu b
   const title = /\n {2}\.calendar-desk-ride \.ride-card-title \{([^}]*)\}/.exec(
     css,
   );
-  expect(title?.[1]).toMatch(/padding-right:\s*calc\(/);
+  expect(title?.[1]).toMatch(/padding-right:\s*0;/);
+  expect(title?.[1]).toMatch(/padding-top:\s*calc\(/);
 });
