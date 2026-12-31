@@ -213,9 +213,6 @@
   stroke: var(--color-chart-wbal);
   stroke-width: 1.4;
 }
-.wk-graph__tip-hr {
-  color: var(--color-chart-hr);
-}
 .wk-graph__playhead {
   stroke: var(--color-accent);
 }
@@ -237,6 +234,17 @@
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   box-shadow: var(--shadow-raised);
+}
+
+.wk-tip__series {
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+}
+.wk-tip__series li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 .wk-toggle {

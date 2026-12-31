@@ -346,16 +346,44 @@ export function WorkoutGraph({
         ? ""
         : `${Math.round((p * ftp) / 100)} W, `;
     const sample = sampleAt.get(hover.second);
+    const sampleIndex = sample && ride ? ride.samples.indexOf(sample) : -1;
+    const balance = wBalances[sampleIndex];
+    const tipRows = sample
+      ? legendRows.flatMap((row) => {
+          const value: Record<string, string | null> = {
+            power: `${sample.power} W`,
+            target: `${sample.target} W`,
+            hr: sample.heartRate === null ? null : `${sample.heartRate} bpm`,
+            cadence: sample.cadence === null ? null : `${sample.cadence} rpm`,
+            wbal: balance === undefined ? null : `${balance.toFixed(1)} kJ`,
+          };
+          const text = value[row.id];
+          return text ? [{ id: row.id, label: row.label, value: text }] : [];
+        })
+      : [];
     readout = (
       <div
         role="tooltip"
         className="wk-tip"
         ref={(el) => {
-          el?.style.setProperty("--tip-left", `${hover.left + 14}px`);
-          el?.style.setProperty(
-            "--tip-top",
-            `${Math.max(0, hover.top - 56)}px`,
-          );
+          if (!el) return;
+          el.style.setProperty("--tip-left", `${hover.left + 14}px`);
+          el.style.setProperty("--tip-top", `${Math.max(0, hover.top - 56)}px`);
+          const parent = el.offsetParent?.getBoundingClientRect();
+          if (!parent) return;
+          const tip = el.getBoundingClientRect();
+          const vw = document.documentElement.clientWidth;
+          const vh = window.innerHeight;
+          let left = hover.left + 14;
+          let top = Math.max(0, hover.top - 56);
+          if (parent.left + left + tip.width > vw)
+            left = hover.left - 14 - tip.width;
+          left = Math.max(left, -parent.left);
+          if (parent.top + top + tip.height > vh)
+            top = vh - parent.top - tip.height;
+          top = Math.max(top, -parent.top);
+          el.style.setProperty("--tip-left", `${left}px`);
+          el.style.setProperty("--tip-top", `${top}px`);
         }}
       >
         <b>{formatClock(hover.second)}</b>{" "}
@@ -373,14 +401,15 @@ export function WorkoutGraph({
             {stepName(step)}
           </>
         ) : null}
-        {sample ? (
-          <>
-            <br />
-            ridden {sample.power} W (target {sample.target} W), heart rate{" "}
-            <span className="wk-graph__tip-hr">
-              {sample.heartRate === null ? "-" : `${sample.heartRate} bpm`}
-            </span>
-          </>
+        {tipRows.length > 0 ? (
+          <ul data-testid="wk-tip-series" className="wk-tip__series">
+            {tipRows.map((row) => (
+              <li key={row.id} data-series={row.id}>
+                <span className="wk-graph__key" aria-hidden="true" />
+                {row.label} {row.value}
+              </li>
+            ))}
+          </ul>
         ) : null}
       </div>
     );
