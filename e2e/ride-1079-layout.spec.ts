@@ -96,7 +96,7 @@ for (const [name, width, height, dial, big, label, gap, bar] of [
   });
 }
 
-test("1079-S6 the chart is the full width and 180px tall with its legend on one line at 1280x800", async ({
+test("1079-S6 the chart is the full width and 180px tall with its legend beside it at 1280x800", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -104,5 +104,11 @@ test("1079-S6 the chart is the full width and 180px tall with its legend on one 
   const chart = await box(page, ".ride-live__chart svg");
   const main = await box(page, ".ride-live");
   expect(chart?.h ?? 0).toBeGreaterThanOrEqual(180);
-  expect(chart?.w ?? 0).toBeGreaterThanOrEqual((main?.w ?? 1) - 2);
+  const legend = await box(page, '[data-testid="wk-graph-legend"]');
+  expect((chart?.w ?? 0) + (legend?.w ?? 0)).toBeGreaterThanOrEqual(
+    (main?.w ?? 1) - 2,
+  );
+  expect(legend?.x ?? 0).toBeGreaterThanOrEqual(
+    (chart?.x ?? 0) + (chart?.w ?? 0) - 1,
+  );
 });

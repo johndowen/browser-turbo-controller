@@ -1472,7 +1472,11 @@ function RideStatus({
               }}
               compact
               backdrop
-              fit={chartSize}
+              fit={
+                chartSize && state.ftp
+                  ? { ...chartSize, width: chartSize.width - 104 }
+                  : chartSize
+              }
             />
           ) : null}
         </div>
