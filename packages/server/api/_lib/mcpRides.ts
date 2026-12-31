@@ -61,17 +61,18 @@ const figures = (r: RideRecord) => {
   const distance = numOrNull(s.distanceMeters);
   const power = numOrNull(s.averagePower);
   const secs = r.durationSeconds;
-  const timed = typeof secs === "number" && secs > 0;
+  const speed =
+    distance !== null && secs > 0
+      ? Math.round((distance / secs) * 36) / 10
+      : null;
+  const calories =
+    power !== null && secs >= 0
+      ? Math.round(caloriesFromWorkKj((power * secs) / 1000))
+      : null;
   return {
     distanceMeters: distance,
-    averageSpeedKmPerHour:
-      distance !== null && timed
-        ? Math.round((distance / secs) * 36) / 10
-        : null,
-    caloriesKcalEstimate:
-      power !== null && typeof secs === "number" && secs >= 0
-        ? Math.round(caloriesFromWorkKj((power * secs) / 1000))
-        : null,
+    averageSpeedKmPerHour: speed,
+    caloriesKcalEstimate: calories,
   };
 };
 
