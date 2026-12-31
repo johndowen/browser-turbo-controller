@@ -25,6 +25,7 @@ import {
 import { readMeter, useMeter } from "../../api/_lib/dbMeter.js";
 import { handleMcp } from "../../api/_lib/mcp.js";
 import { balanceTools } from "../../api/_lib/mcpBalance.js";
+import { coachingTools } from "../../api/_lib/mcpCoaching.js";
 import { evidenceTools } from "../../api/_lib/mcpEvidence.js";
 import { fitnessTools } from "../../api/_lib/mcpFitness.js";
 import { forecastTools } from "../../api/_lib/mcpForecast.js";
@@ -209,6 +210,7 @@ const routes: Record<
         () => Date.now(),
       ),
       tools: [
+        ...coachingTools(),
         ...rideTools(
           neonRideRecordsDb(databaseUrl),
           neonRideResultsDb(databaseUrl),

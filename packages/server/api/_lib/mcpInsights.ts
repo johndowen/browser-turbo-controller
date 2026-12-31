@@ -209,6 +209,8 @@ export const insightsTools = (
           ok: true,
           value: {
             today,
+            readThis:
+              "These insights come from btc's fixed rules on the Rider's own numbers, not from AI, most important first; sure is low under 4 weeks of Rides. Power against target alone never shows a hard Ride went well: the trainer holds the target in ERG mode, so read the heart rate beside it. Target zone shares are starting points for the phase, not rules. A day off is normal and never a failure. This is a training opinion, not medical advice.",
             insights,
             ...(insights.length === 0
               ? { message: "Nothing stands out in the last 12 weeks." }
