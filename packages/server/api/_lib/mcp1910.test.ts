@@ -3662,15 +3662,11 @@ test("2340-S2 the insights and profile carry their reading context and the worke
     );
     return JSON.parse((await r?.text()) ?? "null");
   };
-  const insMod = await import("./mcpInsights.js").catch(() => undefined);
   const a = await call(
-    insMod?.insightsTools(results, daily, settings, plans, insNow) ?? [],
+    insights?.insightsTools(results, daily, settings, plans, insNow) ?? [],
     "get_training_insights",
   );
-  assert.equal(
-    a?.result?.structuredContent?.readThis,
-    "These insights come from btc's fixed rules on the Rider's own numbers, not from AI, most important first; sure is low under 4 weeks of Rides. Power against target alone never shows a hard Ride went well: the trainer holds the target in ERG mode, so read the heart rate beside it. Target zone shares are starting points for the phase, not rules. A day off is normal and never a failure. This is a training opinion, not medical advice.",
-  );
+  assert.equal(a?.result?.structuredContent?.readThis, INS_READ_THIS);
   const b = await call(
     trainingProfileMod?.trainingProfileTools(
       results,
