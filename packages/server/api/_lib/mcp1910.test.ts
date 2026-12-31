@@ -152,7 +152,7 @@ test("1910-S3 the Worker serves the protected-resource metadata", async () => {
 
 test("1910-S4 the owner rule is written down and ledgered", () => {
   const line =
-    "- **A Rider's AI tool reaches btc only through the read-only MCP endpoint.**";
+    "- **A Rider's AI tool reaches btc only through the MCP endpoint, and changes only what it added.**";
   const claude = readFileSync(join(repo, "CLAUDE.md"), "utf8");
   assert.ok(claude.split("\n").some((l) => l.startsWith(line)));
   const rules = readFileSync(join(repo, "docs/owner-rules.md"), "utf8");
@@ -550,7 +550,7 @@ test("2277-S4 the route, the owner rule, the ledger and What's new say it", () =
     .split("\n")
     .find((l) =>
       l.startsWith(
-        "- **A Rider's AI tool reaches btc only through the read-only MCP endpoint.**",
+        "- **A Rider's AI tool reaches btc only through the MCP endpoint, and changes only what it added.**",
       ),
     );
   assert.ok(
