@@ -299,15 +299,13 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 
 export function seasonPlanFrom(value: unknown): SeasonPlan | null {
   if (!isRecord(value)) return null;
-  const v = value;
-  const hold = v.holdFitness;
+  const hold = value.holdFitness;
   if (hold !== null && !(typeof hold === "number" && Number.isFinite(hold)))
     return null;
-  if (!Array.isArray(v.goals)) return null;
+  if (!Array.isArray(value.goals)) return null;
   const goals: SeasonGoal[] = [];
-  for (const raw of v.goals) {
-    if (!isRecord(raw)) return null;
-    const g = raw;
+  for (const g of value.goals) {
+    if (!isRecord(g)) return null;
     if (typeof g.name !== "string" || g.name === "") return null;
     if (g.kind === "peak") {
       if (!isDay(g.date)) return null;
