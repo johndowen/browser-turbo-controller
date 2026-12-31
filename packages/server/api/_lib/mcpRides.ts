@@ -76,19 +76,20 @@ const figures = (r: RideRecord) => {
   };
 };
 
-const head = (r: RideRecord) => ({
-  id: r.id,
-  name: r.name,
-  startedAt: iso(r.startedAt),
-  durationSeconds: r.durationSeconds,
-  load: r.load,
-  outdoor: obj(r.summary).outdoor === true,
-  ...figures(r),
-  climbMeters:
-    obj(r.summary).outdoor === true
-      ? numOrNull(obj(r.summary).climbMeters)
-      : null,
-});
+const head = (r: RideRecord) => {
+  const summary = obj(r.summary);
+  const outdoor = summary.outdoor === true;
+  return {
+    id: r.id,
+    name: r.name,
+    startedAt: iso(r.startedAt),
+    durationSeconds: r.durationSeconds,
+    load: r.load,
+    outdoor,
+    ...figures(r),
+    climbMeters: outdoor ? numOrNull(summary.climbMeters) : null,
+  };
+};
 
 export const rideTools = (
   rides: McpRideReads,
