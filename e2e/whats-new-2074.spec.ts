@@ -174,6 +174,16 @@ test("2295-S4 What's new opens without a frame and the keyboard shows one", asyn
   await page.goto("/");
   const dialog = page.getByRole("dialog", { name: "What's new" });
   await expect(dialog).toBeVisible();
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          !!document.activeElement?.closest(
+            '[role="dialog"][aria-label="What\'s new"]',
+          ),
+      ),
+    )
+    .toBe(true);
   const opened = await page.evaluate(() => {
     const a = document.activeElement;
     return {
