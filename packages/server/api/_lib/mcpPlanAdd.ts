@@ -212,17 +212,16 @@ export const planAddTools = (
         });
       }
       let added: string[] = [];
-      if (
-        rows.length > 0 &&
-        !(await plans.takeChanges(
-          userId,
-          utcDay(now()),
-          rows.length,
-          DAILY_CHANGES,
-        ))
-      )
-        return { ok: false, message: OVER_LIMIT };
       if (rows.length > 0) {
+        if (
+          !(await plans.takeChanges(
+            userId,
+            utcDay(now()),
+            rows.length,
+            DAILY_CHANGES,
+          ))
+        )
+          return { ok: false, message: OVER_LIMIT };
         const answered = new Set(
           await plans.addMade(
             userId,
