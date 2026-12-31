@@ -374,11 +374,15 @@ const routes: Record<
         {
           method: request.method,
           authorization: authorization(request),
-          query: { id: param(request, "id") },
+          query: { id: param(request, "id"), plan: param(request, "plan") },
           body: await readBody(request),
           now: Date.now(),
         },
-        { auth: clerkAuth(secretKey), db: neonPlanRecordsDb(databaseUrl) },
+        {
+          auth: clerkAuth(secretKey),
+          db: neonPlanRecordsDb(databaseUrl),
+          rides: neonRideRecordsDb(databaseUrl),
+        },
       );
       return json(status, body);
     }),
