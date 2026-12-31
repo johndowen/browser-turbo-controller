@@ -469,12 +469,12 @@ export const neonAiDailyDb = (
 ): McpDailyReads => {
   const ready = once(async () => {
     await sql`create table if not exists rider_ai_daily (
-    user_id text not null,
-    day text not null,
-    kind text not null,
-    count integer not null,
-    primary key (user_id, day, kind)
-  )`;
+      user_id text not null,
+      day text not null,
+      kind text not null,
+      count integer not null,
+      primary key (user_id, day, kind)
+    )`;
   });
   return {
     async takeReads(userId, day, count, limit) {
@@ -491,6 +491,7 @@ export const neonAiDailyDb = (
     },
   };
 };
+
 export const neonAiPlansDb = (url: string, sql: Sql = neon(url)): AiPlansDb => {
   const ready = once(async () => {
     await sql`create table if not exists rider_plan_records (
@@ -507,12 +508,12 @@ export const neonAiPlansDb = (url: string, sql: Sql = neon(url)): AiPlansDb => {
     await sql`alter table rider_plan_records add column if not exists made_by_name text`;
     await sql`alter table rider_plan_records add column if not exists rider_changed boolean not null default false`;
     await sql`create table if not exists rider_ai_daily (
-    user_id text not null,
-    day text not null,
-    kind text not null,
-    count integer not null,
-    primary key (user_id, day, kind)
-  )`;
+      user_id text not null,
+      day text not null,
+      kind text not null,
+      count integer not null,
+      primary key (user_id, day, kind)
+    )`;
   });
   return {
     async takeChanges(userId, day, count, limit) {
