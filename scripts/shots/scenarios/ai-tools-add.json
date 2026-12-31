@@ -1,0 +1,8 @@
+{
+  "localStorage": { "fake-auth": { "email": "rider@example.com" } },
+  "steps": [
+    { "click": "Settings" },
+    { "click": { "css": "summary:has(h3:text-is('AI tools'))" } },
+    { "shot": "ai-tools-add" }
+  ]
+}
