@@ -265,19 +265,25 @@ export const neonWorkoutRecordsDb = (
     at double precision not null,
     primary key (user_id, id)
   )`;
+    await sql`alter table rider_workout_records add column if not exists made_by text`;
+    await sql`alter table rider_workout_records add column if not exists made_by_name text`;
     await sql`alter table rider_workout_records add column if not exists rider_changed boolean not null default false`;
   });
   return {
     async list(userId) {
       await ready();
       const rows = await sql`
-        select id, name, body, at from rider_workout_records
+        select id, name, body, at,
+          case when made_by is not null and not rider_changed
+            then coalesce(made_by_name, '') end as created_with
+        from rider_workout_records
         where user_id = ${userId}`;
       return rows.map((r) => ({
         id: String(r.id),
         name: String(r.name),
         text: String(r.body),
         at: Number(r.at),
+        createdWith: r.created_with == null ? null : String(r.created_with),
       }));
     },
     async put(userId, row) {
@@ -365,13 +371,18 @@ export const neonPlanRecordsDb = (
     at double precision not null,
     primary key (user_id, date)
   )`;
+    await sql`alter table rider_plan_records add column if not exists made_by text`;
+    await sql`alter table rider_plan_records add column if not exists made_by_name text`;
     await sql`alter table rider_plan_records add column if not exists rider_changed boolean not null default false`;
   });
   return {
     async list(userId) {
       await ready();
       const rows = await sql`
-        select date, name, body, load, at from rider_plan_records
+        select date, name, body, load, at,
+          case when made_by is not null and not rider_changed
+            then coalesce(made_by_name, '') end as created_with
+        from rider_plan_records
         where user_id = ${userId}`;
       return rows.map((r) => ({
         date: String(r.date),
@@ -379,6 +390,7 @@ export const neonPlanRecordsDb = (
         text: String(r.body),
         load: r.load === null ? null : Number(r.load),
         at: Number(r.at),
+        createdWith: r.created_with == null ? null : String(r.created_with),
       }));
     },
     async put(userId, row) {

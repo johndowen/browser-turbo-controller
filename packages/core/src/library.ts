@@ -27,6 +27,7 @@ export interface StoredWorkout {
   readonly id: string;
   readonly name: string;
   readonly text: string;
+  readonly createdWith?: string | null;
 }
 
 export type StartingForm = {

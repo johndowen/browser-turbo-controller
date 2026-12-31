@@ -55,9 +55,15 @@ export async function fetchSavedWorkouts(
       ? body.workouts
       : null;
   return Array.isArray(list)
-    ? list
-        .filter(isWorkout)
-        .map((w) => ({ id: w.id, name: w.name, text: w.text }))
+    ? list.filter(isWorkout).map((w) => ({
+        id: w.id,
+        name: w.name,
+        text: w.text,
+        createdWith:
+          "createdWith" in w && typeof w.createdWith === "string"
+            ? w.createdWith
+            : null,
+      }))
     : [];
 }
 

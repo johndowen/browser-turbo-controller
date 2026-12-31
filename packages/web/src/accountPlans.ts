@@ -29,6 +29,7 @@ export interface AccountPlan {
   readonly name: string;
   readonly text: string;
   readonly load: number | null;
+  readonly createdWith?: string | null;
 }
 
 export type PlanChange =
@@ -72,6 +73,10 @@ export async function fetchAccountPlans(
         name: p.name,
         text: p.text,
         load: typeof p.load === "number" ? p.load : null,
+        createdWith:
+          "createdWith" in p && typeof p.createdWith === "string"
+            ? p.createdWith
+            : null,
       }))
     : [];
 }

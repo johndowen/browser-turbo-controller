@@ -8,6 +8,7 @@ export interface WorkoutRecordRow {
   readonly name: string;
   readonly text: string;
   readonly at: number;
+  readonly createdWith?: string | null;
 }
 export interface WorkoutRecordsDb {
   list(userId: string): Promise<WorkoutRecordRow[]>;
