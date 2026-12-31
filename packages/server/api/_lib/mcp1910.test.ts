@@ -2968,3 +2968,297 @@ test("2334-S4 the balance tool is listed, fails closed and is wired in the worke
     ),
   );
 });
+
+const insights = await import("./mcpInsights.js").catch(() => undefined);
+type InsightArgs = Parameters<NonNullable<typeof insights>["trainingInsights"]>;
+const insEvidence = (
+  lastDayOff: string | null,
+  since: number | null,
+  longest: number,
+) => ({
+  rest: {
+    lastDayOff,
+    daysSinceDayOff: since,
+    longestDaysWithoutDayOff: longest,
+  },
+});
+const insTarget = { zones1to2: 80, zone3: 10, zones4to7: 10 };
+const insCalm = (): InsightArgs => [
+  insEvidence("2026-12-21", 9, 9),
+  {
+    weeksCovered: 12,
+    hardWork: [
+      { id: "x1", powerOfTarget: 96, fellShort: false },
+      { id: "x2", powerOfTarget: 92, fellShort: true },
+      { id: "x3", powerOfTarget: 97, fellShort: false },
+    ],
+    load: { last7Days: 447, weeklyAverageBefore: 300, ratio: 1.49 },
+    zoneShare: {
+      phase: "hold",
+      percent: { zones1to2: 71, zone3: 19, zones4to7: 10 },
+      target: insTarget,
+    },
+  },
+  { fitness: 70, holdFitness: 70 },
+];
+const run = (a: InsightArgs) => {
+  if (typeof insights?.trainingInsights !== "function") return undefined;
+  return insights.trainingInsights(...a);
+};
+
+test("2336-S1 trainingInsights gives the most important insights first", () => {
+  const out = run([
+    insEvidence("2026-12-18", 12, 11),
+    {
+      weeksCovered: 12,
+      hardWork: [
+        { id: "x0", powerOfTarget: 99, fellShort: false },
+        { id: "x1", powerOfTarget: 96, fellShort: false },
+        { id: "x2", powerOfTarget: 92, fellShort: true },
+        { id: "x3", powerOfTarget: 90, fellShort: true },
+      ],
+      load: { last7Days: 450, weeklyAverageBefore: 300, ratio: 1.5 },
+      zoneShare: {
+        phase: "hold",
+        percent: { zones1to2: 55, zone3: 30, zones4to7: 15 },
+        target: insTarget,
+      },
+    },
+    { fitness: 64, holdFitness: 70 },
+  ]);
+  assert.deepEqual(
+    out?.map((i) => i.kind),
+    [
+      "load-rising",
+      "hard-falling-short",
+      "no-day-off",
+      "fitness-low",
+      "easy-too-hard",
+    ],
+  );
+  assert.deepEqual(out?.[0], {
+    kind: "load-rising",
+    sentence:
+      "Your load in the last 7 days is 450, 1.5 times your weekly average of 300 in the 4 weeks before.",
+    numbers: { last7Days: 450, weeklyAverageBefore: 300, ratio: 1.5 },
+    why: "Load rising by half or more in one week raises the risk of illness, injury and hard days that fall short.",
+    sure: "high",
+  });
+  assert.deepEqual(out?.[1], {
+    kind: "hard-falling-short",
+    sentence:
+      "2 of your last 3 hard indoor Rides fell short of target; the lowest was 90% of target.",
+    numbers: { fellShort: 2, of: 3, lowestPowerOfTarget: 90 },
+    why: "Falling short on hard days is a sign of fatigue, and rest usually helps more than more hard work. Power against target alone never shows a Ride went well, because the trainer holds the target in ERG mode: read the heart rate beside it.",
+    sure: "high",
+  });
+});
+
+test("2336-S2 trainingInsights says nothing when nothing stands out", () => {
+  assert.deepEqual(run(insCalm()), []);
+  assert.deepEqual(
+    run([
+      insEvidence(null, null, 0),
+      {
+        weeksCovered: 0,
+        hardWork: [],
+        load: { last7Days: 0, weeklyAverageBefore: 0, ratio: null },
+        zoneShare: {
+          phase: null,
+          percent: { zones1to2: null, zone3: null, zones4to7: null },
+          target: null,
+        },
+      },
+      { fitness: null, holdFitness: null },
+    ]),
+    [],
+  );
+});
+
+test("2336-S3 trainingInsights gives zone shares far from target, low sure under 4 weeks", () => {
+  const a = insCalm();
+  a[1] = {
+    ...a[1],
+    weeksCovered: 3,
+    zoneShare: {
+      ...a[1].zoneShare,
+      percent: { zones1to2: 55, zone3: 15, zones4to7: 30 },
+    },
+  };
+  const why =
+    "The target share is a starting point for your phase; far from it, your mix of easy and hard riding may not fit what you are training for.";
+  assert.deepEqual(run(a), [
+    {
+      kind: "zone-share",
+      sentence:
+        "55% of your riding in the last 4 weeks was in Zones 1 to 2, against a target of 80% for hold.",
+      numbers: { percent: 55, target: 80 },
+      why,
+      sure: "low",
+    },
+    {
+      kind: "zone-share",
+      sentence:
+        "30% of your riding in the last 4 weeks was in Zones 4 to 7, against a target of 10% for hold.",
+      numbers: { percent: 30, target: 10 },
+      why,
+      sure: "low",
+    },
+  ]);
+});
+
+const insNow = () => Date.UTC(2026, 11, 30, 12);
+const insAsk = async (
+  o: {
+    settings?: Settings;
+    boom?: boolean;
+    plan?: unknown;
+    balance?: boolean;
+  },
+  method: string,
+  params: unknown,
+  id = 1,
+) => {
+  const results = {
+    async listResults() {
+      if (o.boom) throw new Error("SECRET-db");
+      return [];
+    },
+    async getAnalysis() {
+      return null;
+    },
+  };
+  const daily = {
+    async range() {
+      return [];
+    },
+    async before() {
+      return null;
+    },
+  };
+  const settings = {
+    async allSettings() {
+      return (
+        o.settings ?? {
+          ftp: { value: 200, at: 1 },
+          ...(o.plan === undefined
+            ? {}
+            : { seasonPlan: { value: o.plan, at: 1 } }),
+        }
+      );
+    },
+  };
+  const plans = {
+    async list() {
+      return [];
+    },
+  };
+  const verify = async (t: string) => (t === "good" ? { userId: "u1" } : null);
+  const tools =
+    (await import("./mcpInsights.js").catch(() => undefined))?.insightsTools(
+      results,
+      daily,
+      settings,
+      plans,
+      insNow,
+    ) ?? [];
+  const bal =
+    balance?.balanceTools(results, daily, settings, plans, insNow) ?? [];
+  const r = await mcp?.handleMcp(
+    post(JSON.stringify({ jsonrpc: "2.0", id, method, params }), "good"),
+    {
+      verify,
+      tools: o.balance ? bal : tools,
+    },
+  );
+  const text = (await r?.text()) ?? "";
+  return { status: r?.status, body: JSON.parse(text || "null") };
+};
+
+test("2336-S4 the insights tool is listed, fails closed and is wired in the worker", async () => {
+  const l = await insAsk({}, "tools/list", {});
+  assert.deepEqual(l.body?.result?.tools, [
+    {
+      name: "get_training_insights",
+      description:
+        "Up to five plain-sentence insights about the signed-in Rider's training, worked out by btc's fixed rules with no AI, most important first: each with the numbers behind it, why it matters and how sure btc is (low under 4 weeks of Rides). The numbers come from get_training_evidence and get_training_balance. With nothing worth saying, it says so.",
+      inputSchema: {
+        type: "object",
+        properties: {},
+        additionalProperties: false,
+      },
+    },
+  ]);
+  const call = { name: "get_training_insights", arguments: {} };
+  const ok = await insAsk({ plan: undefined }, "tools/call", call);
+  assert.deepEqual(ok.body?.result?.structuredContent, {
+    today: "2026-12-30",
+    insights: [],
+    message: "Nothing stands out in the last 12 weeks.",
+  });
+  const noFtp = await insAsk({ settings: {} }, "tools/call", call);
+  assert.deepEqual(noFtp.body?.result, {
+    content: [
+      {
+        type: "text",
+        text: "Set an FTP in btc first: zones are worked out from it.",
+      },
+    ],
+    isError: true,
+  });
+  const boom = await insAsk({ boom: true }, "tools/call", call, 9);
+  assert.equal(boom.status, 200);
+  assert.deepEqual(boom.body, {
+    jsonrpc: "2.0",
+    id: 9,
+    error: { code: -32603, message: "Internal error" },
+  });
+  const src = readFileSync(
+    join(repo, "packages/server/cloud/cloudflare/worker.ts"),
+    "utf8",
+  )
+    .replace(/\s+/g, "")
+    .replace(/,\)/g, ")");
+  assert.ok(
+    src.includes(
+      "insightsTools(neonRideResultsDb(databaseUrl),neonDailyFitnessDb(databaseUrl),neonRideSettingsDb(databaseUrl),neonPlanRecordsDb(databaseUrl),()=>Date.now())",
+    ),
+  );
+});
+
+test("2336-S5 the phase target shares are the owner's", async () => {
+  const shareOf = async (goals: unknown[]) => {
+    const r = await insAsk(
+      { plan: { holdFitness: null, goals }, balance: true },
+      "tools/call",
+      { name: "get_training_balance", arguments: {} },
+    );
+    return r.body?.result?.structuredContent?.zoneShare;
+  };
+  const a = await shareOf([
+    { kind: "base", name: "Winter", start: "2026-12-01", end: "2027-01-31" },
+  ]);
+  const b = await shareOf([
+    { kind: "peak", name: "Club 10", date: "2027-01-05" },
+  ]);
+  const c = await shareOf([
+    {
+      kind: "raceSeason",
+      name: "Winter series",
+      start: "2026-12-01",
+      end: "2027-02-28",
+    },
+  ]);
+  assert.deepEqual(
+    [a?.phase, a?.target],
+    ["base", { zones1to2: 80, zone3: 15, zones4to7: 5 }],
+  );
+  assert.deepEqual(
+    [b?.phase, b?.target],
+    ["peak", { zones1to2: 80, zone3: 5, zones4to7: 15 }],
+  );
+  assert.deepEqual(
+    [c?.phase, c?.target],
+    ["race season", { zones1to2: 80, zone3: 5, zones4to7: 15 }],
+  );
+});
