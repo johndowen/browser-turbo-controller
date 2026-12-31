@@ -225,7 +225,7 @@
     "incident": "#2177 (parent #2174), workerRoutes1137.test.ts"
   },
   {
-    "name": "A Rider's AI tool reaches btc only through the read-only MCP endpoint",
+    "name": "A Rider's AI tool reaches btc only through the MCP endpoint, and changes only what it added",
     "kind": "mechanical",
     "check": "unit-tests",
     "incident": "#1910 (parent #1273), mcp1910.test.ts, 2277-S3 (no secret in any answer, no write)"

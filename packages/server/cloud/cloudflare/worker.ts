@@ -12,6 +12,7 @@ import { handleFitness } from "../../api/_lib/dailyFitness.js";
 import {
   neonAccountDb,
   neonAiToolsDb,
+  neonAiWorkoutsDb,
   neonDailyFitnessDb,
   neonDb,
   neonPlanRecordsDb,
@@ -35,6 +36,7 @@ import { rideTools } from "../../api/_lib/mcpRides.js";
 import { seasonTools } from "../../api/_lib/mcpSeason.js";
 import { streamTools } from "../../api/_lib/mcpStreams.js";
 import { trainingProfileTools } from "../../api/_lib/mcpTrainingProfile.js";
+import { workoutAddTools } from "../../api/_lib/mcpWorkoutAdd.js";
 import { workoutTools } from "../../api/_lib/mcpWorkouts.js";
 import { whoAmI } from "../../api/_lib/me.js";
 import { handlePlanRecords } from "../../api/_lib/planRecords.js";
@@ -258,6 +260,13 @@ const routes: Record<
         ...workoutTools(
           neonWorkoutRecordsDb(databaseUrl),
           neonPlanRecordsDb(databaseUrl),
+        ),
+        ...workoutAddTools(
+          neonAiWorkoutsDb(databaseUrl),
+          neonRideSettingsDb(databaseUrl),
+          neonAiToolsDb(databaseUrl),
+          () => Date.now(),
+          () => crypto.randomUUID(),
         ),
         ...trainingProfileTools(
           neonRideResultsDb(databaseUrl),

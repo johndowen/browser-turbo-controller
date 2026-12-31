@@ -25,7 +25,7 @@ Every rule the owner has given an agent lives here or in a check, never only in 
 - **Error reports carry nothing about the Rider.** Reports are built by allow-listing fields, so adding a field needs the owner's approval in the ticket.
 - **Never deploy a dev tool with the app.** The deploy job holds only the built files and wrangler, never the factory or its token; every package's `dependencies` hold no dev tool. Checks `deploy-install` and `dev-tools-in-dependencies`.
 - **Nothing about a Ride is sent to an AI.** No Ride number, name, id, text or credential goes to a model; the Ride's page writes its debrief itself. Tested in `workerRoutes1137.test.ts`.
-- **A Rider's AI tool reaches btc only through the read-only MCP endpoint.** The Rider signs in with Clerk OAuth; the endpoint answers only for a verified token and changes nothing. It never returns a connection token, device id, key, route, position or home area, and error reports carry no query or answer. Its answers go only to the Rider's own signed-in AI tool. Tested in `mcp1910.test.ts`.
+- **A Rider's AI tool reaches btc only through the MCP endpoint, and changes only what it added.** The Rider signs in with Clerk OAuth; the endpoint answers only for a verified token and changes nothing except a new Workout it adds while the Rider allows it. It never returns a connection token, device id, key, route, position or home area, and error reports carry no query or answer. Its answers go only to the Rider's own signed-in AI tool. Tested in `mcp1910.test.ts`.
 - **Every screen follows Vercel's Web Interface Guidelines; the earlier design rules are retired.**
 
 ## UX standard

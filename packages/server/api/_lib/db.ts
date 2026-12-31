@@ -3,6 +3,7 @@ import type { AccountDb } from "./account.js";
 import type { AiToolsDb } from "./aiTools.js";
 import type { DailyFitnessDb } from "./dailyFitness.js";
 import { activeMeter, meteredQuery, meteredSql } from "./dbMeter.js";
+import type { AiWorkoutsDb } from "./mcpWorkoutAdd.js";
 import type { Sql } from "./neonRideFiles.js";
 import type { PlanRecordsDb } from "./planRecords.js";
 import type { RideRecordsDb } from "./rideRecords.js";
@@ -287,6 +288,32 @@ export const neonWorkoutRecordsDb = (url: string): WorkoutRecordsDb => {
       await sql`
         delete from rider_workout_records
         where user_id = ${userId} and id = ${id}`;
+    },
+  };
+};
+
+export const neonAiWorkoutsDb = (
+  url: string,
+  sql: Sql = neon(url),
+): AiWorkoutsDb => {
+  const ready = once(async () => {
+    await sql`create table if not exists rider_workout_records (
+    user_id text not null,
+    id text not null,
+    name text not null,
+    body text not null,
+    at double precision not null,
+    primary key (user_id, id)
+  )`;
+    await sql`alter table rider_workout_records add column if not exists made_by text`;
+    await sql`alter table rider_workout_records add column if not exists made_by_name text`;
+  });
+  return {
+    async add(userId, row) {
+      await ready();
+      await sql`
+        insert into rider_workout_records (user_id, id, name, body, at, made_by, made_by_name)
+        values (${userId}, ${row.id}, ${row.name}, ${row.text}, ${row.at}, ${row.madeBy}, ${row.madeByName})`;
     },
   };
 };
