@@ -125,10 +125,10 @@ describe("Workout graph heart-rate line", () => {
     expect(new Set(ys).size).toBe(1);
   });
 
-  it("draws no heart-rate line and no legend without a strap", () => {
+  it("draws no heart-rate line and no HR legend row without a strap", () => {
     const html = draw([null, null, null]);
     expect(html).not.toContain("wk-graph-heart-rate-line");
-    expect(html).not.toContain("wk-graph-legend");
+    expect(html).not.toContain("HR (bpm)");
   });
 
   it("breaks the line at a gap in the heart-rate signal", () => {

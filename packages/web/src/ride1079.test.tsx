@@ -35,10 +35,6 @@ const html = renderToStaticMarkup(
 );
 vi.unstubAllGlobals();
 const css = readFileSync(new URL("./ride.css", import.meta.url), "utf8");
-const graph = readFileSync(
-  new URL("./WorkoutGraph.tsx", import.meta.url),
-  "utf8",
-);
 
 it("1079-S1 the gauge sits in a left column beside the Lap line and tiles", () => {
   const live = html.match(/<div class="ride-live"[\s\S]*$/)?.[0] ?? "";
@@ -87,12 +83,4 @@ it("1079-S5 going back is a bordered Library button", () => {
     /class="[^"]*ride-back[^"]*"[^>]*>(<svg[\s\S]*?<\/svg>)?Library</,
   );
   expect(html).not.toContain("Back to library");
-});
-
-it("1079-S6 the chart legend is on one line", () => {
-  const ys = [
-    ...graph.matchAll(/y=\{PAD_TOP \+ (\d+)\}\s*className="wk-graph__legend/g),
-  ].map((m) => m[1]);
-  expect(ys.length).toBeGreaterThan(3);
-  expect(new Set(ys).size).toBe(1);
 });

@@ -213,26 +213,8 @@
   stroke: var(--color-chart-wbal);
   stroke-width: 1.4;
 }
-.wk-graph__legend-cadence {
-  fill: var(--color-chart-cadence);
-}
-.wk-graph__legend-wbal {
-  fill: var(--color-chart-wbal);
-}
-.wk-graph__legend text {
-  font-size: calc(var(--text-xs) * 1.5);
-}
 .wk-graph__tip-hr {
   color: var(--color-chart-hr);
-}
-.wk-graph__legend-hr {
-  fill: var(--color-chart-hr);
-}
-.wk-graph__legend-power {
-  fill: var(--color-text);
-}
-.wk-graph__legend-target {
-  fill: var(--color-accent);
 }
 .wk-graph__playhead {
   stroke: var(--color-accent);
@@ -720,4 +702,44 @@
 }
 .wk-workout__purpose {
   overflow-wrap: anywhere;
+}
+
+.wk-graph__legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--color-text);
+}
+.wk-graph__legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.wk-graph__key {
+  flex: none;
+  width: 0.9em;
+  height: 0.25em;
+  border-radius: var(--space-0);
+}
+[data-series="power"] .wk-graph__key {
+  background: var(--color-text);
+}
+[data-series="target"] .wk-graph__key {
+  background: var(--color-accent);
+}
+[data-series="hr"] .wk-graph__key {
+  background: var(--color-chart-hr);
+}
+[data-series="cadence"] .wk-graph__key {
+  background: var(--color-chart-cadence);
+}
+[data-series="wbal"] .wk-graph__key {
+  background: var(--color-chart-wbal);
 }

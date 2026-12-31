@@ -807,6 +807,20 @@ button.ride-pill--button {
 .ride-live .ride-tiles * {
   pointer-events: auto;
 }
+.ride-live__chart .wk-graph {
+  display: flex;
+  align-items: stretch;
+}
+.ride-live__chart .wk-graph__svg {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.ride-live__chart .wk-graph__legend {
+  flex: 0 0 104px;
+  width: 104px;
+  padding-left: var(--space-2);
+  box-sizing: border-box;
+}
 .ride-live__chart .wk-graph,
 .ride-live__chart .wk-graph__svg {
   height: 100%;

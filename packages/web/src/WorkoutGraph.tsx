@@ -223,7 +223,9 @@ export function WorkoutGraph({
 
   const onMove = (e: MouseEvent<HTMLDivElement>) => {
     const box = e.currentTarget.getBoundingClientRect();
-    const viewX = ((e.clientX - box.left) / box.width) * W;
+    const svgBox =
+      e.currentTarget.querySelector("svg")?.getBoundingClientRect() ?? box;
+    const viewX = ((e.clientX - svgBox.left) / svgBox.width) * W;
     const second = Math.floor(((viewX - PAD_LEFT) / GRAPH_W) * total);
     if (second < 0 || second >= total) setHover(null);
     else
@@ -237,7 +239,9 @@ export function WorkoutGraph({
   const onClick = (e: MouseEvent<HTMLDivElement>) => {
     if (!onSelectStep) return;
     const box = e.currentTarget.getBoundingClientRect();
-    const viewX = ((e.clientX - box.left) / box.width) * W;
+    const svgBox =
+      e.currentTarget.querySelector("svg")?.getBoundingClientRect() ?? box;
+    const viewX = ((e.clientX - svgBox.left) / svgBox.width) * W;
     const second = Math.floor(((viewX - PAD_LEFT) / GRAPH_W) * total);
     const index = plan.stepAt[second];
     if (index !== undefined) onSelectStep(index);
@@ -486,53 +490,6 @@ export function WorkoutGraph({
         >
           {ftp === null ? "FTP" : `FTP ${ftp} W`}
         </text>
-        {ride && ftp && (beats.length || hasCadence) ? (
-          <g data-testid="wk-graph-legend" className="wk-graph__legend">
-            {beats.length ? (
-              <text
-                x={PAD_LEFT + 150}
-                y={PAD_TOP + 14}
-                className="wk-graph__legend-hr"
-              >
-                HR (bpm)
-              </text>
-            ) : null}
-            {hasCadence ? (
-              <text
-                x={PAD_LEFT + 240}
-                y={PAD_TOP + 14}
-                className="wk-graph__legend-cadence"
-              >
-                Cadence
-              </text>
-            ) : null}
-            <text
-              x={PAD_LEFT + 4}
-              y={PAD_TOP + 14}
-              className="wk-graph__legend-power"
-            >
-              Power
-            </text>
-            <text
-              x={PAD_LEFT + 76}
-              y={PAD_TOP + 14}
-              className="wk-graph__legend-target"
-            >
-              Target
-            </text>
-          </g>
-        ) : null}
-        {ride && ftp ? (
-          <g data-testid="wk-graph-wbal-key" className="wk-graph__legend">
-            <text
-              x={PAD_LEFT + 320}
-              y={PAD_TOP + 14}
-              className="wk-graph__legend-wbal"
-            >
-              W′ bal
-            </text>
-          </g>
-        ) : null}
         {ticks.map((t, k) => (
           <text
             key={t}
@@ -586,6 +543,24 @@ export function WorkoutGraph({
           />
         ) : null}
       </svg>
+      {ride && ftp ? (
+        <ul data-testid="wk-graph-legend" className="wk-graph__legend">
+          {[
+            ["power", "Power", true],
+            ["target", "Target", true],
+            ["hr", "HR (bpm)", beats.length > 0],
+            ["cadence", "Cadence", hasCadence],
+            ["wbal", "W′ bal", true],
+          ].map(([id, label, shown]) =>
+            shown ? (
+              <li key={String(id)} data-series={String(id)}>
+                <span className="wk-graph__key" aria-hidden="true" />
+                {String(label)}
+              </li>
+            ) : null,
+          )}
+        </ul>
+      ) : null}
       {readout}
     </div>
   );
