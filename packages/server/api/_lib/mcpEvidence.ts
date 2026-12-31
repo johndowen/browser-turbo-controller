@@ -14,6 +14,18 @@ const gap = (a: string, b: string) =>
   Math.round((Date.parse(b) - Date.parse(a)) / DAY);
 
 type Mark = "hard" | "easy" | "unknown";
+type DayAfter = "rest" | "easy" | "unknown" | null;
+
+const markOf = (hasPower: boolean, z3: number, z5: number): Mark => {
+  if (!hasPower) return "unknown";
+  return z3 >= 1200 || z5 >= 480 ? "hard" : "easy";
+};
+
+const dayAfterOf = (after: string, today: string, marks: Mark[]): DayAfter => {
+  if (after >= today) return null;
+  if (marks.length === 0) return "rest";
+  return marks.includes("unknown") ? "unknown" : "easy";
+};
 
 export const evidenceTools = (
   results: Pick<RideResultsDb, "listResults">,
@@ -55,11 +67,7 @@ export const evidenceTools = (
               if (z >= 2) z3 += secs;
               if (z >= 4) z5 += secs;
             }
-          const mark: Mark = !r.hasPower
-            ? "unknown"
-            : z3 >= 1200 || z5 >= 480
-              ? "hard"
-              : "easy";
+          const mark = markOf(r.hasPower, z3, z5);
           return {
             id: r.id,
             day: utcDay(r.startedAt),
@@ -89,20 +97,12 @@ export const evidenceTools = (
         let load = 0;
         for (let d = start; d <= end; d = addDay(d, 1)) load += loadOf(d);
         const after = addDay(end, 1);
-        const marks = marksOn(after);
         return {
           from: start,
           to: end,
           days,
           load: Math.round(load),
-          dayAfter:
-            after >= today
-              ? null
-              : marks.length === 0
-                ? "rest"
-                : marks.includes("unknown")
-                  ? "unknown"
-                  : "easy",
+          dayAfter: dayAfterOf(after, today, marksOn(after)),
         };
       });
       const ridden = new Set(rides.map((r) => r.day));
