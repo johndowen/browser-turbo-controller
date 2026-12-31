@@ -92,6 +92,7 @@ export const RIDER_TABLES = [
   "rider_plans",
   "rider_rides",
   "rider_deleted_rides",
+  "rider_ride_debriefs",
   "riders",
 ] as const;
 

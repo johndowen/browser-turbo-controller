@@ -227,3 +227,41 @@ test("2315-S2 deleteRider empties the present tables in one transaction", async 
   if (typeof accountDbWith !== "function") return;
   await assert.rejects(accountDbWith(fake(true)).deleteRider("u1"));
 });
+
+test("2321-S1 RIDER_TABLES names rider_ride_debriefs between rider_deleted_rides and riders", async () => {
+  const { RIDER_TABLES } = await import("./db.js");
+  const t: readonly string[] = RIDER_TABLES;
+  assert.ok(t.includes("rider_ride_debriefs"));
+  assert.equal(
+    t.indexOf("rider_ride_debriefs"),
+    t.indexOf("rider_deleted_rides") + 1,
+  );
+  assert.equal(t.indexOf("riders"), t.indexOf("rider_ride_debriefs") + 1);
+  assert.equal(t[t.length - 1], "riders");
+});
+
+test("2321-S2 deleteRider deletes debriefs before riders and skips a missing debrief table", async () => {
+  const { accountDbWith } = await import("./db.js");
+  const run = async (names: string[]) => {
+    const txs: unknown[] = [];
+    await accountDbWith({
+      query: async () => names.map((name) => ({ name })),
+      transaction: async (statements) => {
+        txs.push(statements);
+      },
+    }).deleteRider("u1");
+    return txs;
+  };
+  assert.deepEqual(await run(["rider_ride_debriefs", "riders"]), [
+    [
+      {
+        text: "delete from rider_ride_debriefs where user_id = $1",
+        params: ["u1"],
+      },
+      { text: "delete from riders where user_id = $1", params: ["u1"] },
+    ],
+  ]);
+  assert.deepEqual(await run(["riders"]), [
+    [{ text: "delete from riders where user_id = $1", params: ["u1"] }],
+  ]);
+});
