@@ -141,6 +141,7 @@ export async function fetchCalendarRange(
         text: String(o.text),
         load: num(o.load),
         createdWith: typeof o.createdWith === "string" ? o.createdWith : null,
+        planName: typeof o.planName === "string" ? o.planName : null,
       };
     }),
   };

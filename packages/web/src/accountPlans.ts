@@ -22,6 +22,8 @@ import { dayLabel } from "./format.js";
 
 const ENDPOINT = "/api/records-plans";
 export const PLAN_NOT_SAVED = "Could not save the Planned Workout.";
+export const PLAN_NOT_REMOVED =
+  "Could not remove the plan. Nothing was removed.";
 export const PLANS_KEY = ["plans"] as const;
 
 export interface AccountPlan {
@@ -30,6 +32,7 @@ export interface AccountPlan {
   readonly text: string;
   readonly load: number | null;
   readonly createdWith?: string | null;
+  readonly planName?: string | null;
 }
 
 export type PlanChange =
@@ -77,8 +80,53 @@ export async function fetchAccountPlans(
           "createdWith" in p && typeof p.createdWith === "string"
             ? p.createdWith
             : null,
+        planName:
+          "planName" in p && typeof p.planName === "string" ? p.planName : null,
       }))
     : [];
+}
+
+const asRecord = (v: unknown): Record<string, unknown> =>
+  typeof v === "object" && v !== null
+    ? Object.fromEntries(Object.entries(v))
+    : {};
+
+export async function fetchPlanRest(
+  fetcher: typeof fetch,
+  token: string,
+  date: string,
+): Promise<{ name: string; days: number }> {
+  try {
+    const response = await fetcher(`${ENDPOINT}?plan=${date}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) throw new Error("refused");
+    const { name, days } = asRecord(asRecord(await response.json()).plan);
+    if (typeof name !== "string" || typeof days !== "number")
+      throw new Error("bad answer");
+    return { name, days };
+  } catch {
+    throw new Error(PLAN_NOT_REMOVED);
+  }
+}
+
+export async function removePlanRest(
+  fetcher: typeof fetch,
+  token: string,
+  date: string,
+): Promise<number> {
+  try {
+    const response = await fetcher(`${ENDPOINT}?plan=${date}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) throw new Error("refused");
+    const { removed } = asRecord(await response.json());
+    if (typeof removed !== "number") throw new Error("bad answer");
+    return removed;
+  } catch {
+    throw new Error(PLAN_NOT_REMOVED);
+  }
 }
 
 export async function cachedPlans(

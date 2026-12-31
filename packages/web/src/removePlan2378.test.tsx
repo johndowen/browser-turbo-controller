@@ -1,0 +1,185 @@
+import { readFileSync } from "node:fs";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Library, memoryLibraryStore } from "@turbo/core";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, it } from "vitest";
+import {
+  fetchAccountPlans,
+  fetchPlanRest,
+  removePlanRest,
+} from "./accountPlans.js";
+import { fetchCalendarRange } from "./calendarRange.js";
+import { PlannedWorkoutCard } from "./PlannedWorkoutCard.js";
+import { WHATS_NEW } from "./whatsNew.js";
+
+const remove = await import("./RemovePlan.js").catch(() => undefined);
+const PLAN_ERROR = "Could not remove the plan. Nothing was removed.";
+const plans = [
+  {
+    date: "2027-01-05",
+    name: "Easy",
+    text: "-1h 60%",
+    load: 40,
+    createdWith: "Claude",
+    planName: "Block",
+  },
+  {
+    date: "2027-01-06",
+    name: "Mine",
+    text: "-1h 60%",
+    load: null,
+    createdWith: null,
+    planName: null,
+  },
+  { date: "2027-01-07", name: "Old", text: "-1h 60%", load: null },
+];
+const answering =
+  (body: unknown): typeof fetch =>
+  async () =>
+    new Response(JSON.stringify(body));
+
+type Call = [string, string, string | null];
+const recording = (
+  days: number,
+  deleteStatus = 200,
+): { fetcher: typeof fetch; calls: Call[] } => {
+  const calls: Call[] = [];
+  const fetcher: typeof fetch = async (url, init) => {
+    const method = init?.method ?? "GET";
+    calls.push([
+      String(url),
+      method,
+      new Headers(init?.headers).get("Authorization"),
+    ]);
+    if (method === "GET")
+      return new Response(
+        JSON.stringify({ plan: { name: "Build to spring", days } }),
+      );
+    return new Response(JSON.stringify({ ok: true, removed: 27 }), {
+      status: deleteStatus,
+    });
+  };
+  return { fetcher, calls };
+};
+
+it("2378-S1 the fetchers keep which plan a day belongs to", async () => {
+  const got = await fetchAccountPlans(answering({ plans }), "t");
+  expect(got.map((p) => p.planName)).toEqual(["Block", null, null]);
+  const range = await fetchCalendarRange(
+    answering({ weeks: [], rides: [], plans }),
+    "t",
+    "2027-01-01",
+    "2027-01-31",
+  );
+  expect(range.plans.map((p) => p.planName)).toEqual(["Block", null, null]);
+});
+
+it("2378-S2 the rest of a plan is read and removed with the account's token", async () => {
+  const { fetcher, calls } = recording(27);
+  expect(await fetchPlanRest(fetcher, "t1", "2027-01-06")).toEqual({
+    name: "Build to spring",
+    days: 27,
+  });
+  expect(await removePlanRest(fetcher, "t1", "2027-01-06")).toBe(27);
+  const url = "/api/records-plans?plan=2027-01-06";
+  expect(calls).toEqual([
+    [url, "GET", "Bearer t1"],
+    [url, "DELETE", "Bearer t1"],
+  ]);
+  const down: typeof fetch = async () => new Response("{}", { status: 503 });
+  const throws: typeof fetch = async () => {
+    throw new Error("offline");
+  };
+  for (const f of [down, throws]) {
+    for (const run of [fetchPlanRest, removePlanRest]) {
+      const error = await run(f, "t1", "2027-01-06").catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(Error);
+      expect(error instanceof Error && error.message).toBe(PLAN_ERROR);
+    }
+  }
+});
+
+it("2378-S3 removeRestOfPlan asks first and then removes the rest", async () => {
+  const run = async (
+    days: number,
+    answer: boolean,
+    status = 200,
+    token: string | null = "t1",
+  ) => {
+    const { fetcher, calls } = recording(days, status);
+    const asked: unknown[][] = [];
+    const result = await remove?.removeRestOfPlan("2027-01-06", {
+      token: async () => token,
+      fetcher,
+      ask: async (...args: unknown[]) => {
+        asked.push(args);
+        return answer;
+      },
+    });
+    return { result, asked, calls };
+  };
+  const labels = { confirm: "Remove plan", cancel: "Keep plan" };
+  const question = (n: string) =>
+    `Remove the rest of "Build to spring"? ${n} will be removed. Days you've ridden, edited or moved stay.`;
+  const yes = await run(27, true);
+  expect(yes.asked).toEqual([[question("27 days"), labels]]);
+  expect(yes.result).toEqual({
+    ok: true,
+    message: 'Removed the rest of "Build to spring"',
+  });
+  expect((await run(1, true)).asked[0]?.[0]).toBe(question("1 day"));
+  const no = await run(27, false);
+  expect(no.result).toEqual({ ok: false, cancelled: true });
+  expect(no.calls.map((c) => c[1])).toEqual(["GET"]);
+  const failure = { ok: false, cancelled: false, message: PLAN_ERROR };
+  expect((await run(27, true, 503)).result).toEqual(failure);
+  const none = await run(27, true, 200, null);
+  expect(none.result).toEqual(failure);
+  expect(none.calls).toEqual([]);
+});
+
+it("2378-S4 only a day of a plan offers Remove plan, and What's new says so", async () => {
+  const library = await Library.open(memoryLibraryStore(), () => "id");
+  const card = (planName: string | null, featured: boolean) =>
+    renderToStaticMarkup(
+      <QueryClientProvider client={new QueryClient()}>
+        <PlannedWorkoutCard
+          library={library}
+          plan={{
+            date: "2027-01-05",
+            name: "Easy",
+            text: "-1h 60%",
+            load: 40,
+            createdWith: "Claude",
+            planName,
+          }}
+          date="2027-01-05"
+          today="2027-01-04"
+          onChange={() => undefined}
+          featured={featured}
+        />
+      </QueryClientProvider>,
+    );
+  for (const featured of [false, true]) {
+    const html = card("Block", featured);
+    expect(html.split(">Remove plan</button>").length - 1).toBe(1);
+    expect(html.split(">Remove</button>").length - 1).toBe(1);
+    expect(card(null, featured)).not.toContain("Remove plan");
+  }
+  expect(WHATS_NEW[0]).toEqual({
+    id: "ai-tools-remove-plan",
+    date: "2026-12-31",
+    kind: "feature",
+    title: "Remove a whole plan in one go",
+    text: "A day your AI tool planned has Remove plan, which takes the rest of that plan off your Calendar in one go.",
+  });
+});
+
+it("2378-S5 both Calendar screens know the failure and retry it", () => {
+  const read = (f: string) => readFileSync(new URL(f, import.meta.url), "utf8");
+  const calendar = read("./CalendarView.tsx");
+  const planning = read("./PlanningCalendar.tsx");
+  expect(calendar).toContain("PLAN_NOT_REMOVED");
+  expect(planning).toContain("PLAN_NOT_REMOVED");
+  expect(planning.split(">Try again</Button>").length - 1).toBe(1);
+});
