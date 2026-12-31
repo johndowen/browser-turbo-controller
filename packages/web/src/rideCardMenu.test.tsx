@@ -345,3 +345,27 @@ it("2317-S1 a big-screen Calendar Ride card pins its saved dot beside the menu b
   expect(title?.[1]).toMatch(/padding-right:\s*0;/);
   expect(title?.[1]).toMatch(/padding-top:\s*calc\(/);
 });
+
+it("2323-S1 a computer Calendar Ride's name spans the card's full width below the dot and menu button", () => {
+  const css = readFileSync(new URL("./calendar.css", import.meta.url), "utf8");
+  const title = /\n {2}\.calendar-desk-ride \.ride-card-title \{([^}]*)\}/.exec(
+    css,
+  );
+  expect(title?.[1]).toMatch(/padding-right:\s*0;/);
+  expect(title?.[1]).toMatch(/padding-top:\s*calc\(/);
+  expect(css).toMatch(
+    /\n {2}\.calendar-desk-ride \.ride-card-title b \{[^}]*overflow-wrap:\s*break-word;/,
+  );
+});
+
+it("2323-S2 at 1024px wide the computer Calendar card gives the name room with tighter padding and a smaller name", () => {
+  const css = readFileSync(new URL("./calendar.css", import.meta.url), "utf8");
+  const m = /@media \(max-width: 1100px\) \{([\s\S]*?)\n {2}\}\n/.exec(
+    css.slice(css.indexOf(".calendar-desk-ride .ride-card-title b")),
+  );
+  expect(m).not.toBeNull();
+  expect(m?.[1]).toMatch(/\.calendar-desk-ride \{\s*padding:/);
+  expect(m?.[1]).toMatch(
+    /ride-card-title b \{\s*font-size:\s*var\(--text-sm\)/,
+  );
+});
