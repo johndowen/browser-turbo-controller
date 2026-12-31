@@ -33,3 +33,8 @@ test("2027-S1 the server accepts coach and genre and neither is secret", () => {
     assert.ok(!SECRET_KEYS.includes(k));
   }
 });
+
+test("2354-S1 the server accepts aiToolsAdd and does not treat it as secret", () => {
+  assert.ok(SETTING_KEYS.some((s) => s === "aiToolsAdd"));
+  assert.ok(!SECRET_KEYS.some((s) => s === "aiToolsAdd"));
+});

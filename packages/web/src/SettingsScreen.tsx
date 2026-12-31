@@ -7,7 +7,11 @@ import {
   type ThemeChoice,
 } from "@turbo/core";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { AiToolsSection } from "./AiTools.js";
+import {
+  AiToolsSection,
+  aiToolsAddAllowed,
+  aiToolsAddSave,
+} from "./AiTools.js";
 import { AppleMusicConnection } from "./AppleMusicConnection.js";
 import { accountSeasonPlan } from "./accountSettings.js";
 import {
@@ -383,7 +387,11 @@ export function SettingsScreen({
               />
             </Section>
             {who.state === "ready" && who.auth.user() ? (
-              <AiToolsSection token={() => who.auth.token()} />
+              <AiToolsSection
+                token={() => who.auth.token()}
+                addAllowed={aiToolsAddAllowed(accountRider?.values)}
+                onAddAllowed={aiToolsAddSave(accountRider)}
+              />
             ) : null}
           </>
         )}

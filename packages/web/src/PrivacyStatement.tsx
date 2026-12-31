@@ -19,6 +19,11 @@ export function PrivacyStatement() {
           The names of the AI tools that read your account, and when each last
           did.
         </li>
+        <li>
+          With “Let AI tools add Workouts and plans” on in Settings, the
+          Workouts and planned days your AI tools add, which tool added each,
+          and that tool’s name at the time.
+        </li>
       </ul>
       <h4>Who can see it</h4>
       <ul>

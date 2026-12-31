@@ -21,6 +21,7 @@ export const SETTING_KEYS = [
   "seasonPlanAsked",
   "peakOfferDeclined",
   "rideDebrief",
+  "aiToolsAdd",
   "whatsNewSeen",
 ] as const;
 export const SECRET_KEYS: readonly string[] = [

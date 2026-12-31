@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button, Section } from "./components.js";
 import { askConfirm } from "./confirm.js";
+import type { AccountRider } from "./RiderForm.js";
 
 interface AiTool {
   readonly clientId: string;
@@ -45,15 +46,54 @@ export async function removeAiTool(
   if (!response.ok) throw new Error(`/api/ai-tools ${response.status}`);
 }
 
+export const aiToolsAddAllowed = (
+  values: Partial<Record<string, unknown>> | undefined,
+): boolean => values?.aiToolsAdd === true;
+
+export function aiToolsAddSave(
+  account: AccountRider | undefined,
+): ((on: boolean) => Promise<void>) | undefined {
+  const save = account?.onSaveAsync;
+  if (!save) return undefined;
+  return (on) => save("aiToolsAdd", on);
+}
+
 const labelOf = (tool: AiTool) => tool.name || "Unnamed AI tool";
 
 export function AiToolsSection({
   token,
   fetcher = fetch,
+  addAllowed = false,
+  onAddAllowed,
 }: {
   token: () => Promise<string | null>;
   fetcher?: typeof fetch;
+  addAllowed?: boolean;
+  onAddAllowed?: ((on: boolean) => Promise<void>) | undefined;
 }) {
+  const [addShown, setAddShown] = useState<boolean | null>(null);
+  const [addBusy, setAddBusy] = useState(false);
+  const [addFailed, setAddFailed] = useState<string | null>(null);
+  const shown = addShown ?? addAllowed;
+  const changeAdd = async (on: boolean) => {
+    if (!onAddAllowed) return;
+    setAddShown(on);
+    setAddBusy(true);
+    setAddFailed(null);
+    try {
+      await onAddAllowed(on);
+      setAddShown(null);
+    } catch (e) {
+      setAddShown(null);
+      setAddFailed(
+        e instanceof Error && e.message
+          ? e.message
+          : "Could not keep the setting.",
+      );
+    } finally {
+      setAddBusy(false);
+    }
+  };
   const client = useQueryClient();
   const query = useQuery({
     queryKey: ["ai-tools"],
@@ -149,6 +189,27 @@ export function AiToolsSection({
           Remove stops a tool at btc. Its approval stays with the sign-in
           service, where you can remove it too.
         </p>
+        {onAddAllowed ? (
+          <>
+            <label className="settings__choice">
+              <input
+                type="checkbox"
+                role="switch"
+                aria-checked={shown}
+                checked={shown}
+                disabled={addBusy}
+                aria-busy={addBusy}
+                onChange={(e) => void changeAdd(e.target.checked)}
+              />{" "}
+              Let AI tools add Workouts and plans
+            </label>
+            <p className="muted">
+              They fill empty days and can remove only what they added. Anything
+              you edit or move becomes yours.
+            </p>
+            {addFailed ? <p role="alert">{addFailed}</p> : null}
+          </>
+        ) : null}
         {listing}
         {failed ? <p role="alert">{failed}</p> : null}
       </div>
