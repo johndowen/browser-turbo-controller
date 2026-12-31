@@ -132,7 +132,10 @@ export const neonRideRecordsDb = (
   url: string,
 ): RideRecordsDb & Required<Pick<RideRecordsDb, "listRange">> => {
   const sql = neon(url);
-  const ready = sql`create table if not exists rider_ride_records (
+  let readyRun: Promise<unknown> | undefined;
+  const ready = () =>
+    (readyRun ??=
+      Promise.resolve(sql`create table if not exists rider_ride_records (
     user_id text not null,
     id text not null,
     started_at double precision not null,
@@ -145,15 +148,18 @@ export const neonRideRecordsDb = (
     pointer text not null,
     seq integer not null default 0,
     primary key (user_id, id)
-  )`;
-  const upgraded = ready.then(
-    () =>
-      sql`alter table rider_ride_records add column if not exists seq integer not null default 0`,
-  );
-  const upgradedSummary = upgraded.then(
-    () =>
-      sql`alter table rider_ride_records add column if not exists summary jsonb`,
-  );
+  )`));
+  const upgraded = () =>
+    ready().then(
+      () =>
+        sql`alter table rider_ride_records add column if not exists seq integer not null default 0`,
+    );
+  let summaryRun: Promise<unknown> | undefined;
+  const upgradedSummary = () =>
+    (summaryRun ??= upgraded().then(
+      () =>
+        sql`alter table rider_ride_records add column if not exists summary jsonb`,
+    ));
   const toRow = (r: Record<string, unknown>) => ({
     id: String(r.id),
     summary: r.summary ?? null,
@@ -169,26 +175,26 @@ export const neonRideRecordsDb = (
   });
   return {
     async listRecords(userId) {
-      await upgradedSummary;
+      await upgradedSummary();
       const rows = await sql`
         select * from rider_ride_records where user_id = ${userId}`;
       return rows.map(toRow);
     },
     async listRange(userId, from, to) {
-      await upgradedSummary;
+      await upgradedSummary();
       const rows = await sql`
         select * from rider_ride_records where user_id = ${userId} and started_at >= ${from} and started_at < ${to} order by started_at`;
       return rows.map(toRow);
     },
     async lastSeq(userId) {
-      await upgradedSummary;
+      await upgradedSummary();
       const rows = await sql`
         select coalesce(max(seq), 0) as seq from rider_ride_records
         where user_id = ${userId}`;
       return Number(rows[0]?.seq ?? 0);
     },
     async listSyncKeys(userId) {
-      await upgradedSummary;
+      await upgradedSummary();
       const rows = await sql`
         select id, pointer, deleted, seq from rider_ride_records
         where user_id = ${userId}`;
@@ -200,7 +206,7 @@ export const neonRideRecordsDb = (
       }));
     },
     async listChanged(userId, since, alsoIds) {
-      await upgradedSummary;
+      await upgradedSummary();
       const rows = await sql`
         select * from rider_ride_records
         where user_id = ${userId}
@@ -208,14 +214,14 @@ export const neonRideRecordsDb = (
       return rows.map(toRow);
     },
     async getRecord(userId, id) {
-      await upgradedSummary;
+      await upgradedSummary();
       const rows = await sql`
         select * from rider_ride_records
         where user_id = ${userId} and id = ${id}`;
       return rows[0] ? toRow(rows[0]) : null;
     },
     async putRecord(userId, row) {
-      await upgradedSummary;
+      await upgradedSummary();
       await sql`
         insert into rider_ride_records
           (user_id, id, started_at, duration_seconds, load, source, name,
@@ -238,17 +244,20 @@ export const neonRideRecordsDb = (
 
 export const neonWorkoutRecordsDb = (url: string): WorkoutRecordsDb => {
   const sql = neon(url);
-  const ready = sql`create table if not exists rider_workout_records (
+  let readyRun: Promise<unknown> | undefined;
+  const ready = () =>
+    (readyRun ??=
+      Promise.resolve(sql`create table if not exists rider_workout_records (
     user_id text not null,
     id text not null,
     name text not null,
     body text not null,
     at double precision not null,
     primary key (user_id, id)
-  )`;
+  )`));
   return {
     async list(userId) {
-      await ready;
+      await ready();
       const rows = await sql`
         select id, name, body, at from rider_workout_records
         where user_id = ${userId}`;
@@ -260,7 +269,7 @@ export const neonWorkoutRecordsDb = (url: string): WorkoutRecordsDb => {
       }));
     },
     async put(userId, row) {
-      await ready;
+      await ready();
       await sql`
         insert into rider_workout_records (user_id, id, name, body, at)
         values (${userId}, ${row.id}, ${row.name}, ${row.text}, ${row.at})
@@ -268,7 +277,7 @@ export const neonWorkoutRecordsDb = (url: string): WorkoutRecordsDb => {
           name = excluded.name, body = excluded.body, at = excluded.at`;
     },
     async remove(userId, id) {
-      await ready;
+      await ready();
       await sql`
         delete from rider_workout_records
         where user_id = ${userId} and id = ${id}`;
@@ -278,7 +287,10 @@ export const neonWorkoutRecordsDb = (url: string): WorkoutRecordsDb => {
 
 export const neonPlanRecordsDb = (url: string): PlanRecordsDb => {
   const sql = neon(url);
-  const ready = sql`create table if not exists rider_plan_records (
+  let readyRun: Promise<unknown> | undefined;
+  const ready = () =>
+    (readyRun ??=
+      Promise.resolve(sql`create table if not exists rider_plan_records (
     user_id text not null,
     date text not null,
     name text not null,
@@ -286,10 +298,10 @@ export const neonPlanRecordsDb = (url: string): PlanRecordsDb => {
     load double precision,
     at double precision not null,
     primary key (user_id, date)
-  )`;
+  )`));
   return {
     async list(userId) {
-      await ready;
+      await ready();
       const rows = await sql`
         select date, name, body, load, at from rider_plan_records
         where user_id = ${userId}`;
@@ -302,7 +314,7 @@ export const neonPlanRecordsDb = (url: string): PlanRecordsDb => {
       }));
     },
     async put(userId, row) {
-      await ready;
+      await ready();
       await sql`
         insert into rider_plan_records (user_id, date, name, body, load, at)
         values (${userId}, ${row.date}, ${row.name}, ${row.text}, ${row.load}, ${row.at})
@@ -311,7 +323,7 @@ export const neonPlanRecordsDb = (url: string): PlanRecordsDb => {
           load = excluded.load, at = excluded.at`;
     },
     async remove(userId, date) {
-      await ready;
+      await ready();
       await sql`
         delete from rider_plan_records
         where user_id = ${userId} and date = ${date}`;
@@ -334,7 +346,10 @@ export const neonSettingRecordsDb = (
 
 export const neonDailyFitnessDb = (url: string): DailyFitnessDb => {
   const sql = neon(url);
-  const ready = sql`create table if not exists rider_daily_fitness (
+  let readyRun: Promise<unknown> | undefined;
+  const ready = () =>
+    (readyRun ??=
+      Promise.resolve(sql`create table if not exists rider_daily_fitness (
     user_id text not null,
     day text not null,
     load double precision not null,
@@ -345,11 +360,14 @@ export const neonDailyFitnessDb = (url: string): DailyFitnessDb => {
     fatigue double precision not null,
     form double precision not null,
     primary key (user_id, day)
-  )`;
-  const markReady = sql`create table if not exists rider_daily_fitness_mark (
+  )`));
+  let markReadyRun: Promise<unknown> | undefined;
+  const markReady = () =>
+    (markReadyRun ??=
+      Promise.resolve(sql`create table if not exists rider_daily_fitness_mark (
     user_id text primary key,
     through_seq bigint not null
-  )`;
+  )`));
   const toRow = (r: Record<string, unknown>) => ({
     day: String(r.day),
     load: Number(r.load),
@@ -362,7 +380,7 @@ export const neonDailyFitnessDb = (url: string): DailyFitnessDb => {
   });
   return {
     async range(userId, from, to) {
-      await ready;
+      await ready();
       const rows = await sql`
         select * from rider_daily_fitness
         where user_id = ${userId} and day >= ${from} and day <= ${to}
@@ -370,7 +388,7 @@ export const neonDailyFitnessDb = (url: string): DailyFitnessDb => {
       return rows.map(toRow);
     },
     async before(userId, day) {
-      await ready;
+      await ready();
       const rows = await sql`
         select * from rider_daily_fitness
         where user_id = ${userId} and day < ${day}
@@ -378,28 +396,28 @@ export const neonDailyFitnessDb = (url: string): DailyFitnessDb => {
       return rows[0] ? toRow(rows[0]) : null;
     },
     async throughSeq(userId) {
-      await markReady;
+      await markReady();
       const rows = await sql`
         select through_seq from rider_daily_fitness_mark
         where user_id = ${userId}`;
       return Number(rows[0]?.through_seq ?? 0);
     },
     async setThroughSeq(userId, seq) {
-      await markReady;
+      await markReady();
       await sql`
         insert into rider_daily_fitness_mark (user_id, through_seq)
         values (${userId}, ${seq})
         on conflict (user_id) do update set through_seq = ${seq}`;
     },
     async count(userId) {
-      await ready;
+      await ready();
       const rows = await sql`
         select count(*)::int as n from rider_daily_fitness
         where user_id = ${userId}`;
       return Number(rows[0]?.n ?? 0);
     },
     async replaceFrom(userId, day, rows) {
-      await ready;
+      await ready();
       await sql`
         delete from rider_daily_fitness
         where user_id = ${userId} and day >= ${day}`;
@@ -462,7 +480,10 @@ export const neonRideResultsDb = (
   url: string,
   sql: Sql = neon(url),
 ): RideResultsDb & Required<Pick<RideResultsDb, "getResult">> => {
-  const ready = sql`create table if not exists rider_ride_results (
+  let readyRun: Promise<unknown> | undefined;
+  const ready = () =>
+    (readyRun ??= Promise.resolve(
+      sql`create table if not exists rider_ride_results (
     user_id text not null,
     ride_id text not null,
     started_at double precision not null,
@@ -474,24 +495,25 @@ export const neonRideResultsDb = (
     heart_rate_bands jsonb not null,
     primary key (user_id, ride_id)
   )`
-    .then(
-      () =>
-        sql`alter table rider_ride_results add column if not exists drift jsonb`,
-    )
-    .then(
-      () =>
-        sql`alter table rider_ride_results add column if not exists lines jsonb`,
-    )
-    .then(
-      () =>
-        sql`alter table rider_ride_results add column if not exists analysis jsonb`,
-    );
+        .then(
+          () =>
+            sql`alter table rider_ride_results add column if not exists drift jsonb`,
+        )
+        .then(
+          () =>
+            sql`alter table rider_ride_results add column if not exists lines jsonb`,
+        )
+        .then(
+          () =>
+            sql`alter table rider_ride_results add column if not exists analysis jsonb`,
+        ),
+    ));
   const list = async (
     userId: string,
     parts?: RideResultParts,
     only?: string,
   ): Promise<RideResult[]> => {
-    await ready;
+    await ready();
     const samplesKey = "samples";
     const withEfforts = parts?.drift === "efforts";
     const withDrift = parts?.drift !== false && !withEfforts;
@@ -555,7 +577,7 @@ export const neonRideResultsDb = (
   };
   return {
     async listStatus(userId) {
-      await ready;
+      await ready();
       const rows = await sql`
         select ride_id, complete, no_recording, has_power, ftp, efforts_ftp
         from (
@@ -588,14 +610,14 @@ export const neonRideResultsDb = (
       return list(userId, parts);
     },
     async hasResult(userId, id) {
-      await ready;
+      await ready();
       const rows = await sql`
         select 1 as one from rider_ride_results
         where user_id = ${userId} and ride_id = ${id}`;
       return rows.length > 0;
     },
     async getLines(userId, id) {
-      await ready;
+      await ready();
       const rows = await sql`
         select lines from rider_ride_results
         where user_id = ${userId} and ride_id = ${id}`;
@@ -605,7 +627,7 @@ export const neonRideResultsDb = (
         : null;
     },
     async getAnalysis(userId, id) {
-      await ready;
+      await ready();
       const rows = await sql`
         select analysis, has_power from rider_ride_results
         where user_id = ${userId} and ride_id = ${id}`;
@@ -615,13 +637,13 @@ export const neonRideResultsDb = (
         : null;
     },
     async putAnalysis(userId, id, analysis) {
-      await ready;
+      await ready();
       await sql`
         update rider_ride_results set analysis = ${JSON.stringify(analysis)}::jsonb
         where user_id = ${userId} and ride_id = ${id}`;
     },
     async putResult(userId, row) {
-      await ready;
+      await ready();
       await sql`
         insert into rider_ride_results
           (user_id, ride_id, started_at, outdoor, has_power, bests, samples,
@@ -642,7 +664,7 @@ export const neonRideResultsDb = (
           analysis = null`;
     },
     async removeResult(userId, id) {
-      await ready;
+      await ready();
       await sql`
         delete from rider_ride_results
         where user_id = ${userId} and ride_id = ${id}`;
@@ -681,17 +703,20 @@ export const neonRideSettingsDb = (
 };
 
 export const neonAiToolsDb = (url: string, sql: Sql = neon(url)): AiToolsDb => {
-  const ready = sql`create table if not exists rider_ai_tools (
+  let readyRun: Promise<unknown> | undefined;
+  const ready = () =>
+    (readyRun ??=
+      Promise.resolve(sql`create table if not exists rider_ai_tools (
     user_id text not null,
     client_id text not null,
     name text not null default '',
     last_used_at bigint not null,
     removed boolean not null default false,
     primary key (user_id, client_id)
-  )`;
+  )`));
   return {
     async list(userId) {
-      await ready;
+      await ready();
       const rows = await sql`
         select client_id, name, last_used_at from rider_ai_tools
         where user_id = ${userId} and not removed
@@ -703,7 +728,7 @@ export const neonAiToolsDb = (url: string, sql: Sql = neon(url)): AiToolsDb => {
       }));
     },
     async get(userId, clientId) {
-      await ready;
+      await ready();
       const rows = await sql`
         select name, removed from rider_ai_tools
         where user_id = ${userId} and client_id = ${clientId}`;
@@ -711,7 +736,7 @@ export const neonAiToolsDb = (url: string, sql: Sql = neon(url)): AiToolsDb => {
       return r ? { name: String(r.name), removed: r.removed === true } : null;
     },
     async put(userId, tool) {
-      await ready;
+      await ready();
       await sql`
         insert into rider_ai_tools (user_id, client_id, name, last_used_at)
         values (${userId}, ${tool.clientId}, ${tool.name}, ${tool.lastUsedAt})
@@ -720,7 +745,7 @@ export const neonAiToolsDb = (url: string, sql: Sql = neon(url)): AiToolsDb => {
         where not rider_ai_tools.removed`;
     },
     async remove(userId, clientId) {
-      await ready;
+      await ready();
       const rows = await sql`
         update rider_ai_tools set removed = true
         where user_id = ${userId} and client_id = ${clientId} and not removed
