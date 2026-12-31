@@ -24,10 +24,10 @@ interface Target {
   zones4to7: number;
 }
 const TARGETS: Record<SeasonPhase, Target> = {
-  base: { zones1to2: 80, zone3: 12, zones4to7: 8 },
+  base: { zones1to2: 80, zone3: 15, zones4to7: 5 },
   build: { zones1to2: 75, zone3: 10, zones4to7: 15 },
-  peak: { zones1to2: 70, zone3: 10, zones4to7: 20 },
-  "race season": { zones1to2: 70, zone3: 10, zones4to7: 20 },
+  peak: { zones1to2: 80, zone3: 5, zones4to7: 15 },
+  "race season": { zones1to2: 80, zone3: 5, zones4to7: 15 },
   hold: { zones1to2: 80, zone3: 10, zones4to7: 10 },
 };
 
