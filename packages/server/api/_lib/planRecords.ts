@@ -10,11 +10,33 @@ export interface PlanRecordRow {
   readonly load: number | null;
   readonly at: number;
   readonly createdWith?: string | null;
+  readonly planName?: string | null;
 }
 export interface PlanRecordsDb {
   list(userId: string): Promise<PlanRecordRow[]>;
   put(userId: string, row: PlanRecordRow): Promise<void>;
   remove(userId: string, date: string): Promise<void>;
+}
+export interface PlanRestDb {
+  planRest(
+    userId: string,
+    date: string,
+    from: string,
+    skip: readonly string[],
+  ): Promise<{ name: string; days: number } | null>;
+  removePlanRest(
+    userId: string,
+    date: string,
+    from: string,
+    skip: readonly string[],
+  ): Promise<number>;
+}
+export interface PlanRidesDb {
+  listRange(
+    userId: string,
+    from: number,
+    to: number,
+  ): Promise<readonly { startedAt: number; deleted?: boolean }[]>;
 }
 
 const refused = { status: 401, body: { error: "Sign in required." } };
@@ -23,11 +45,15 @@ export async function handlePlanRecords(
   request: {
     method: string;
     authorization: string | undefined;
-    query: { id?: string };
+    query: { id?: string; plan?: string };
     body: unknown;
     now: number;
   },
-  deps: { auth: Auth; db: PlanRecordsDb },
+  deps: {
+    auth: Auth;
+    db: PlanRecordsDb & Partial<PlanRestDb>;
+    rides?: PlanRidesDb;
+  },
 ): Promise<Reply> {
   const token = /^Bearer (.+)$/.exec(request.authorization ?? "")?.[1];
   if (!token) return refused;
@@ -35,6 +61,29 @@ export async function handlePlanRecords(
   if (!identity) return refused;
   const { userId } = identity;
   try {
+    const plan = request.query.plan;
+    if (
+      plan !== undefined &&
+      (request.method === "GET" || request.method === "DELETE")
+    ) {
+      if (!DATE.test(plan))
+        return { status: 400, body: { error: "Bad Plan." } };
+      const today = new Date(request.now).toISOString().slice(0, 10);
+      const dayStart = Date.parse(`${today}T00:00:00Z`);
+      const ridden = deps.rides
+        ? await deps.rides.listRange(userId, dayStart, dayStart + 86_400_000)
+        : [];
+      const skip = ridden.some((r) => !r.deleted) ? [today] : [];
+      if (request.method === "DELETE") {
+        const removed =
+          (await deps.db.removePlanRest?.(userId, plan, today, skip)) ?? 0;
+        return { status: 200, body: { ok: true, removed } };
+      }
+      const found = await deps.db.planRest?.(userId, plan, today, skip);
+      return found
+        ? { status: 200, body: { plan: found } }
+        : { status: 404, body: { error: "No plan on that day." } };
+    }
     if (request.method === "GET")
       return { status: 200, body: { plans: await deps.db.list(userId) } };
     if (request.method === "DELETE") {

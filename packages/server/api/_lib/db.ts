@@ -6,7 +6,7 @@ import { activeMeter, meteredQuery, meteredSql } from "./dbMeter.js";
 import type { AiPlansDb } from "./mcpPlanAdd.js";
 import type { AiWorkoutsDb } from "./mcpWorkoutAdd.js";
 import type { Sql } from "./neonRideFiles.js";
-import type { PlanRecordsDb } from "./planRecords.js";
+import type { PlanRecordsDb, PlanRestDb } from "./planRecords.js";
 import type { RideRecordsDb } from "./rideRecords.js";
 import type {
   RideDrift,
@@ -360,7 +360,7 @@ export const neonAiWorkoutsDb = (
 export const neonPlanRecordsDb = (
   url: string,
   sql: Sql = neon(url),
-): PlanRecordsDb => {
+): PlanRecordsDb & PlanRestDb => {
   const ready = once(async () => {
     await sql`create table if not exists rider_plan_records (
     user_id text not null,
@@ -371,6 +371,7 @@ export const neonPlanRecordsDb = (
     at double precision not null,
     primary key (user_id, date)
   )`;
+    await sql`alter table rider_plan_records add column if not exists plan_name text`;
     await sql`alter table rider_plan_records add column if not exists made_by text`;
     await sql`alter table rider_plan_records add column if not exists made_by_name text`;
     await sql`alter table rider_plan_records add column if not exists rider_changed boolean not null default false`;
@@ -381,7 +382,9 @@ export const neonPlanRecordsDb = (
       const rows = await sql`
         select date, name, body, load, at,
           case when made_by is not null and not rider_changed
-            then coalesce(made_by_name, '') end as created_with
+            then coalesce(made_by_name, '') end as created_with,
+          case when made_by is not null and not rider_changed
+            then plan_name end as plan_name
         from rider_plan_records
         where user_id = ${userId}`;
       return rows.map((r) => ({
@@ -391,6 +394,7 @@ export const neonPlanRecordsDb = (
         load: r.load === null ? null : Number(r.load),
         at: Number(r.at),
         createdWith: r.created_with == null ? null : String(r.created_with),
+        planName: r.plan_name == null ? null : String(r.plan_name),
       }));
     },
     async put(userId, row) {
@@ -408,6 +412,39 @@ export const neonPlanRecordsDb = (
       await sql`
         delete from rider_plan_records
         where user_id = ${userId} and date = ${date}`;
+    },
+    async planRest(userId, date, from, skip) {
+      await ready();
+      const rows = await sql`
+        select o.plan_name as name, count(*)::int as days
+        from rider_plan_records o
+        join rider_plan_records t
+          on t.user_id = o.user_id and t.plan_name = o.plan_name
+          and t.made_by = o.made_by
+        where t.user_id = ${userId} and t.date = ${date}
+          and t.made_by is not null and not t.rider_changed
+          and t.plan_name is not null
+          and o.made_by is not null and not o.rider_changed
+          and o.date >= ${from}
+          and not (o.date = any(${skip}::text[]))
+        group by o.plan_name`;
+      const r = rows[0];
+      return r ? { name: String(r.name), days: Number(r.days) } : null;
+    },
+    async removePlanRest(userId, date, from, skip) {
+      await ready();
+      const rows = await sql`
+        delete from rider_plan_records o
+        using rider_plan_records t
+        where t.user_id = ${userId} and t.date = ${date}
+          and t.made_by is not null and not t.rider_changed
+          and t.plan_name is not null
+          and o.user_id = t.user_id and o.plan_name = t.plan_name
+          and o.made_by = t.made_by
+          and not o.rider_changed and o.date >= ${from}
+          and not (o.date = any(${skip}::text[]))
+        returning o.date`;
+      return rows.length;
     },
   };
 };

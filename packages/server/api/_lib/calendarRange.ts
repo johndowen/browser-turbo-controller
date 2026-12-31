@@ -135,6 +135,7 @@ export async function handleCalendarRange(
         text: p.text,
         load: p.load,
         createdWith: p.createdWith ?? null,
+        planName: p.planName ?? null,
         fulfilledBy: matched.get(p.date) ?? null,
       })),
     },
