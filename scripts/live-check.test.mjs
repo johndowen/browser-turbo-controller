@@ -236,3 +236,109 @@ describe("1834", () => {
     }
   });
 });
+
+const seenMod = await import("../e2e/live/liveSeen.ts").catch(() => undefined);
+const ORIGIN = "https://btc.johndowen.workers.dev";
+const req = (method, url, status, ms, failure) => ({
+  method,
+  url,
+  status,
+  ms,
+  failure,
+});
+const report = (seen, hide) => seenMod?.liveReport?.(seen, hide);
+
+it("2374-S1 a report lists the screen, headings, text, account requests and page errors", () => {
+  const seen = {
+    url: `${ORIGIN}/fitness?tab=1#x`,
+    headings: ["Fitness", ""],
+    texts: ["Loading your Rides…", "  "],
+    requests: [
+      req("GET", `${ORIGIN}/api/fitness?range=90`, 500, 312.4, null),
+      req("GET", `${ORIGIN}/api/calendar`, null, null, "net::ERR_ABORTED"),
+      req("POST", `${ORIGIN}/api/records-plans`, null, null, null),
+    ],
+    pageErrors: ["TypeError: x is undefined\n    at a.js:1"],
+  };
+  assert.equal(
+    report(seen, []),
+    [
+      "Live check saw:",
+      "Screen: /fitness",
+      "Headings: Fitness",
+      "Text: Loading your Rides…",
+      "Requests:",
+      "GET /api/fitness 500 312ms",
+      "GET /api/calendar failed net::ERR_ABORTED",
+      "POST /api/records-plans no answer",
+      "Page errors:",
+      "TypeError: x is undefined",
+    ].join("\n"),
+  );
+});
+
+it("2374-S2 a report hides secrets and email addresses and skips other requests", () => {
+  const seen = {
+    url: `${ORIGIN}/`,
+    headings: ["Signed in as rider@example.com"],
+    texts: ["Code 424242 sent"],
+    requests: [
+      req("GET", `${ORIGIN}/api/me?token=abc`, 200, 5, null),
+      req("GET", "https://clerk.example.com/v1/client", 200, 9, null),
+      req("GET", `${ORIGIN}/assets/app.js`, 200, 3, null),
+    ],
+    pageErrors: [],
+  };
+  assert.equal(
+    report(seen, ["rider@example.com", "424242"]),
+    "Live check saw:\nScreen: /\nHeadings: Signed in as [hidden]\nText: Code [hidden] sent\nRequests:\nGET /api/me 200 5ms\nPage errors:\nnone",
+  );
+  assert.match(
+    report({ ...seen, texts: ["Write to a.b@c.io"] }, []) ?? "",
+    /^Text: Write to \[email\]$/m,
+  );
+});
+
+it("2374-S3 a long report is cut to 1000 characters ending with an ellipsis", () => {
+  const seen = {
+    url: `${ORIGIN}/fitness`,
+    headings: [],
+    texts: [],
+    requests: Array.from({ length: 200 }, () =>
+      req("GET", `${ORIGIN}/api/fitness`, 200, 5, null),
+    ),
+    pageErrors: [],
+  };
+  const out = report(seen, []);
+  assert.equal(out?.length, 1000);
+  assert.ok(out.startsWith("Live check saw:\nScreen: "));
+  assert.ok(out.endsWith("…"));
+});
+
+it("2374-S4 the live check records requests and reports them when it fails", () => {
+  const src = readFileSync("e2e/live/fitness-settings.live.ts", "utf8");
+  assert.match(
+    src,
+    /import \{[^}]*liveReport[^}]*\} from "\.\/liveSeen(\.ts)?"/,
+  );
+  const goto = src.indexOf("page.goto");
+  for (const ev of ["requestfinished", "requestfailed", "pageerror"]) {
+    const at = src.indexOf(`page.on("${ev}"`);
+    assert.ok(at >= 0 && at < goto, ev);
+  }
+  assert.match(src, /test\.afterEach/);
+  assert.match(src, /testInfo\.status !== testInfo\.expectedStatus/);
+  assert.match(src, /process\.stderr/);
+  assert.ok(src.includes("toHaveText("));
+  assert.ok(src.includes("/^-?\\d+\\.\\d$/"));
+  assert.ok(src.includes("dl.fitness-today dd"));
+  assert.ok(src.includes('name: "Settings"'));
+  assert.ok(src.includes("toHaveCount(0)"));
+  for (const bad of [
+    "isVisible(",
+    "waitForTimeout(",
+    "test.describe.configure",
+  ])
+    assert.ok(!src.includes(bad), bad);
+  assert.match(readFileSync("playwright.live.config.ts", "utf8"), /retries: 0/);
+});
