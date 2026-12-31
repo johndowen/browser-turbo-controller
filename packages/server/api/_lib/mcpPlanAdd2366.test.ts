@@ -38,11 +38,20 @@ const world = (
   }[] = [],
   rideStarts: number[] = [],
   answer?: string[],
+  allow = true,
 ) => {
   const calls: unknown[][] = [];
+  const takes: unknown[][] = [];
+  const order: string[] = [];
   const plans = {
+    async takeChanges(...a: unknown[]) {
+      takes.push(a);
+      order.push("take");
+      return allow;
+    },
     async addMade(userId: string, rows: { date: string }[]) {
       calls.push([userId, rows]);
+      order.push("add");
       return answer ?? rows.map((r) => r.date);
     },
     async changeMade() {
@@ -93,7 +102,7 @@ const world = (
     );
     return rec(rec(await r?.json()).result);
   };
-  return { calls, call };
+  return { calls, call, takes, order };
 };
 
 const errText = (r: Record<string, unknown>) => {
@@ -307,4 +316,61 @@ test("2366-S5 the owner rule and the worker name the plan tool", () => {
       "planAddTools(neonAiPlansDb(databaseUrl),neonPlanRecordsDb(databaseUrl),neonWorkoutRecordsDb(databaseUrl),neonRideRecordsDb(databaseUrl),neonRideSettingsDb(databaseUrl),neonAiToolsDb(databaseUrl),()=>Date.now())",
     ),
   );
+});
+
+const LIMIT_TEXT =
+  "AI tools can make at most 100 changes to this Rider's Calendar a day, and this would go over. It starts again at midnight UTC.";
+
+test("2371-S1 add_plan takes its changes from the daily limit before it saves", async () => {
+  const days = [
+    { date: "2027-01-05", workoutId: "w1" },
+    { date: "2027-01-04", name: "Tempo", text: "Tempo\n-20m 85%" },
+  ];
+  const ok = world(on);
+  const r = await ok.call(idc, { name: "Base block", days });
+  assert.deepEqual(r.structuredContent, {
+    added: ["2027-01-04", "2027-01-05"],
+    refused: [],
+  });
+  assert.deepEqual(ok.takes, [["u1", "2027-01-04", 2, 100]]);
+  assert.deepEqual(ok.order, ["take", "add"]);
+  const no = world(on, [], [], undefined, false);
+  const e = await no.call(idc, { name: "Base block", days });
+  assert.equal(errText(e), LIMIT_TEXT);
+  assert.equal(no.calls.length, 0);
+  const refused = world(on);
+  await refused.call(idc, {
+    name: "Base block",
+    days: [{ date: "2027-01-03", workoutId: "w1" }],
+  });
+  assert.equal(refused.takes.length, 0);
+});
+
+test("2371-S3 takeChanges counts a Rider's changes a day and refuses what goes over", async () => {
+  const pg = new PGlite();
+  const sql = async (strings: TemplateStringsArray, ...values: unknown[]) => {
+    let text = strings[0] ?? "";
+    for (let i = 1; i < strings.length; i++) text += `$${i}${strings[i]}`;
+    return (await pg.query<Record<string, unknown>>(text, values)).rows;
+  };
+  const ai = dbMod?.neonAiPlansDb?.("postgres://none", sql) as
+    | { takeChanges?: (...a: unknown[]) => Promise<boolean> }
+    | undefined;
+  const got = [
+    await ai?.takeChanges?.("u1", "2027-01-04", 84, 100),
+    await ai?.takeChanges?.("u1", "2027-01-04", 16, 100),
+    await ai?.takeChanges?.("u1", "2027-01-04", 1, 100),
+    await ai?.takeChanges?.("u2", "2027-01-04", 1, 100),
+    await ai?.takeChanges?.("u1", "2027-01-05", 1, 100),
+    await ai?.takeChanges?.("u1", "2027-01-05", 101, 100),
+  ];
+  assert.deepEqual(got, [true, true, false, true, true, false]);
+  const rows = await pg.query(
+    "select user_id, day, kind, count from rider_ai_daily order by user_id, day",
+  );
+  assert.deepEqual(rows.rows, [
+    { user_id: "u1", day: "2027-01-04", kind: "calendar", count: 100 },
+    { user_id: "u1", day: "2027-01-05", kind: "calendar", count: 1 },
+    { user_id: "u2", day: "2027-01-04", kind: "calendar", count: 1 },
+  ]);
 });

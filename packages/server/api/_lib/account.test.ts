@@ -174,6 +174,7 @@ test("2315-S1 every table with a user_id is named in RIDER_TABLES", async () => 
       "rider_daily_fitness_mark",
       "rider_ride_results",
       "rider_ai_tools",
+      "rider_ai_daily",
     ].sort(),
   );
   for (const n of found)

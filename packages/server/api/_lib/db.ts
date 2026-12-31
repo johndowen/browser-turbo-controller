@@ -90,6 +90,7 @@ export const RIDER_TABLES = [
   "rider_daily_fitness_mark",
   "rider_ride_results",
   "rider_ai_tools",
+  "rider_ai_daily",
   "rider_workouts",
   "rider_plans",
   "rider_rides",
@@ -414,8 +415,27 @@ export const neonAiPlansDb = (url: string, sql: Sql = neon(url)): AiPlansDb => {
     await sql`alter table rider_plan_records add column if not exists made_by text`;
     await sql`alter table rider_plan_records add column if not exists made_by_name text`;
     await sql`alter table rider_plan_records add column if not exists rider_changed boolean not null default false`;
+    await sql`create table if not exists rider_ai_daily (
+    user_id text not null,
+    day text not null,
+    kind text not null,
+    count integer not null,
+    primary key (user_id, day, kind)
+  )`;
   });
   return {
+    async takeChanges(userId, day, count, limit) {
+      await ready();
+      const rows = await sql`
+        insert into rider_ai_daily (user_id, day, kind, count)
+        select ${userId}, ${day}, 'calendar', ${count}::int
+        where ${count}::int <= ${limit}::int
+        on conflict (user_id, day, kind) do update
+          set count = rider_ai_daily.count + ${count}::int
+          where rider_ai_daily.count + ${count}::int <= ${limit}::int
+        returning count`;
+      return rows.length > 0;
+    },
     async addMade(userId, rows) {
       if (rows.length === 0) return [];
       await ready();

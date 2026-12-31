@@ -24,21 +24,31 @@ interface Opts {
   changed?: boolean;
   removed?: boolean;
   rides?: RideRecord[];
+  allow?: boolean;
 }
 
 const world = (opts: Opts) => {
   const changes: unknown[][] = [];
   const removes: unknown[][] = [];
+  const takes: unknown[][] = [];
+  const order: string[] = [];
   const plans = {
+    async takeChanges(...a: unknown[]) {
+      takes.push(a);
+      order.push("take");
+      return opts.allow ?? true;
+    },
     async addMade() {
       return [];
     },
     async changeMade(...a: unknown[]) {
       changes.push(a);
+      order.push("change");
       return opts.changed ?? true;
     },
     async removeMade(...a: unknown[]) {
       removes.push(a);
+      order.push("remove");
       return opts.removed ?? true;
     },
   };
@@ -101,8 +111,32 @@ const world = (opts: Opts) => {
     assert.equal(r.isError, true);
     return rec(Array.isArray(r.content) ? r.content[0] : null).text;
   };
-  return { changes, removes, call, err };
+  return { changes, removes, takes, order, call, err };
 };
+
+test("2371-S2 change_plan_day and remove_plan_day take one change from the daily limit first", async () => {
+  const text =
+    "AI tools can make at most 100 changes to this Rider's Calendar a day, and this would go over. It starts again at midnight UTC.";
+  const move = {
+    date: "2027-01-05",
+    newDate: "2027-01-06",
+    workoutId: "w1",
+  };
+  const c = world({});
+  await c.call("change_plan_day", move);
+  assert.deepEqual(c.takes, [["u1", "2027-01-04", 1, 100]]);
+  assert.deepEqual(c.order, ["take", "change"]);
+  const r = world({});
+  await r.call("remove_plan_day", { date: "2027-01-05" });
+  assert.deepEqual(r.takes, [["u1", "2027-01-04", 1, 100]]);
+  assert.deepEqual(r.order, ["take", "remove"]);
+  const cn = world({ allow: false });
+  assert.equal(await cn.err("change_plan_day", move), text);
+  assert.equal(cn.changes.length, 0);
+  const rn = world({ allow: false });
+  assert.equal(await rn.err("remove_plan_day", { date: "2027-01-05" }), text);
+  assert.equal(rn.removes.length, 0);
+});
 
 test("2368-S1 change_plan_day moves a day and swaps or keeps its Workout", async () => {
   const w = world({});
