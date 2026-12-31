@@ -13,6 +13,13 @@ export const RIDER_SOURCE =
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
   {
+    id: "ai-tools-add-workouts",
+    date: "2026-12-31",
+    kind: "feature",
+    title: "Your AI tool can add Workouts",
+    text: "Turn on Let AI tools add Workouts and plans in Settings, AI tools, and your AI tool can save Workouts to btc and tidy up the ones it made.",
+  },
+  {
     id: "ai-coach-today",
     date: "2026-12-31",
     kind: "feature",
