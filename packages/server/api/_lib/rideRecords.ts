@@ -85,6 +85,10 @@ const validSummary = (s: unknown): boolean => {
     orNull(o.averagePower) &&
     orNull(o.averageHeartRate) &&
     orNull(o.distanceMeters) &&
+    (o.climbMeters === undefined ||
+      (typeof o.climbMeters === "number" &&
+        Number.isFinite(o.climbMeters) &&
+        o.climbMeters >= 0)) &&
     Array.isArray(o.powerGraph) &&
     o.powerGraph.length <= 48 &&
     o.powerGraph.every(
@@ -121,6 +125,7 @@ const keep = (s: unknown) => {
     averagePower: o.averagePower,
     averageHeartRate: o.averageHeartRate,
     distanceMeters: o.distanceMeters,
+    ...(o.climbMeters === undefined ? {} : { climbMeters: o.climbMeters }),
     powerGraph: (o.powerGraph as Record<string, unknown>[]).map((p) => ({
       percentOfFtp: p.percentOfFtp,
       zone: p.zone,

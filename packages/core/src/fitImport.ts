@@ -30,6 +30,7 @@ export interface OutdoorSummary {
   readonly maxHeartRate: number | null;
   readonly averageSpeed: number | null;
   readonly distanceMeters: number | null;
+  readonly climbMeters?: number;
 }
 
 export interface OutdoorRide {
@@ -53,6 +54,7 @@ interface RawRecord {
   readonly cadence: number | null;
   readonly speed: number | null;
   readonly distance: number | null;
+  readonly altitude: number | null;
   readonly pos: { readonly lat: number; readonly lng: number } | null;
 }
 
@@ -239,7 +241,9 @@ function decode(bytes: Uint8Array): Decoded {
       if (timestamp < MIN_UTC_TIMESTAMP) continue;
       const speed = values.get(73) ?? values.get(6) ?? null;
       const distance = values.get(5) ?? null;
+      const rawAlt = values.get(78) ?? values.get(2) ?? null;
       records.push({
+        altitude: rawAlt === null ? null : rawAlt / 5 - 500,
         time: timestamp,
         power: values.get(7) ?? null,
         heartRate: values.get(3) ?? null,
@@ -321,6 +325,36 @@ function summarise(samples: readonly OutdoorSample[]): OutdoorSummary {
   };
 }
 
+const CLIMB_THRESHOLD = 3;
+
+function climbOf(records: readonly RawRecord[]): number | null {
+  const heights = [...records]
+    .sort((a, b) => a.time - b.time)
+    .flatMap((r) => (r.altitude === null ? [] : [r.altitude]));
+  if (heights.length === 0) return null;
+  let total = 0;
+  let climbing = false;
+  let low = heights[0] ?? 0;
+  let high = low;
+  for (const h of heights) {
+    if (!climbing) {
+      if (h < low) low = h;
+      else if (h - low >= CLIMB_THRESHOLD) {
+        total += h - low;
+        high = h;
+        climbing = true;
+      }
+    } else if (h > high) {
+      total += h - high;
+      high = h;
+    } else if (high - h >= CLIMB_THRESHOLD) {
+      low = h;
+      climbing = false;
+    }
+  }
+  return Math.round(total);
+}
+
 function fileIdentity({ serial, timeCreated }: Decoded): string {
   if (serial !== null) return `serial-${serial}`;
   if (timeCreated !== null) return `created-${timeCreated}`;
@@ -349,7 +383,11 @@ export function importFit(
 
   const startedAt = samples[0]!.ts;
   const fileId = fileIdentity(decoded);
-  const summary = summarise(samples);
+  const climb = climbOf(decoded.records);
+  const summary = {
+    ...summarise(samples),
+    ...(climb === null ? {} : { climbMeters: climb }),
+  };
   const watts = present(samples.map((s) => s.power));
   const heartRates = present(samples.map((s) => s.heartRate));
   const load = outdoorLoad(

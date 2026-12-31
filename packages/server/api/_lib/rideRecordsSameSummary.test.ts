@@ -150,3 +150,27 @@ test("1060-S3 a device whose Rides have summaries in the account pushes no Ride 
   await engine.sync();
   assert.equal(stats.puts, putsBefore);
 });
+
+test("2348-S3 a Ride is stored with its metres climbed, and a bad figure is refused", async () => {
+  const stored = (a: ReturnType<typeof account>): Record<string, unknown> =>
+    Object(a.rows.get("r1")?.summary);
+  const a = account();
+  const ok = await a.call("PUT", {
+    ...ride,
+    summary: { ...summary, outdoor: true, climbMeters: 640 },
+  });
+  assert.equal(ok.status, 200);
+  assert.equal(stored(a).climbMeters, 640);
+  for (const climbMeters of [-1, "640"]) {
+    const b = account();
+    const bad = await b.call("PUT", {
+      ...ride,
+      summary: { ...summary, outdoor: true, climbMeters },
+    });
+    assert.equal(bad.status, 400);
+    assert.equal(b.rows.size, 0);
+  }
+  const c = account();
+  await c.call("PUT", ride);
+  assert.equal("climbMeters" in stored(c), false);
+});

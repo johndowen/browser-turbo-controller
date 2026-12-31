@@ -361,6 +361,7 @@ test("2277-S1 an AI tool lists the Rider's Rides by date, 50 at a time", async (
         distanceMeters: null,
         averageSpeedKmPerHour: null,
         caloriesKcalEstimate: null,
+        climbMeters: null,
       },
       {
         id: "r3",
@@ -372,6 +373,7 @@ test("2277-S1 an AI tool lists the Rider's Rides by date, 50 at a time", async (
         distanceMeters: 42100,
         averageSpeedKmPerHour: 28.1,
         caloriesKcalEstimate: 1068,
+        climbMeters: null,
       },
     ],
     next: null,
@@ -437,6 +439,7 @@ test("2277-S2 an AI tool reads one Ride's summary and no other Rider's", async (
     distanceMeters: 42100,
     averageSpeedKmPerHour: 28.1,
     caloriesKcalEstimate: 1068,
+    climbMeters: null,
     powerGraph: [
       { percentOfFtp: 72, zone: 2 },
       { percentOfFtp: 105, zone: 4 },
@@ -455,6 +458,7 @@ test("2277-S2 an AI tool reads one Ride's summary and no other Rider's", async (
     distanceMeters: null,
     averageSpeedKmPerHour: null,
     caloriesKcalEstimate: null,
+    climbMeters: null,
     powerGraph: [],
   });
   for (const id of ["r2", "r9", "../x"]) {
@@ -1822,6 +1826,7 @@ test("2297-S3 get_ride_summary adds the laps of a Ride, at most 200", async () =
     distanceMeters: 42100,
     averageSpeedKmPerHour: 28.1,
     caloriesKcalEstimate: 1068,
+    climbMeters: null,
     powerGraph: [
       { percentOfFtp: 72, zone: 2 },
       { percentOfFtp: 105, zone: 4 },
@@ -1898,7 +1903,7 @@ test("2297-S4 the Ride summary description names the laps and the worker passes 
   );
   assert.equal(
     t.description,
-    "One of the signed-in Rider's Rides: name, start, duration, load, outdoor or not, distance in metres, average speed in km/h, calories, average power and heart rate, its power graph and, when it has them, its laps. Calories are an estimate worked out from power. A figure btc does not have is null.",
+    "One of the signed-in Rider's Rides: name, start, duration, load, outdoor or not, distance in metres, average speed in km/h, calories, metres climbed, average power and heart rate, its power graph and, when it has them, its laps. Calories are an estimate worked out from power. A figure btc does not have is null.",
   );
   const src = readFileSync(
     join(repo, "packages/server/cloud/cloudflare/worker.ts"),
@@ -3704,11 +3709,13 @@ const R3 = {
   distanceMeters: 42100,
   averageSpeedKmPerHour: 28.1,
   caloriesKcalEstimate: 1068,
+  climbMeters: null,
 };
 const NONE = {
   distanceMeters: null,
   averageSpeedKmPerHour: null,
   caloriesKcalEstimate: null,
+  climbMeters: null,
 };
 
 test("2346-S1 list_rides gives each Ride's distance, average speed and calories", async () => {
@@ -3830,10 +3837,44 @@ test("2346-S4 tools/list describes the new figures", async () => {
       .description;
   assert.equal(
     d("list_rides"),
-    "List the signed-in Rider's Rides that started between two days (UTC, both included), oldest first, 50 at a time, each with its distance in metres, average speed in km/h and calories. Calories are an estimate worked out from power. A figure btc does not have is null. Pass the answer's next as cursor for the next page.",
+    "List the signed-in Rider's Rides that started between two days (UTC, both included), oldest first, 50 at a time, each with its distance in metres, average speed in km/h, calories and metres climbed. Calories are an estimate worked out from power. A figure btc does not have is null. Pass the answer's next as cursor for the next page.",
   );
   assert.equal(
     d("get_ride_summary"),
-    "One of the signed-in Rider's Rides: name, start, duration, load, outdoor or not, distance in metres, average speed in km/h, calories, average power and heart rate, its power graph and, when it has them, its laps. Calories are an estimate worked out from power. A figure btc does not have is null.",
+    "One of the signed-in Rider's Rides: name, start, duration, load, outdoor or not, distance in metres, average speed in km/h, calories, metres climbed, average power and heart rate, its power graph and, when it has them, its laps. Calories are an estimate worked out from power. A figure btc does not have is null.",
   );
+});
+
+test("2348-S4 an AI tool reads the metres climbed in the ride list and the Ride's summary", async () => {
+  const data = base();
+  data.u1.push(
+    rec("c1", Date.UTC(2026, 11, 2, 18), {
+      durationSeconds: 3600,
+      summary: {
+        outdoor: true,
+        averagePower: 150,
+        averageHeartRate: null,
+        distanceMeters: 30000,
+        climbMeters: 640,
+        powerGraph: [],
+      },
+    }),
+  );
+  const w = world(data);
+  const got = await call(w.store, 5, "list_rides", {
+    from: "2026-12-01",
+    to: "2026-12-03",
+  });
+  const climbs = Object.fromEntries(
+    got.body.result.structuredContent.rides.map(
+      (r: { id: string; climbMeters: unknown }) => [r.id, r.climbMeters],
+    ),
+  );
+  assert.deepEqual(climbs, { r1: null, c1: 640, r3: null });
+  const c1 = await call(w.store, 6, "get_ride_summary", { id: "c1" });
+  assert.equal(c1.body.result.structuredContent.climbMeters, 640);
+  for (const id of ["r1", "r3"]) {
+    const x = await call(w.store, 7, "get_ride_summary", { id });
+    assert.equal(x.body.result.structuredContent.climbMeters, null);
+  }
 });

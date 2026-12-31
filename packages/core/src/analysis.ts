@@ -318,6 +318,7 @@ export interface RideSummary {
   readonly averagePower: number | null;
   readonly averageHeartRate: number | null;
   readonly distanceMeters: number | null;
+  readonly climbMeters?: number;
   readonly powerGraph: readonly PowerSlice[];
   readonly laps?: readonly number[] | null;
   readonly possibleDuplicateOf?: readonly string[];
@@ -370,6 +371,9 @@ export async function listRides(store: RideFileStore): Promise<RideSummary[]> {
           averagePower: outdoor.summary.averagePower,
           averageHeartRate: outdoor.summary.averageHeartRate,
           distanceMeters: outdoor.summary.distanceMeters,
+          ...(typeof outdoor.summary.climbMeters === "number" && !outdoor.indoor
+            ? { climbMeters: outdoor.summary.climbMeters }
+            : {}),
           powerGraph: outdoor.load.ftp
             ? powerGraph(
                 outdoor.samples.flatMap((s) =>
