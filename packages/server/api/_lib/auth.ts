@@ -49,9 +49,30 @@ export const clerkAppName =
       data: { clientId: string; name: string }[];
     }> = (query) =>
       createClerkClient({ secretKey }).oauthApplications.list(query),
+    fetcher: typeof fetch = fetch,
   ) =>
   async (clientId: string): Promise<string> => {
     try {
+      const address = URL.canParse(clientId) ? new URL(clientId) : null;
+      if (address?.protocol === "https:") {
+        const site = address.hostname.replace(/^www\./, "");
+        try {
+          const res = await fetcher(clientId, {
+            headers: { Accept: "application/json" },
+            signal: AbortSignal.timeout(3000),
+          });
+          if (!res.ok) return site;
+          const body: unknown = await res.json();
+          const published =
+            typeof body === "object" && body !== null && "client_name" in body
+              ? body.client_name
+              : null;
+          const name = typeof published === "string" ? published.trim() : "";
+          return name.length >= 1 && name.length <= 80 ? name : site;
+        } catch {
+          return site;
+        }
+      }
       const found = await list({ nameQuery: clientId });
       return found.data.find((a) => a.clientId === clientId)?.name.trim() ?? "";
     } catch {

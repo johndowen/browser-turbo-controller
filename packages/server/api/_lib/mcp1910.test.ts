@@ -3878,3 +3878,95 @@ test("2348-S4 an AI tool reads the metres climbed in the ride list and the Ride'
     assert.equal(x.body.result.structuredContent.climbMeters, null);
   }
 });
+
+const claudeId = "https://claude.ai/oauth/mcp-oauth-client-metadata";
+
+const nameFetcher = (answer: () => Response | Promise<Response>) => {
+  const asked: { url: string; init: RequestInit | undefined }[] = [];
+  const fetcher = async (u: string | URL | Request, init?: RequestInit) => {
+    asked.push({ url: String(u), init });
+    return answer();
+  };
+  return { asked, fetcher };
+};
+
+const claudeAnswer = () =>
+  Response.json({
+    client_id: claudeId,
+    client_name: " Claude ",
+    redirect_uris: ["https://claude.ai/api/mcp/auth_callback"],
+  });
+
+test("2356-S1 a web-address tool is named by the name its address publishes", async () => {
+  const calls: unknown[] = [];
+  const list = async (q: { nameQuery: string }) => {
+    calls.push(q);
+    return { data: [] };
+  };
+  const { asked, fetcher } = nameFetcher(claudeAnswer);
+  assert.equal(
+    await auth?.clerkAppName?.("sk", list, fetcher)(claudeId),
+    "Claude",
+  );
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0]?.url, claudeId);
+  assert.deepEqual(asked[0]?.init?.headers, { Accept: "application/json" });
+  assert.equal(calls.length, 0);
+});
+
+test("2356-S2 a web-address tool with no usable published name is named by its site", async () => {
+  const list = async () => ({ data: [] });
+  const answers: (() => Response)[] = [
+    () => new Response("", { status: 404 }),
+    () => new Response("not json", { status: 200 }),
+    () => Response.json({ client_name: "" }),
+    () => Response.json({ client_name: 42 }),
+    () => Response.json({ client_name: "x".repeat(81) }),
+    () => {
+      throw new Error("down");
+    },
+  ];
+  for (const answer of answers) {
+    const { fetcher } = nameFetcher(answer);
+    assert.equal(
+      await auth?.clerkAppName?.("sk", list, fetcher)(claudeId),
+      "claude.ai",
+    );
+  }
+  const { fetcher } = nameFetcher(() => new Response("", { status: 404 }));
+  assert.equal(
+    await auth?.clerkAppName?.(
+      "sk",
+      list,
+      fetcher,
+    )("https://www.example.com/client.json"),
+    "example.com",
+  );
+});
+
+test("2356-S3 a tool connected before this change gets its name once and keeps it", async () => {
+  const db = aiDb();
+  assert.ok(db);
+  await db.put("u1", { clientId: claudeId, name: "", lastUsedAt: 1000 });
+  const { asked, fetcher } = nameFetcher(claudeAnswer);
+  let t = 0;
+  const allow = aiTools?.aiToolGate(
+    db,
+    auth?.clerkAppName?.("sk", async () => ({ data: [] }), fetcher) ??
+      (async () => ""),
+    () => t,
+  );
+  const verify = async () => ({ userId: "u1", clientId: claudeId });
+  for (const at of [2000, 3000]) {
+    t = at;
+    const r = await mcp?.handleMcp(
+      post('{"jsonrpc":"2.0","id":1,"method":"ping"}', "tok"),
+      { verify, allow },
+    );
+    assert.equal(r?.status, 200);
+  }
+  assert.deepEqual(await db.list("u1"), [
+    { clientId: claudeId, name: "Claude", lastUsedAt: 3000 },
+  ]);
+  assert.equal(asked.length, 1);
+});
