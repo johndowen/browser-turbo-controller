@@ -222,7 +222,15 @@ export const trainingProfileTools = (
           },
           today,
         );
-        return { ok: true, value: { today, lines } };
+        return {
+          ok: true,
+          value: {
+            today,
+            readThis:
+              "This profile is worked out afresh from the Rider's Rides and season plan each time, and each line says what it rests on. Many Riders hold their Fitness all year within 10 either side of the Fitness they hold and never peak: for them never suggest periodisation, a taper or a peak. What the Rider is doing now comes from the evidence, never from a date; if the season plan's phase says otherwise, say so and ask. Hard days in a row are what the Rider has completed well, never what they say they can take. Never give the Rider a label for the kind of Rider they are.",
+            lines,
+          },
+        };
       },
     },
   ];

@@ -21,6 +21,7 @@ const evidence = await import("./mcpEvidence.js").catch(() => undefined);
 const balance = await import("./mcpBalance.js").catch(() => undefined);
 const forecast = await import("./mcpForecast.js").catch(() => undefined);
 const workouts = await import("./mcpWorkouts.js").catch(() => undefined);
+const coaching = await import("./mcpCoaching.js").catch(() => undefined);
 const aiTools = await import("./aiTools.js").catch(() => undefined);
 const dbMod = await import("./db.js").catch(() => undefined);
 const auth = await import("./auth.js").catch(() => undefined);
@@ -3107,6 +3108,8 @@ test("2336-S3 trainingInsights gives zone shares far from target, low sure under
   ]);
 });
 
+const INS_READ_THIS =
+  "These insights come from btc's fixed rules on the Rider's own numbers, not from AI, most important first; sure is low under 4 weeks of Rides. Power against target alone never shows a hard Ride went well: the trainer holds the target in ERG mode, so read the heart rate beside it. Target zone shares are starting points for the phase, not rules. A day off is normal and never a failure. This is a training opinion, not medical advice.";
 const insNow = () => Date.UTC(2026, 11, 30, 12);
 const insAsk = async (
   o: {
@@ -3193,6 +3196,7 @@ test("2336-S4 the insights tool is listed, fails closed and is wired in the work
   const ok = await insAsk({ plan: undefined }, "tools/call", call);
   assert.deepEqual(ok.body?.result?.structuredContent, {
     today: "2026-12-30",
+    readThis: INS_READ_THIS,
     insights: [],
     message: "Nothing stands out in the last 12 weeks.",
   });
@@ -3560,4 +3564,126 @@ test("2338-S4 the training profile tool is listed, fails closed and is wired in 
       "trainingProfileTools(neonRideResultsDb(databaseUrl),neonDailyFitnessDb(databaseUrl),neonRideSettingsDb(databaseUrl),neonPlanRecordsDb(databaseUrl),()=>Date.now())",
     ),
   );
+});
+
+test("2340-S1 the coaching steps tool is listed and answers the steps", async () => {
+  const verify = async (t: string) => (t === "good" ? { userId: "u1" } : null);
+  const ask = async (method: string, params: unknown) => {
+    const r = await mcp?.handleMcp(
+      post(JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }), "good"),
+      { verify, tools: coaching?.coachingTools() ?? [] },
+    );
+    return JSON.parse((await r?.text()) ?? "null");
+  };
+  const l = await ask("tools/list", {});
+  assert.deepEqual(l?.result?.tools, [
+    {
+      name: "get_coaching_steps",
+      description:
+        "btc's coaching steps for a balanced answer to what the Rider should do today: call this first whenever the Rider asks what to do today or how to train this week, and follow the steps. They say which btc tools to read and how to weigh them. They hold no Rider data.",
+      inputSchema: {
+        type: "object",
+        properties: {},
+        additionalProperties: false,
+      },
+    },
+  ]);
+  const c = await ask("tools/call", {
+    name: "get_coaching_steps",
+    arguments: {},
+  });
+  assert.deepEqual(c?.result?.structuredContent, {
+    steps: [
+      "When the Rider asks what to do today, read get_training_profile, get_training_insights, get_training_evidence, get_training_balance and get_season_plan, list_planned_workouts for today and list_workouts.",
+      "Give three insights, each with its number, then one recommendation, an easier option and a harder one, and what would change the advice. Rest is always a possible recommendation.",
+      "Work out from the evidence whether this Rider overdoes it, never pushes, or is balanced. Hold back the first, give the second one clear hard session, and keep the third going. Tell the Rider what the numbers show, never a label.",
+      "Work out how many hard days in a row the Rider can take from the runs they completed well, and their load. Start at 1, and raise it only on evidence, never because the Rider says so. Falling short on a hard day ends the run early. Falling short on two hard days running means rest.",
+      "Suggest a full day off every 7 to 10 days.",
+      "Ask how the Rider slept and how their legs feel. The answer can make the day easier, never harder than the evidence supports.",
+      "Use sleep, recovery and food data from the Rider's other connections when they are there, and say what is missing when they are not. When they disagree with btc, say so and lean to the easier option.",
+      "Pick today's activity from what is already planned first, then the saved Workouts, then a new idea. An easy outdoor Ride always counts.",
+      "Many Riders hold their Fitness all year and never peak. For a Rider with a Fitness to hold and no event ahead, treat 10 either side of that number as their normal range, and never suggest periodisation, a taper or a peak. Work out what they are doing now from the evidence, not from a date: Fitness rising over the last 4 weeks, or in the lower half of the range, is a top-up build; steady inside the range is holding; above the range, or Fatigue climbing with hard days falling short, is time to ease off. A top-up build can come at any time of year. Use the target zone share for what they are doing now, and if the season plan says something else, say so and ask.",
+      "The target shares of riding time (Zones 1 to 2 / Zone 3 / Zones 4 to 7: base 80/15/5, build 75/10/15, peak and race season 80/5/15, hold 80/10/10) are starting points, not rules.",
+      "Be direct, give the reason, and leave the choice to the Rider.",
+      "It is a training opinion, not medical advice. If the Rider mentions illness, injury or chest pain, stop suggesting training and tell them to rest or see a doctor.",
+    ],
+    newRider: [
+      "A new Rider has under 2 weeks of Rides, or is back after 3 weeks or more off. Give one small time target at a time, never load.",
+      "First Ride: 20 to 30 easy minutes.",
+      "First week: 3 Rides and 90 minutes, with no hard day.",
+      "Second week: 3 Rides and 2 hours; one can have a few short brisk efforts.",
+      "Then an FTP test and the usual advice.",
+      "Praise turning up. A missed day shrinks the target and is never called a failure.",
+    ],
+    noSeasonPlan: "With no season plan, ask what the Rider is training for.",
+  });
+});
+
+test("2340-S2 the insights and profile carry their reading context and the worker lists the coaching tool", async () => {
+  const results = {
+    async listResults() {
+      return [];
+    },
+    async getAnalysis() {
+      return null;
+    },
+  };
+  const daily = {
+    async range() {
+      return [];
+    },
+    async before() {
+      return null;
+    },
+  };
+  const settings = {
+    async allSettings() {
+      return { ftp: { value: 200, at: 1 } };
+    },
+  };
+  const plans = {
+    async list() {
+      return [];
+    },
+  };
+  const verify = async (t: string) => (t === "good" ? { userId: "u1" } : null);
+  const call = async (tools: McpTool[], name: string) => {
+    const r = await mcp?.handleMcp(
+      post(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name, arguments: {} },
+        }),
+        "good",
+      ),
+      { verify, tools },
+    );
+    return JSON.parse((await r?.text()) ?? "null");
+  };
+  const a = await call(
+    insights?.insightsTools(results, daily, settings, plans, insNow) ?? [],
+    "get_training_insights",
+  );
+  assert.equal(a?.result?.structuredContent?.readThis, INS_READ_THIS);
+  const b = await call(
+    trainingProfileMod?.trainingProfileTools(
+      results,
+      daily,
+      settings,
+      plans,
+      insNow,
+    ) ?? [],
+    "get_training_profile",
+  );
+  assert.equal(
+    b?.result?.structuredContent?.readThis,
+    "This profile is worked out afresh from the Rider's Rides and season plan each time, and each line says what it rests on. Many Riders hold their Fitness all year within 10 either side of the Fitness they hold and never peak: for them never suggest periodisation, a taper or a peak. What the Rider is doing now comes from the evidence, never from a date; if the season plan's phase says otherwise, say so and ask. Hard days in a row are what the Rider has completed well, never what they say they can take. Never give the Rider a label for the kind of Rider they are.",
+  );
+  const src = readFileSync(
+    join(repo, "packages/server/cloud/cloudflare/worker.ts"),
+    "utf8",
+  ).replace(/\s+/g, "");
+  assert.ok(src.includes("tools:[...coachingTools(),...rideTools("));
 });
