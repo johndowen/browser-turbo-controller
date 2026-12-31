@@ -27,6 +27,12 @@ const addWorld = (allSettings: Settings) => {
     async countMade() {
       return 0;
     },
+    async updateMade() {
+      return false;
+    },
+    async removeMade() {
+      return false;
+    },
   };
   const tools = addMod?.workoutAddTools(
     store,

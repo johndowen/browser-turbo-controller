@@ -21,6 +21,12 @@ const world = (count: number, ftp?: number) => {
       async countMade() {
         return count;
       },
+      async updateMade() {
+        return false;
+      },
+      async removeMade() {
+        return false;
+      },
     },
     { allSettings: async () => settings },
     { get: async () => ({ name: "Claude", removed: false }) },

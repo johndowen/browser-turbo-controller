@@ -250,18 +250,21 @@ export const neonRideRecordsDb = (
   };
 };
 
-export const neonWorkoutRecordsDb = (url: string): WorkoutRecordsDb => {
-  const sql = neon(url);
-  const ready = once(
-    () => sql`create table if not exists rider_workout_records (
+export const neonWorkoutRecordsDb = (
+  url: string,
+  sql: Sql = neon(url),
+): WorkoutRecordsDb => {
+  const ready = once(async () => {
+    await sql`create table if not exists rider_workout_records (
     user_id text not null,
     id text not null,
     name text not null,
     body text not null,
     at double precision not null,
     primary key (user_id, id)
-  )`,
-  );
+  )`;
+    await sql`alter table rider_workout_records add column if not exists rider_changed boolean not null default false`;
+  });
   return {
     async list(userId) {
       await ready();
@@ -281,7 +284,8 @@ export const neonWorkoutRecordsDb = (url: string): WorkoutRecordsDb => {
         insert into rider_workout_records (user_id, id, name, body, at)
         values (${userId}, ${row.id}, ${row.name}, ${row.text}, ${row.at})
         on conflict (user_id, id) do update set
-          name = excluded.name, body = excluded.body, at = excluded.at`;
+          name = excluded.name, body = excluded.body, at = excluded.at,
+          rider_changed = true`;
     },
     async remove(userId, id) {
       await ready();
@@ -307,6 +311,7 @@ export const neonAiWorkoutsDb = (
   )`;
     await sql`alter table rider_workout_records add column if not exists made_by text`;
     await sql`alter table rider_workout_records add column if not exists made_by_name text`;
+    await sql`alter table rider_workout_records add column if not exists rider_changed boolean not null default false`;
   });
   return {
     async add(userId, row) {
@@ -321,6 +326,25 @@ export const neonAiWorkoutsDb = (
         select count(*)::int as n from rider_workout_records
         where user_id = ${userId} and made_by is not null`;
       return Number(rows[0]?.n ?? 0);
+    },
+    async updateMade(userId, clientId, row) {
+      await ready();
+      const rows = await sql`
+        update rider_workout_records
+        set name = ${row.name}, body = ${row.text}, at = ${row.at}
+        where user_id = ${userId} and id = ${row.id}
+          and made_by = ${clientId} and rider_changed = false
+        returning id`;
+      return rows.length > 0;
+    },
+    async removeMade(userId, clientId, id) {
+      await ready();
+      const rows = await sql`
+        delete from rider_workout_records
+        where user_id = ${userId} and id = ${id}
+          and made_by = ${clientId} and rider_changed = false
+        returning id`;
+      return rows.length > 0;
     },
   };
 };
