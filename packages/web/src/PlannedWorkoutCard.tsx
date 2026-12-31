@@ -1,6 +1,7 @@
 import type { Library, PlannedWorkout } from "@turbo/core";
 import { PLAN_NOT_SAVED } from "./accountPlans.js";
 import { useRiderSettings } from "./accountSettings.js";
+import { CreatedWith } from "./CreatedWith.js";
 import { Button, Card } from "./components.js";
 import { askConfirm } from "./confirm.js";
 import { dayLabel, formatDuration } from "./format.js";
@@ -72,6 +73,7 @@ export function PlannedWorkoutCard({
     return (
       <Card as="section" aria-label="Today's workout" className="today-workout">
         <b className="today-workout__name">{plan.name}</b>
+        <CreatedWith name={plan.createdWith} />
         <span className="today-workout__facts">{`${seconds === null ? "–" : formatDuration(seconds)} · ${loadWords}`}</span>
         <Graph
           text={plan.text}
@@ -107,6 +109,7 @@ export function PlannedWorkoutCard({
   return (
     <Card compact>
       <b>{plan.name}</b>
+      <CreatedWith name={plan.createdWith} />
       <span>
         {seconds === null ? "–" : formatDuration(seconds)} ·{" "}
         {planLoadText(plan)}

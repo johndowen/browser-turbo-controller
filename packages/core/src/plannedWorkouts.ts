@@ -6,6 +6,7 @@ export interface PlannedWorkout {
   readonly name: string;
   readonly text: string;
   readonly load: number | null;
+  readonly createdWith?: string | null;
 }
 
 export type PlanResult =

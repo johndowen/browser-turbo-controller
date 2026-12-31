@@ -39,6 +39,7 @@ import {
   useSessionFilter,
 } from "./workoutFilters.js";
 import "./workouts.css";
+import { CreatedWith } from "./CreatedWith.js";
 import { Button, Card, Chip, EmptyState } from "./components.js";
 
 export { CLEARED_FILTERS, type Source };
@@ -49,6 +50,7 @@ interface CardContent {
   text: string;
   purpose?: string;
   typeId?: string | undefined;
+  createdWith?: string | null | undefined;
 }
 interface PickerCard extends CardContent {
   pick: PlanSource;
@@ -120,6 +122,7 @@ function WorkoutCard({
         <strong className="wk-workout__name">{c.name}</strong>
         <Icon name="arrow-up-right" />
       </span>
+      <CreatedWith name={c.createdWith} />
       {c.purpose ? (
         <span className="wk-muted wk-workout__purpose">{c.purpose}</span>
       ) : null}
@@ -193,6 +196,7 @@ export function WorkoutPicker({
           name: w.name,
           text: w.text,
           typeId: undefined,
+          createdWith: w.createdWith,
           pick: { kind: "saved", name: w.name, text: w.text } as const,
         }))),
   ].filter((c) => needle === "" || c.name.toLowerCase().includes(needle));
@@ -510,6 +514,7 @@ export function WorkoutsScreen({
           name: w.name,
           text: w.text,
           typeId: undefined,
+          createdWith: w.createdWith,
         }))),
   ].filter((c) => {
     if (needle !== "" && !c.name.toLowerCase().includes(needle)) return false;

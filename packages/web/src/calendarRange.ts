@@ -140,6 +140,7 @@ export async function fetchCalendarRange(
         name: String(o.name),
         text: String(o.text),
         load: num(o.load),
+        createdWith: typeof o.createdWith === "string" ? o.createdWith : null,
       };
     }),
   };

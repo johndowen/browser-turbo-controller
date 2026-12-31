@@ -1,0 +1,24 @@
+{
+  "localStorage": { "fake-auth": { "email": "rider@example.com" } },
+  "plans": [
+    {
+      "date": "2026-06-15",
+      "name": "Easy spin",
+      "text": "-1h 60%",
+      "load": 40,
+      "createdWith": "Claude"
+    },
+    {
+      "date": "2026-06-16",
+      "name": "Tempo",
+      "text": "-20m 85%",
+      "load": 60,
+      "createdWith": ""
+    }
+  ],
+  "steps": [
+    { "shot": "created-with-home" },
+    { "click": "Calendar" },
+    { "shot": "created-with-calendar" }
+  ]
+}

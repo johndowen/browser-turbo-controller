@@ -9,6 +9,7 @@ export interface PlanRecordRow {
   readonly text: string;
   readonly load: number | null;
   readonly at: number;
+  readonly createdWith?: string | null;
 }
 export interface PlanRecordsDb {
   list(userId: string): Promise<PlanRecordRow[]>;
