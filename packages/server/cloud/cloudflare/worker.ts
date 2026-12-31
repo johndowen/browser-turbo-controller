@@ -28,6 +28,7 @@ import { fitnessTools } from "../../api/_lib/mcpFitness.js";
 import { forecastTools } from "../../api/_lib/mcpForecast.js";
 import { profileTools } from "../../api/_lib/mcpProfile.js";
 import { rideTools } from "../../api/_lib/mcpRides.js";
+import { seasonTools } from "../../api/_lib/mcpSeason.js";
 import { streamTools } from "../../api/_lib/mcpStreams.js";
 import { workoutTools } from "../../api/_lib/mcpWorkouts.js";
 import { whoAmI } from "../../api/_lib/me.js";
@@ -222,6 +223,7 @@ const routes: Record<
           neonRideSettingsDb(databaseUrl),
           () => Date.now(),
         ),
+        ...seasonTools(neonRideSettingsDb(databaseUrl), () => Date.now()),
         ...forecastTools(
           neonDailyFitnessDb(databaseUrl),
           neonPlanRecordsDb(databaseUrl),

@@ -16,6 +16,7 @@ const rides = await import("./mcpRides.js").catch(() => undefined);
 const streams = await import("./mcpStreams.js").catch(() => undefined);
 const fitness = await import("./mcpFitness.js").catch(() => undefined);
 const profile = await import("./mcpProfile.js").catch(() => undefined);
+const season = await import("./mcpSeason.js").catch(() => undefined);
 const forecast = await import("./mcpForecast.js").catch(() => undefined);
 const workouts = await import("./mcpWorkouts.js").catch(() => undefined);
 const aiTools = await import("./aiTools.js").catch(() => undefined);
@@ -2266,5 +2267,168 @@ test("2309-S3 list_planned_workouts comes 50 at a time with a cursor", async () 
     !a.text.includes("SECRET") &&
       !b.text.includes("SECRET") &&
       !c.text.includes("SECRET"),
+  );
+});
+
+const seasonAsked: string[] = [];
+const seasonAsk = async (
+  stored: Record<string, unknown> | "boom",
+  method: string,
+  params: unknown,
+  id = 1,
+) => {
+  const settings = {
+    async allSettings(userId: string) {
+      seasonAsked.push(userId);
+      if (stored === "boom") throw new Error("SECRET-db");
+      return jsonAs<Settings>(stored);
+    },
+  };
+  const verify = async (t: string) => (t === "good" ? { userId: "u1" } : null);
+  const r = await mcp?.handleMcp(
+    post(JSON.stringify({ jsonrpc: "2.0", id, method, params }), "good"),
+    {
+      verify,
+      tools:
+        season?.seasonTools(settings, () => Date.UTC(2026, 11, 30, 12)) ?? [],
+    },
+  );
+  const text = (await r?.text()) ?? "";
+  return { status: r?.status, text, body: JSON.parse(text || "null") };
+};
+const callSeason = (stored: Record<string, unknown> | "boom") =>
+  seasonAsk(
+    stored,
+    "tools/call",
+    { name: "get_season_plan", arguments: {} },
+    9,
+  );
+const noPlan = {
+  today: "2026-12-30",
+  plan: null,
+  message: "This Rider has no season plan in btc.",
+};
+
+test("2326-S1 get_season_plan answers the plan and today's phase", async () => {
+  seasonAsked.length = 0;
+  const a = await callSeason({
+    seasonPlan: {
+      value: {
+        holdFitness: 70,
+        goals: [
+          {
+            kind: "peak",
+            name: "Etape",
+            date: "2027-03-01",
+            targetFitness: 90,
+          },
+          {
+            kind: "base",
+            name: "Winter base",
+            start: "2026-12-01",
+            end: "2027-01-31",
+          },
+          {
+            kind: "raceSeason",
+            name: "Summer",
+            start: "2027-06-01",
+            end: "2027-08-31",
+          },
+          { kind: "peak", name: "Club 10", date: "2027-05-01" },
+        ],
+      },
+      at: 1,
+    },
+    spotifyTokens: { value: "SECRET-spotify", at: 1 },
+  });
+  assert.deepEqual(a.body?.result?.structuredContent, {
+    today: "2026-12-30",
+    holdFitness: 70,
+    goals: [
+      { kind: "peak", name: "Etape", date: "2027-03-01", targetFitness: 90 },
+      {
+        kind: "base",
+        name: "Winter base",
+        start: "2026-12-01",
+        end: "2027-01-31",
+      },
+      {
+        kind: "raceSeason",
+        name: "Summer",
+        start: "2027-06-01",
+        end: "2027-08-31",
+      },
+      {
+        kind: "peak",
+        name: "Club 10",
+        date: "2027-05-01",
+        targetFitness: null,
+      },
+    ],
+    phase: "base",
+    phaseReason: "Base: Winter base",
+  });
+  assert.deepEqual(seasonAsked, ["u1"]);
+  assert.ok(!a.text.includes("SECRET"));
+});
+
+test("2326-S2 get_season_plan with no usable plan says so", async () => {
+  const a = await callSeason({
+    seasonPlan: { value: { holdFitness: 70, goals: [] }, at: 1 },
+  });
+  assert.deepEqual(a.body?.result?.structuredContent, {
+    today: "2026-12-30",
+    holdFitness: 70,
+    goals: [],
+    phase: "hold",
+    phaseReason: "Hold: keeping Fitness near 70",
+  });
+  for (const stored of [
+    {},
+    { seasonPlan: { value: null, at: 1 } },
+    {
+      seasonPlan: {
+        value: {
+          holdFitness: 70,
+          goals: [{ kind: "peak", date: "2027-03-01" }],
+        },
+        at: 1,
+      },
+    },
+  ]) {
+    const b = await callSeason(stored);
+    assert.deepEqual(b.body?.result?.structuredContent, noPlan);
+  }
+});
+
+test("2326-S3 the season tool is listed, fails closed and is wired in the worker", async () => {
+  const l = await seasonAsk({}, "tools/list", {});
+  assert.deepEqual(l.body?.result?.tools, [
+    {
+      name: "get_season_plan",
+      description:
+        "The signed-in Rider's season plan: the Fitness they hold, each goal with its kind, name, dates and target Fitness, and today's phase with btc's reason for it.",
+      inputSchema: {
+        type: "object",
+        properties: {},
+        additionalProperties: false,
+      },
+    },
+  ]);
+  const e = await callSeason("boom");
+  assert.equal(e.status, 200);
+  assert.deepEqual(e.body, {
+    jsonrpc: "2.0",
+    id: 9,
+    error: { code: -32603, message: "Internal error" },
+  });
+  const src = readFileSync(
+    join(repo, "packages/server/cloud/cloudflare/worker.ts"),
+    "utf8",
+  )
+    .replace(/\s+/g, "")
+    .replace(/,\)/g, ")");
+  assert.ok(
+    src.includes("seasonTools(neonRideSettingsDb(databaseUrl),()=>Date.now())"),
   );
 });

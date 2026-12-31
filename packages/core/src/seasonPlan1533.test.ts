@@ -175,3 +175,23 @@ it("1571-S1 phaseGoal names the goal that decides today", () => {
   expect(pg?.(plan, "2030-01-10")).toEqual(plan.goals[0]);
   expect(pg?.(plan, "2030-07-02")).toBeNull();
 });
+
+it("2326-S4 seasonPlanFrom reads a stored plan and refuses anything else", () => {
+  const mod: Record<string, unknown> = { ...season };
+  const fn = mod.seasonPlanFrom;
+  const read = (v: unknown): unknown =>
+    typeof fn === "function" ? fn(v) : undefined;
+  const goals = [
+    { kind: "peak", name: "A", date: "2027-03-01" },
+    { kind: "base", name: "B", start: "2027-01-01", end: "2027-01-31" },
+  ];
+  expect(read({ holdFitness: null, goals })).toEqual({
+    holdFitness: null,
+    goals,
+  });
+  expect(read({ holdFitness: "70", goals: [] })).toBeNull();
+  expect(
+    read({ holdFitness: 70, goals: [{ kind: "other", name: "B" }] }),
+  ).toBeNull();
+  expect(read("x")).toBeNull();
+});

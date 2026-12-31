@@ -290,3 +290,40 @@ export function seasonPlanSummary(plan: SeasonPlan): string {
     ? `${goals}, ${keep}`
     : `Keeping Fitness near ${plan.holdFitness}`;
 }
+
+const isDay = (v: unknown): v is string =>
+  typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null;
+
+export function seasonPlanFrom(value: unknown): SeasonPlan | null {
+  if (!isRecord(value)) return null;
+  const hold = value.holdFitness;
+  if (hold !== null && !(typeof hold === "number" && Number.isFinite(hold)))
+    return null;
+  if (!Array.isArray(value.goals)) return null;
+  const goals: SeasonGoal[] = [];
+  for (const g of value.goals) {
+    if (!isRecord(g)) return null;
+    if (typeof g.name !== "string" || g.name === "") return null;
+    if (g.kind === "peak") {
+      if (!isDay(g.date)) return null;
+      const t = g.targetFitness;
+      if (t === undefined || t === null)
+        goals.push({ kind: "peak", name: g.name, date: g.date });
+      else if (typeof t === "number" && Number.isFinite(t))
+        goals.push({
+          kind: "peak",
+          name: g.name,
+          date: g.date,
+          targetFitness: t,
+        });
+      else return null;
+    } else if (g.kind === "raceSeason" || g.kind === "base") {
+      if (!isDay(g.start) || !isDay(g.end)) return null;
+      goals.push({ kind: g.kind, name: g.name, start: g.start, end: g.end });
+    } else return null;
+  }
+  return { holdFitness: hold, goals };
+}
