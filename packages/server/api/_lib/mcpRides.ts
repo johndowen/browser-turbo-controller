@@ -76,15 +76,20 @@ const figures = (r: RideRecord) => {
   };
 };
 
-const head = (r: RideRecord) => ({
-  id: r.id,
-  name: r.name,
-  startedAt: iso(r.startedAt),
-  durationSeconds: r.durationSeconds,
-  load: r.load,
-  outdoor: obj(r.summary).outdoor === true,
-  ...figures(r),
-});
+const head = (r: RideRecord) => {
+  const summary = obj(r.summary);
+  const outdoor = summary.outdoor === true;
+  return {
+    id: r.id,
+    name: r.name,
+    startedAt: iso(r.startedAt),
+    durationSeconds: r.durationSeconds,
+    load: r.load,
+    outdoor,
+    ...figures(r),
+    climbMeters: outdoor ? numOrNull(summary.climbMeters) : null,
+  };
+};
 
 export const rideTools = (
   rides: McpRideReads,
@@ -93,7 +98,7 @@ export const rideTools = (
   {
     name: "list_rides",
     description:
-      "List the signed-in Rider's Rides that started between two days (UTC, both included), oldest first, 50 at a time, each with its distance in metres, average speed in km/h and calories. Calories are an estimate worked out from power. A figure btc does not have is null. Pass the answer's next as cursor for the next page.",
+      "List the signed-in Rider's Rides that started between two days (UTC, both included), oldest first, 50 at a time, each with its distance in metres, average speed in km/h, calories and metres climbed. Calories are an estimate worked out from power. A figure btc does not have is null. Pass the answer's next as cursor for the next page.",
     inputSchema: {
       type: "object",
       properties: {
@@ -133,7 +138,7 @@ export const rideTools = (
   {
     name: "get_ride_summary",
     description:
-      "One of the signed-in Rider's Rides: name, start, duration, load, outdoor or not, distance in metres, average speed in km/h, calories, average power and heart rate, its power graph and, when it has them, its laps. Calories are an estimate worked out from power. A figure btc does not have is null.",
+      "One of the signed-in Rider's Rides: name, start, duration, load, outdoor or not, distance in metres, average speed in km/h, calories, metres climbed, average power and heart rate, its power graph and, when it has them, its laps. Calories are an estimate worked out from power. A figure btc does not have is null.",
     inputSchema: {
       type: "object",
       properties: {
