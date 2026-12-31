@@ -350,10 +350,12 @@ export const neonAiWorkoutsDb = (
   };
 };
 
-export const neonPlanRecordsDb = (url: string): PlanRecordsDb => {
-  const sql = neon(url);
-  const ready = once(
-    () => sql`create table if not exists rider_plan_records (
+export const neonPlanRecordsDb = (
+  url: string,
+  sql: Sql = neon(url),
+): PlanRecordsDb => {
+  const ready = once(async () => {
+    await sql`create table if not exists rider_plan_records (
     user_id text not null,
     date text not null,
     name text not null,
@@ -361,8 +363,9 @@ export const neonPlanRecordsDb = (url: string): PlanRecordsDb => {
     load double precision,
     at double precision not null,
     primary key (user_id, date)
-  )`,
-  );
+  )`;
+    await sql`alter table rider_plan_records add column if not exists rider_changed boolean not null default false`;
+  });
   return {
     async list(userId) {
       await ready();
@@ -384,7 +387,8 @@ export const neonPlanRecordsDb = (url: string): PlanRecordsDb => {
         values (${userId}, ${row.date}, ${row.name}, ${row.text}, ${row.load}, ${row.at})
         on conflict (user_id, date) do update set
           name = excluded.name, body = excluded.body,
-          load = excluded.load, at = excluded.at`;
+          load = excluded.load, at = excluded.at,
+          rider_changed = true`;
     },
     async remove(userId, date) {
       await ready();
@@ -430,6 +434,29 @@ export const neonAiPlansDb = (url: string, sql: Sql = neon(url)): AiPlansDb => {
         on conflict (user_id, date) do nothing
         returning date`;
       return saved.map((r) => String(r.date));
+    },
+    async changeMade(userId, clientId, date, row) {
+      await ready();
+      const rows = await sql`
+        update rider_plan_records
+        set date = ${row.date}, name = ${row.name}, body = ${row.text},
+          load = ${row.load}, at = ${row.at}
+        where user_id = ${userId} and date = ${date}
+          and made_by = ${clientId} and rider_changed = false
+          and (${row.date} = ${date} or not exists (
+            select 1 from rider_plan_records o
+            where o.user_id = ${userId} and o.date = ${row.date}))
+        returning date`;
+      return rows.length > 0;
+    },
+    async removeMade(userId, clientId, date) {
+      await ready();
+      const rows = await sql`
+        delete from rider_plan_records
+        where user_id = ${userId} and date = ${date}
+          and made_by = ${clientId} and rider_changed = false
+        returning date`;
+      return rows.length > 0;
     },
   };
 };

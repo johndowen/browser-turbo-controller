@@ -32,7 +32,7 @@ import { evidenceTools } from "../../api/_lib/mcpEvidence.js";
 import { fitnessTools } from "../../api/_lib/mcpFitness.js";
 import { forecastTools } from "../../api/_lib/mcpForecast.js";
 import { insightsTools } from "../../api/_lib/mcpInsights.js";
-import { planAddTools } from "../../api/_lib/mcpPlanAdd.js";
+import { planAddTools, planEditTools } from "../../api/_lib/mcpPlanAdd.js";
 import { profileTools } from "../../api/_lib/mcpProfile.js";
 import { rideTools } from "../../api/_lib/mcpRides.js";
 import { seasonTools } from "../../api/_lib/mcpSeason.js";
@@ -285,6 +285,14 @@ const routes: Record<
           neonRideRecordsDb(databaseUrl),
           neonRideSettingsDb(databaseUrl),
           neonAiToolsDb(databaseUrl),
+          () => Date.now(),
+        ),
+        ...planEditTools(
+          neonAiPlansDb(databaseUrl),
+          neonPlanRecordsDb(databaseUrl),
+          neonWorkoutRecordsDb(databaseUrl),
+          neonRideRecordsDb(databaseUrl),
+          neonRideSettingsDb(databaseUrl),
           () => Date.now(),
         ),
         ...trainingProfileTools(
