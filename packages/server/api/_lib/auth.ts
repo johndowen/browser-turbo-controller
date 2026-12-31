@@ -42,6 +42,28 @@ export const clerkOAuthAuth = (
   },
 });
 
+const publishedName = async (
+  address: string,
+  fetcher: typeof fetch,
+): Promise<string> => {
+  try {
+    const res = await fetcher(address, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) return "";
+    const body: unknown = await res.json();
+    if (typeof body !== "object" || body === null || !("client_name" in body)) {
+      return "";
+    }
+    const name =
+      typeof body.client_name === "string" ? body.client_name.trim() : "";
+    return name.length <= 80 ? name : "";
+  } catch {
+    return "";
+  }
+};
+
 export const clerkAppName =
   (
     secretKey: string,
@@ -49,9 +71,15 @@ export const clerkAppName =
       data: { clientId: string; name: string }[];
     }> = (query) =>
       createClerkClient({ secretKey }).oauthApplications.list(query),
+    fetcher: typeof fetch = fetch,
   ) =>
   async (clientId: string): Promise<string> => {
     try {
+      const address = URL.canParse(clientId) ? new URL(clientId) : null;
+      if (address?.protocol === "https:") {
+        const site = address.hostname.replace(/^www\./, "");
+        return (await publishedName(clientId, fetcher)) || site;
+      }
       const found = await list({ nameQuery: clientId });
       return found.data.find((a) => a.clientId === clientId)?.name.trim() ?? "";
     } catch {
