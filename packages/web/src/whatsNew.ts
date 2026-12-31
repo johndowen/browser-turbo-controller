@@ -13,6 +13,13 @@ export const RIDER_SOURCE =
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
   {
+    id: "ai-tools-plan-calendar",
+    date: "2026-12-31",
+    kind: "feature",
+    title: "Your AI tool can plan your Calendar",
+    text: "With Let AI tools add Workouts and plans on, your AI tool can plan the coming weeks on your Calendar, filling only empty days.",
+  },
+  {
     id: "ai-tools-add-workouts",
     date: "2026-12-31",
     kind: "feature",

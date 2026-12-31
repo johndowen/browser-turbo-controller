@@ -19,6 +19,12 @@ export interface AiPlanRow {
 }
 
 export interface AiPlansDb {
+  takeChanges(
+    userId: string,
+    day: string,
+    count: number,
+    limit: number,
+  ): Promise<boolean>;
   addMade(userId: string, rows: AiPlanRow[]): Promise<string[]>;
   changeMade(
     userId: string,
@@ -36,6 +42,10 @@ export interface AiPlansDb {
 }
 
 const DAY = 86_400_000;
+const DAILY_CHANGES = 100;
+const OVER_LIMIT =
+  "AI tools can make at most 100 changes to this Rider's Calendar a day, and this would go over. It starts again at midnight UTC.";
+const utcDay = (ms: number): string => new Date(ms).toISOString().slice(0, 10);
 const MAX_DAYS = 84;
 
 const OFF =
@@ -202,6 +212,16 @@ export const planAddTools = (
         });
       }
       let added: string[] = [];
+      if (
+        rows.length > 0 &&
+        !(await plans.takeChanges(
+          userId,
+          utcDay(now()),
+          rows.length,
+          DAILY_CHANGES,
+        ))
+      )
+        return { ok: false, message: OVER_LIMIT };
       if (rows.length > 0) {
         const answered = new Set(
           await plans.addMade(
@@ -315,6 +335,8 @@ export const planEditTools = (
         return { ok: false, message: NO_PLAN_DAY };
       const ftp = all.ftp?.value;
       const hr = all.thresholdHeartRate?.value;
+      if (!(await plans.takeChanges(userId, utcDay(now()), 1, DAILY_CHANGES)))
+        return { ok: false, message: OVER_LIMIT };
       const done = await plans.changeMade(userId, clientId, date, {
         date: newDate,
         name,
@@ -353,6 +375,8 @@ export const planEditTools = (
       if (start === null) return { ok: false, message: NO_PLAN_DAY };
       if (start < Math.floor(now() / DAY) * DAY)
         return { ok: false, message: PASSED };
+      if (!(await plans.takeChanges(userId, utcDay(now()), 1, DAILY_CHANGES)))
+        return { ok: false, message: OVER_LIMIT };
       if (!(await plans.removeMade(userId, clientId, date)))
         return { ok: false, message: NO_PLAN_DAY };
       return { ok: true, value: { date, removed: true } };
