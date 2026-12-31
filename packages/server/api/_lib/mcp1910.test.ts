@@ -358,6 +358,9 @@ test("2277-S1 an AI tool lists the Rider's Rides by date, 50 at a time", async (
         durationSeconds: 3600,
         load: 60,
         outdoor: false,
+        distanceMeters: null,
+        averageSpeedKmPerHour: null,
+        caloriesKcalEstimate: null,
       },
       {
         id: "r3",
@@ -366,6 +369,9 @@ test("2277-S1 an AI tool lists the Rider's Rides by date, 50 at a time", async (
         durationSeconds: 5400,
         load: 95,
         outdoor: true,
+        distanceMeters: 42100,
+        averageSpeedKmPerHour: 28.1,
+        caloriesKcalEstimate: 1068,
       },
     ],
     next: null,
@@ -429,6 +435,8 @@ test("2277-S2 an AI tool reads one Ride's summary and no other Rider's", async (
     averagePower: 182,
     averageHeartRate: 141,
     distanceMeters: 42100,
+    averageSpeedKmPerHour: 28.1,
+    caloriesKcalEstimate: 1068,
     powerGraph: [
       { percentOfFtp: 72, zone: 2 },
       { percentOfFtp: 105, zone: 4 },
@@ -445,6 +453,8 @@ test("2277-S2 an AI tool reads one Ride's summary and no other Rider's", async (
     averagePower: null,
     averageHeartRate: null,
     distanceMeters: null,
+    averageSpeedKmPerHour: null,
+    caloriesKcalEstimate: null,
     powerGraph: [],
   });
   for (const id of ["r2", "r9", "../x"]) {
@@ -1810,6 +1820,8 @@ test("2297-S3 get_ride_summary adds the laps of a Ride, at most 200", async () =
     averagePower: 182,
     averageHeartRate: 141,
     distanceMeters: 42100,
+    averageSpeedKmPerHour: 28.1,
+    caloriesKcalEstimate: 1068,
     powerGraph: [
       { percentOfFtp: 72, zone: 2 },
       { percentOfFtp: 105, zone: 4 },
@@ -1886,7 +1898,7 @@ test("2297-S4 the Ride summary description names the laps and the worker passes 
   );
   assert.equal(
     t.description,
-    "One of the signed-in Rider's Rides: name, start, duration, load, outdoor or not, average power and heart rate, distance, its power graph and, when it has them, its laps.",
+    "One of the signed-in Rider's Rides: name, start, duration, load, outdoor or not, distance in metres, average speed in km/h, calories, average power and heart rate, its power graph and, when it has them, its laps. Calories are an estimate worked out from power. A figure btc does not have is null.",
   );
   const src = readFileSync(
     join(repo, "packages/server/cloud/cloudflare/worker.ts"),
@@ -3686,4 +3698,142 @@ test("2340-S2 the insights and profile carry their reading context and the worke
     "utf8",
   ).replace(/\s+/g, "");
   assert.ok(src.includes("tools:[...coachingTools(),...rideTools("));
+});
+
+const R3 = {
+  distanceMeters: 42100,
+  averageSpeedKmPerHour: 28.1,
+  caloriesKcalEstimate: 1068,
+};
+const NONE = {
+  distanceMeters: null,
+  averageSpeedKmPerHour: null,
+  caloriesKcalEstimate: null,
+};
+
+test("2346-S1 list_rides gives each Ride's distance, average speed and calories", async () => {
+  const w = world(base());
+  const got = await call(w.store, 5, "list_rides", {
+    from: "2026-12-01",
+    to: "2026-12-03",
+  });
+  const sc = {
+    rides: [
+      {
+        id: "r1",
+        name: "Morning spin",
+        startedAt: "2026-12-01T08:00:00.000Z",
+        durationSeconds: 3600,
+        load: 60,
+        outdoor: false,
+        ...NONE,
+      },
+      {
+        id: "r3",
+        name: "Hill loop",
+        startedAt: "2026-12-03T18:00:00.000Z",
+        durationSeconds: 5400,
+        load: 95,
+        outdoor: true,
+        ...R3,
+      },
+    ],
+    next: null,
+  };
+  assert.deepEqual(got.body.result.structuredContent, sc);
+  assert.deepEqual(got.body.result.content, [
+    { type: "text", text: JSON.stringify(sc) },
+  ]);
+  assert.deepEqual(w.calls, [
+    ["u1", Date.UTC(2026, 11, 1), Date.UTC(2026, 11, 4)],
+  ]);
+});
+
+test("2346-S2 get_ride_summary gives distance, average speed and calories", async () => {
+  const w = world(base());
+  const r3 = await call(w.store, 5, "get_ride_summary", { id: "r3" });
+  assert.deepEqual(r3.body.result.structuredContent, {
+    id: "r3",
+    name: "Hill loop",
+    startedAt: "2026-12-03T18:00:00.000Z",
+    durationSeconds: 5400,
+    load: 95,
+    outdoor: true,
+    ...R3,
+    averagePower: 182,
+    averageHeartRate: 141,
+    powerGraph: [
+      { percentOfFtp: 72, zone: 2 },
+      { percentOfFtp: 105, zone: 4 },
+    ],
+  });
+  const r1 = await call(w.store, 6, "get_ride_summary", { id: "r1" });
+  assert.deepEqual(r1.body.result.structuredContent, {
+    id: "r1",
+    name: "Morning spin",
+    startedAt: "2026-12-01T08:00:00.000Z",
+    durationSeconds: 3600,
+    load: 60,
+    outdoor: false,
+    ...NONE,
+    averagePower: null,
+    averageHeartRate: null,
+    powerGraph: [],
+  });
+});
+
+test("2346-S3 a figure btc does not have is null, never a made-up 0", async () => {
+  const w = world({
+    u1: [
+      rec("q1", Date.UTC(2026, 11, 5, 8), {
+        durationSeconds: 3600,
+        summary: {
+          outdoor: true,
+          averagePower: null,
+          averageHeartRate: null,
+          distanceMeters: 30000,
+          powerGraph: [],
+        },
+      }),
+      rec("q2", Date.UTC(2026, 11, 6, 8), {
+        durationSeconds: 0,
+        summary: {
+          outdoor: false,
+          averagePower: 200,
+          averageHeartRate: null,
+          distanceMeters: 1000,
+          powerGraph: [],
+        },
+      }),
+    ],
+  });
+  const got = await call(w.store, 5, "list_rides", {
+    from: "2026-12-05",
+    to: "2026-12-06",
+  });
+  const [q1, q2] = got.body.result.structuredContent.rides;
+  assert.deepEqual(
+    [q1.distanceMeters, q1.averageSpeedKmPerHour, q1.caloriesKcalEstimate],
+    [30000, 30, null],
+  );
+  assert.deepEqual(
+    [q2.distanceMeters, q2.averageSpeedKmPerHour, q2.caloriesKcalEstimate],
+    [1000, null, 0],
+  );
+});
+
+test("2346-S4 tools/list describes the new figures", async () => {
+  const w = world(base());
+  const list = await rpc(w.store, 2, "tools/list");
+  const d = (n: string) =>
+    list.body.result.tools.find((t: { name: string }) => t.name === n)
+      .description;
+  assert.equal(
+    d("list_rides"),
+    "List the signed-in Rider's Rides that started between two days (UTC, both included), oldest first, 50 at a time, each with its distance in metres, average speed in km/h and calories. Calories are an estimate worked out from power. A figure btc does not have is null. Pass the answer's next as cursor for the next page.",
+  );
+  assert.equal(
+    d("get_ride_summary"),
+    "One of the signed-in Rider's Rides: name, start, duration, load, outdoor or not, distance in metres, average speed in km/h, calories, average power and heart rate, its power graph and, when it has them, its laps. Calories are an estimate worked out from power. A figure btc does not have is null.",
+  );
 });
