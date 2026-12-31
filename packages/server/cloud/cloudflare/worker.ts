@@ -11,6 +11,7 @@ import { handleCalendarRange } from "../../api/_lib/calendarRange.js";
 import { handleFitness } from "../../api/_lib/dailyFitness.js";
 import {
   neonAccountDb,
+  neonAiPlansDb,
   neonAiToolsDb,
   neonAiWorkoutsDb,
   neonDailyFitnessDb,
@@ -31,6 +32,7 @@ import { evidenceTools } from "../../api/_lib/mcpEvidence.js";
 import { fitnessTools } from "../../api/_lib/mcpFitness.js";
 import { forecastTools } from "../../api/_lib/mcpForecast.js";
 import { insightsTools } from "../../api/_lib/mcpInsights.js";
+import { planAddTools } from "../../api/_lib/mcpPlanAdd.js";
 import { profileTools } from "../../api/_lib/mcpProfile.js";
 import { rideTools } from "../../api/_lib/mcpRides.js";
 import { seasonTools } from "../../api/_lib/mcpSeason.js";
@@ -274,6 +276,15 @@ const routes: Record<
         ...workoutEditTools(
           neonAiWorkoutsDb(databaseUrl),
           neonRideSettingsDb(databaseUrl),
+          () => Date.now(),
+        ),
+        ...planAddTools(
+          neonAiPlansDb(databaseUrl),
+          neonPlanRecordsDb(databaseUrl),
+          neonWorkoutRecordsDb(databaseUrl),
+          neonRideRecordsDb(databaseUrl),
+          neonRideSettingsDb(databaseUrl),
+          neonAiToolsDb(databaseUrl),
           () => Date.now(),
         ),
         ...trainingProfileTools(

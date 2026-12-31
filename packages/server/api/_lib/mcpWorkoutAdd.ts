@@ -45,11 +45,11 @@ const BAD_TEXT = "That Workout's text can't be read.";
 
 type AllSettings = Awaited<ReturnType<SettingsDb["allSettings"]>>;
 
-type Checked =
+export type Checked =
   | { ok: true; name: string; text: string; total: number }
   | { ok: false; message: string };
 
-const checkWorkout = (
+export const checkWorkout = (
   all: AllSettings,
   name: unknown,
   text: unknown,
