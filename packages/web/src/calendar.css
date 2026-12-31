@@ -475,6 +475,30 @@
   }
   .calendar-desk-ride .ride-card-title b {
     font-size: var(--text-desk-title);
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .calendar-desk-ride .ride-card-title {
+    padding-right: calc(
+      var(--space-1) +
+      var(--space-5) +
+      var(--space-1) +
+      var(--space-2) +
+      var(--space-2) +
+      var(--space-0) +
+      var(--space-4)
+    );
+  }
+  .calendar-desk-ride .sync-dot {
+    position: absolute;
+    top: calc(var(--space-2) + var(--space-1) + var(--space-0));
+    right: calc(
+      var(--space-1) +
+      var(--space-5) +
+      var(--space-1) +
+      var(--space-2)
+    );
+    margin: 0;
   }
   .calendar-desk-ride .calendar-graph,
   .calendar-desk-ride .calendar-route {
