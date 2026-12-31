@@ -1,11 +1,11 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Page, type Request, test } from "@playwright/test";
 import { type LiveRequest, liveReport } from "./liveSeen";
 
 const email = process.env.VERIFY_USER ?? "";
 const code = process.env.VERIFY_PASSWORD ?? "";
 const requests: LiveRequest[] = [];
 const pageErrors: string[] = [];
-const byRequest = new Map<unknown, LiveRequest>();
+const byRequest = new Map<Request, LiveRequest>();
 
 test.afterEach(async ({ page }, testInfo) => {
   if (testInfo.status !== testInfo.expectedStatus) {
