@@ -4,6 +4,7 @@ import type { AiToolsDb } from "./aiTools.js";
 import type { DailyFitnessDb } from "./dailyFitness.js";
 import { activeMeter, meteredQuery, meteredSql } from "./dbMeter.js";
 import type { AiPlansDb } from "./mcpPlanAdd.js";
+import type { McpDailyReads } from "./mcpStreams.js";
 import type { AiWorkoutsDb } from "./mcpWorkoutAdd.js";
 import type { Sql } from "./neonRideFiles.js";
 import type { PlanRecordsDb, PlanRestDb } from "./planRecords.js";
@@ -462,6 +463,34 @@ export const neonPlanRecordsDb = (
   };
 };
 
+export const neonAiDailyDb = (
+  url: string,
+  sql: Sql = neon(url),
+): McpDailyReads => {
+  const ready = once(async () => {
+    await sql`create table if not exists rider_ai_daily (
+    user_id text not null,
+    day text not null,
+    kind text not null,
+    count integer not null,
+    primary key (user_id, day, kind)
+  )`;
+  });
+  return {
+    async takeReads(userId, day, count, limit) {
+      await ready();
+      const rows = await sql`
+        insert into rider_ai_daily (user_id, day, kind, count)
+        select ${userId}, ${day}, 'ride_detail', ${count}::int
+        where ${count}::int <= ${limit}::int
+        on conflict (user_id, day, kind) do update
+          set count = rider_ai_daily.count + ${count}::int
+          where rider_ai_daily.count + ${count}::int <= ${limit}::int
+        returning count`;
+      return rows.length > 0;
+    },
+  };
+};
 export const neonAiPlansDb = (url: string, sql: Sql = neon(url)): AiPlansDb => {
   const ready = once(async () => {
     await sql`create table if not exists rider_plan_records (

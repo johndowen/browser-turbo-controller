@@ -608,6 +608,14 @@ const resultsOf = (samples: Sample[], users: string[], fail = false) => ({
     } satisfies RideResult;
   },
 });
+const taken: unknown[][] = [];
+let allowReads = true;
+const daily = {
+  takeReads: async (...a: [string, string, number, number]) => {
+    taken.push(a);
+    return allowReads;
+  },
+} satisfies import("./mcpStreams.js").McpDailyReads;
 const streamCall = async (
   w: ReturnType<typeof world>,
   results: ReturnType<typeof resultsOf>,
@@ -621,7 +629,9 @@ const streamCall = async (
       verify,
       tools: [
         ...(rides?.rideTools(w.store) ?? []),
-        ...(streams?.streamTools(results, w.store) ?? []),
+        ...(streams?.streamTools(results, w.store, daily, () =>
+          Date.parse("2027-01-06T10:00:00.000Z"),
+        ) ?? []),
       ],
     },
   );
@@ -672,6 +682,81 @@ test("2279-S1 an AI tool reads one Ride's power, heart rate and cadence by the s
     id: 9,
     error: { code: -32603, message: "Internal error" },
   });
+});
+
+test("2382-S1 a Ride read takes one of the day's 100 reads, and a refused request takes none", async () => {
+  taken.length = 0;
+  allowReads = true;
+  const w = world(base());
+  const results = resultsOf(five, []);
+  const one = await stream(w, results, { id: "r3" });
+  assert.deepEqual(one.body.result?.structuredContent?.second, [0, 1, 2, 3, 4]);
+  assert.deepEqual(one.body.result?.structuredContent?.power, [
+    100,
+    110,
+    null,
+    131,
+    140,
+  ]);
+  assert.deepEqual(taken, [["u1", "2027-01-06", 1, 100]]);
+  const a = await stream(w, results, { id: "r9" });
+  const b = await stream(w, results, { id: "r3", step: 0 });
+  assert.equal(a.body.result?.content?.[0]?.text, "No Ride with that id.");
+  assert.equal(
+    b.body.result?.content?.[0]?.text,
+    "step must be a whole number of seconds from 1 to 60.",
+  );
+  assert.equal(taken.length, 1);
+});
+
+test("2382-S2 a Ride read over the day's limit is refused before its data is read", async () => {
+  allowReads = false;
+  try {
+    const users: string[] = [];
+    const w = world(base());
+    const r = await stream(w, resultsOf(five, users), { id: "r3" });
+    assert.deepEqual(r.body.result, {
+      content: [
+        {
+          type: "text",
+          text: "Today's 100 Rides in full detail are used up. Reading a Ride in full detail starts again at 00:00 UTC.",
+        },
+      ],
+      isError: true,
+    });
+    assert.deepEqual(users, []);
+  } finally {
+    allowReads = true;
+  }
+});
+
+test("2382-S3 takeReads counts a Rider's detailed reads a day apart from calendar changes", async () => {
+  const pg = new PGlite();
+  const sql = async (strings: TemplateStringsArray, ...values: unknown[]) => {
+    let text = strings[0] ?? "";
+    for (let i = 1; i < strings.length; i++) text += `$${i}${strings[i]}`;
+    return (await pg.query<Record<string, unknown>>(text, values)).rows;
+  };
+  const d = dbMod?.neonAiDailyDb?.("postgres://none", sql) as
+    | { takeReads?: (...a: unknown[]) => Promise<boolean> }
+    | undefined;
+  const got: (boolean | undefined)[] = [];
+  for (let i = 0; i < 101; i++)
+    got.push(await d?.takeReads?.("u1", "2027-01-06", 1, 100));
+  assert.deepEqual(got, [...new Array(100).fill(true), false]);
+  assert.equal(await d?.takeReads?.("u1", "2027-01-07", 1, 100), true);
+  assert.equal(await d?.takeReads?.("u2", "2027-01-06", 1, 100), true);
+  const p = dbMod?.neonAiPlansDb?.("postgres://none", sql) as
+    | { takeChanges?: (...a: unknown[]) => Promise<boolean> }
+    | undefined;
+  assert.equal(await p?.takeChanges?.("u1", "2027-01-06", 84, 100), true);
+  const rows = await pg.query(
+    "select kind, count from rider_ai_daily where user_id = 'u1' and day = '2027-01-06' order by kind",
+  );
+  assert.deepEqual(rows.rows, [
+    { kind: "calendar", count: 84 },
+    { kind: "ride_detail", count: 100 },
+  ]);
 });
 
 test("2279-S2 an unknown Ride, a bad step and too many seconds are refused in words", async () => {
@@ -738,7 +823,7 @@ test("2279-S3 the tools list names get_ride_stream and the worker serves it", as
     .replace(/,\)/g, ")");
   assert.ok(
     src.includes(
-      "streamTools(neonRideResultsDb(databaseUrl),neonRideRecordsDb(databaseUrl))",
+      "streamTools(neonRideResultsDb(databaseUrl),neonRideRecordsDb(databaseUrl),neonAiDailyDb(databaseUrl),()=>Date.now())",
     ),
   );
   assert.ok(
