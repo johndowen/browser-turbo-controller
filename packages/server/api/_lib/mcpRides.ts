@@ -1,3 +1,4 @@
+import { caloriesFromWorkKj } from "@turbo/core";
 import type { McpTool } from "./mcp.js";
 import type { RideRecord } from "./rideRecords.js";
 
@@ -55,6 +56,26 @@ const lapOf = (l: unknown) => ({
 });
 const iso = (t: number) => new Date(t).toISOString();
 
+const figures = (r: RideRecord) => {
+  const s = obj(r.summary);
+  const distance = numOrNull(s.distanceMeters);
+  const power = numOrNull(s.averagePower);
+  const secs = r.durationSeconds;
+  const speed =
+    distance !== null && secs > 0
+      ? Math.round((distance / secs) * 36) / 10
+      : null;
+  const calories =
+    power !== null && secs >= 0
+      ? Math.round(caloriesFromWorkKj((power * secs) / 1000))
+      : null;
+  return {
+    distanceMeters: distance,
+    averageSpeedKmPerHour: speed,
+    caloriesKcalEstimate: calories,
+  };
+};
+
 const head = (r: RideRecord) => ({
   id: r.id,
   name: r.name,
@@ -62,6 +83,7 @@ const head = (r: RideRecord) => ({
   durationSeconds: r.durationSeconds,
   load: r.load,
   outdoor: obj(r.summary).outdoor === true,
+  ...figures(r),
 });
 
 export const rideTools = (
@@ -71,7 +93,7 @@ export const rideTools = (
   {
     name: "list_rides",
     description:
-      "List the signed-in Rider's Rides that started between two days (UTC, both included), oldest first, 50 at a time. Pass the answer's next as cursor for the next page.",
+      "List the signed-in Rider's Rides that started between two days (UTC, both included), oldest first, 50 at a time, each with its distance in metres, average speed in km/h and calories. Calories are an estimate worked out from power. A figure btc does not have is null. Pass the answer's next as cursor for the next page.",
     inputSchema: {
       type: "object",
       properties: {
@@ -111,7 +133,7 @@ export const rideTools = (
   {
     name: "get_ride_summary",
     description:
-      "One of the signed-in Rider's Rides: name, start, duration, load, outdoor or not, average power and heart rate, distance, its power graph and, when it has them, its laps.",
+      "One of the signed-in Rider's Rides: name, start, duration, load, outdoor or not, distance in metres, average speed in km/h, calories, average power and heart rate, its power graph and, when it has them, its laps. Calories are an estimate worked out from power. A figure btc does not have is null.",
     inputSchema: {
       type: "object",
       properties: {
@@ -138,7 +160,6 @@ export const rideTools = (
           ...head(r),
           averagePower: numOrNull(s.averagePower),
           averageHeartRate: numOrNull(s.averageHeartRate),
-          distanceMeters: numOrNull(s.distanceMeters),
           powerGraph: graph.map((p) => ({
             percentOfFtp: obj(p).percentOfFtp,
             zone: obj(p).zone,
