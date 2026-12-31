@@ -17,6 +17,11 @@ export interface AiWorkoutsDb {
   countMade(userId: string): Promise<number>;
 }
 
+const MAX_SECONDS = 4 * 3600;
+const MAX_PERCENT_FTP = 150;
+const MAX_HARD_SECONDS = 60;
+const MAX_MADE = 20;
+
 const TOO_LONG = "A Workout from an AI tool can be at most 4 hours long.";
 const TOO_HARD =
   "A Workout from an AI tool can't ask for more than 150% of FTP for over a minute.";
@@ -65,7 +70,7 @@ export const workoutAddTools = (
         return { ok: false, message: BAD_TEXT };
       const steps = parsed.workout.steps;
       const total = steps.reduce((n, s) => n + s.durationSeconds, 0);
-      if (total > 14400) return { ok: false, message: TOO_LONG };
+      if (total > MAX_SECONDS) return { ok: false, message: TOO_LONG };
       const ftp = all.ftp?.value;
       const ftpNum = typeof ftp === "number" && ftp > 0 ? ftp : 0;
       if (steps.some((s) => s.target.unit === "w") && !ftpNum)
@@ -75,10 +80,10 @@ export const workoutAddTools = (
         const t = s.target;
         const level = t.kind === "steady" ? t.value : Math.min(t.from, t.to);
         const pct = t.unit === "w" ? (level / ftpNum) * 100 : level;
-        run = pct > 150 ? run + s.durationSeconds : 0;
-        if (run > 60) return { ok: false, message: TOO_HARD };
+        run = pct > MAX_PERCENT_FTP ? run + s.durationSeconds : 0;
+        if (run > MAX_HARD_SECONDS) return { ok: false, message: TOO_HARD };
       }
-      if ((await store.countMade(identity.userId)) >= 20)
+      if ((await store.countMade(identity.userId)) >= MAX_MADE)
         return { ok: false, message: TOO_MANY };
       const tool = await aiTools.get(identity.userId, identity.clientId);
       const id = newId();
@@ -95,10 +100,7 @@ export const workoutAddTools = (
         value: {
           id,
           name,
-          durationSeconds: parsed.workout.steps.reduce(
-            (n, s) => n + s.durationSeconds,
-            0,
-          ),
+          durationSeconds: total,
         },
       };
     },
