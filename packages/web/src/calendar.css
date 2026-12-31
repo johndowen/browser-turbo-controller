@@ -479,15 +479,24 @@
     overflow-wrap: anywhere;
   }
   .calendar-desk-ride .ride-card-title {
-    padding-right: calc(
+    padding-right: 0;
+    padding-top: calc(
       var(--space-1) +
       var(--space-5) +
       var(--space-1) +
-      var(--space-2) +
-      var(--space-2) +
-      var(--space-0) +
-      var(--space-4)
+      var(--space-1)
     );
+  }
+  .calendar-desk-ride .ride-card-title b {
+    overflow-wrap: break-word;
+  }
+  @media (max-width: 1100px) {
+    .calendar-desk-ride {
+      padding: var(--space-2) var(--space-1);
+    }
+    .calendar-desk-ride .ride-card-title b {
+      font-size: var(--text-sm);
+    }
   }
   .calendar-desk-ride .sync-dot {
     position: absolute;
