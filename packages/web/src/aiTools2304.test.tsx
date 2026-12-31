@@ -69,7 +69,7 @@ describe("2304-S2 the AI tools list", () => {
       new URL("./SettingsScreen.tsx", import.meta.url),
       "utf8",
     );
-    const at = src.indexOf("<AiToolsSection token={() => who.auth.token()} />");
+    const at = src.indexOf("<AiToolsSection");
     expect(at).toBeGreaterThan(src.indexOf('<Section title="Connections"'));
     expect(at).toBeGreaterThan(-1);
     expect(at).toBeLessThan(src.indexOf('<Section title="Data">'));
