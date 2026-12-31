@@ -17,6 +17,7 @@ const streams = await import("./mcpStreams.js").catch(() => undefined);
 const fitness = await import("./mcpFitness.js").catch(() => undefined);
 const profile = await import("./mcpProfile.js").catch(() => undefined);
 const season = await import("./mcpSeason.js").catch(() => undefined);
+const evidence = await import("./mcpEvidence.js").catch(() => undefined);
 const forecast = await import("./mcpForecast.js").catch(() => undefined);
 const workouts = await import("./mcpWorkouts.js").catch(() => undefined);
 const aiTools = await import("./aiTools.js").catch(() => undefined);
@@ -2430,5 +2431,261 @@ test("2326-S3 the season tool is listed, fails closed and is wired in the worker
     .replace(/,\)/g, ")");
   assert.ok(
     src.includes("seasonTools(neonRideSettingsDb(databaseUrl),()=>Date.now())"),
+  );
+});
+
+const evNow = () => Date.UTC(2026, 11, 30, 12);
+const evRide = (
+  id: string,
+  startedAt: number,
+  outdoor: boolean,
+  hasPower: boolean,
+  powerBands: object,
+): RideResult =>
+  JSON.parse(
+    JSON.stringify({
+      id,
+      startedAt,
+      outdoor,
+      hasPower,
+      powerBands,
+      bests: [],
+      samples: [],
+      heartRateBands: {},
+    }),
+  );
+const evHeld = (): Record<string, RideResult[]> => ({
+  u1: [
+    evRide("k", Date.UTC(2026, 11, 29, 8), false, true, { "200": 1200 }),
+    evRide("a", Date.UTC(2026, 9, 7, 23, 59), false, true, { "300": 900 }),
+    evRide("c", Date.UTC(2026, 11, 19, 8), false, true, {
+      "100": 3000,
+      "160": 1200,
+    }),
+    evRide("j", Date.UTC(2026, 11, 26, 8), false, true, { "100": 1200 }),
+    evRide("b", Date.UTC(2026, 9, 8, 0, 0), false, true, { "100": 600 }),
+    evRide("e", Date.UTC(2026, 11, 21, 8), true, false, {}),
+    evRide("d", Date.UTC(2026, 11, 20, 8), false, true, {
+      "100": 600,
+      "220": 480,
+    }),
+    evRide("f", Date.UTC(2026, 11, 22, 8), false, true, {
+      "100": 1800,
+      "160": 670,
+      "220": 470,
+    }),
+    evRide("g", Date.UTC(2026, 11, 23, 8), false, true, { "300": 600 }),
+    evRide("h", Date.UTC(2026, 11, 24, 7), false, true, { "100": 3600 }),
+    evRide("i", Date.UTC(2026, 11, 24, 18), true, true, { "180": 1500 }),
+  ],
+  u2: [
+    evRide("SECRET-u2", Date.UTC(2026, 11, 29, 8), false, true, {
+      "300": 9999,
+    }),
+  ],
+});
+const evRows = (): Record<string, DailyFitnessRow[]> => {
+  const row = (day: string, load: number): DailyFitnessRow => ({
+    day,
+    load,
+    rideCount: 1,
+    durationSeconds: 3600,
+    distanceMeters: 0,
+    fitness: 50,
+    fatigue: 50,
+    form: 0,
+  });
+  return {
+    u1: [
+      row("2026-12-19", 50.4),
+      row("2026-12-20", 40),
+      row("2026-12-22", 30),
+      row("2026-12-23", 70),
+      row("2026-12-24", 30.6),
+      row("2026-12-29", 60),
+    ],
+  };
+};
+const evAsk = async (
+  o: {
+    held?: Record<string, RideResult[]>;
+    rows?: Record<string, DailyFitnessRow[]>;
+    settings?: Record<string, { value: unknown; at: number }>;
+    boom?: boolean;
+  },
+  method: string,
+  params: unknown,
+  id = 1,
+) => {
+  const dailyAsked: unknown[] = [];
+  const resultsAsked: unknown[] = [];
+  const held = o.held ?? evHeld();
+  const rows = o.rows ?? evRows();
+  const daily = {
+    async range(userId: string, from: string, to: string) {
+      dailyAsked.push([userId, from, to]);
+      return (rows[userId] ?? []).filter((r) => r.day >= from && r.day <= to);
+    },
+  };
+  const results = {
+    async listResults(userId: string, parts?: unknown) {
+      if (o.boom) throw new Error("SECRET-db");
+      resultsAsked.push([userId, parts]);
+      return held[userId] ?? [];
+    },
+  };
+  const settings = {
+    async allSettings() {
+      return (
+        o.settings ?? {
+          ftp: { value: 200, at: 1 },
+          spotifyTokens: { value: "SECRET-spotify", at: 1 },
+        }
+      );
+    },
+  };
+  const verify = async (t: string) => (t === "good" ? { userId: "u1" } : null);
+  const r = await mcp?.handleMcp(
+    post(JSON.stringify({ jsonrpc: "2.0", id, method, params }), "good"),
+    {
+      verify,
+      tools: evidence?.evidenceTools(results, daily, settings, evNow) ?? [],
+    },
+  );
+  const text = (await r?.text()) ?? "";
+  return {
+    status: r?.status,
+    text,
+    body: JSON.parse(text || "null"),
+    dailyAsked,
+    resultsAsked,
+  };
+};
+const evCall = { name: "get_training_evidence", arguments: {} };
+
+test("2332-S1 get_training_evidence marks each Ride of the last 12 weeks", async () => {
+  const r = await evAsk({}, "tools/call", evCall);
+  const sc = r.body?.result?.structuredContent;
+  const ride = (
+    id: string,
+    day: string,
+    outdoor: boolean,
+    mark: string,
+    a: number | null,
+    b: number | null,
+  ) => ({
+    id,
+    day,
+    outdoor,
+    mark,
+    minutesZones3to7: a,
+    minutesZones5to7: b,
+  });
+  assert.deepEqual(sc?.rides, [
+    ride("b", "2026-10-08", false, "easy", 0, 0),
+    ride("c", "2026-12-19", false, "hard", 20, 0),
+    ride("d", "2026-12-20", false, "hard", 8, 8),
+    ride("e", "2026-12-21", true, "unknown", null, null),
+    ride("f", "2026-12-22", false, "easy", 19, 7),
+    ride("g", "2026-12-23", false, "hard", 10, 10),
+    ride("h", "2026-12-24", false, "easy", 0, 0),
+    ride("i", "2026-12-24", true, "hard", 25, 0),
+    ride("j", "2026-12-26", false, "easy", 0, 0),
+    ride("k", "2026-12-29", false, "hard", 20, 0),
+  ]);
+  assert.equal(sc?.today, "2026-12-30");
+  assert.equal(sc?.from, "2026-10-08");
+  assert.equal(sc?.ftp, 200);
+  assert.deepEqual(r.resultsAsked, [
+    ["u1", { samples: false, drift: false, only: "bands" }],
+  ]);
+  assert.ok(!r.text.includes("SECRET"));
+});
+
+test("2332-S2 get_training_evidence gives runs of hard days and days off", async () => {
+  const r = await evAsk({}, "tools/call", evCall);
+  const sc = r.body?.result?.structuredContent;
+  assert.deepEqual(sc?.hardRuns, [
+    {
+      from: "2026-12-19",
+      to: "2026-12-20",
+      days: 2,
+      load: 90,
+      dayAfter: "unknown",
+    },
+    {
+      from: "2026-12-23",
+      to: "2026-12-24",
+      days: 2,
+      load: 101,
+      dayAfter: "rest",
+    },
+    { from: "2026-12-29", to: "2026-12-29", days: 1, load: 60, dayAfter: null },
+  ]);
+  assert.deepEqual(sc?.rest, {
+    lastDayOff: "2026-12-28",
+    daysSinceDayOff: 2,
+    longestDaysWithoutDayOff: 6,
+  });
+  assert.deepEqual(r.dailyAsked, [["u1", "2026-10-08", "2026-12-30"]]);
+});
+
+test("2332-S3 get_training_evidence needs an FTP and copes with no Rides", async () => {
+  const a = await evAsk({ settings: {} }, "tools/call", evCall);
+  assert.deepEqual(a.body?.result, {
+    content: [
+      {
+        type: "text",
+        text: "Set an FTP in btc first: zones are worked out from it.",
+      },
+    ],
+    isError: true,
+  });
+  const b = await evAsk(
+    { held: { u1: [] }, rows: { u1: [] } },
+    "tools/call",
+    evCall,
+  );
+  const sc = b.body?.result?.structuredContent;
+  assert.deepEqual(sc?.rides, []);
+  assert.deepEqual(sc?.hardRuns, []);
+  assert.deepEqual(sc?.rest, {
+    lastDayOff: "2026-12-29",
+    daysSinceDayOff: 1,
+    longestDaysWithoutDayOff: 0,
+  });
+});
+
+test("2332-S4 the evidence tool is listed, fails closed and is wired in the worker", async () => {
+  const l = await evAsk({}, "tools/list", {});
+  assert.deepEqual(l.body?.result?.tools, [
+    {
+      name: "get_training_evidence",
+      description:
+        "The signed-in Rider's evidence of how they train over the last 12 weeks (84 days up to today, UTC), at their FTP today: each Ride marked hard, easy or unknown with its minutes in Zones 3 to 7 and Zones 5 to 7 (hard is 20 minutes or more in Zones 3 to 7, or 8 minutes or more in Zones 5 to 7; a Ride without power is unknown), each run of hard days in a row with its days, load and what the Rider did the day after, and their days off.",
+      inputSchema: {
+        type: "object",
+        properties: {},
+        additionalProperties: false,
+      },
+    },
+  ]);
+  const boom = await evAsk({ boom: true }, "tools/call", evCall, 9);
+  assert.equal(boom.status, 200);
+  assert.deepEqual(boom.body, {
+    jsonrpc: "2.0",
+    id: 9,
+    error: { code: -32603, message: "Internal error" },
+  });
+  const src = readFileSync(
+    join(repo, "packages/server/cloud/cloudflare/worker.ts"),
+    "utf8",
+  )
+    .replace(/\s+/g, "")
+    .replace(/,\)/g, ")");
+  assert.ok(
+    src.includes(
+      "evidenceTools(neonRideResultsDb(databaseUrl),neonDailyFitnessDb(databaseUrl),neonRideSettingsDb(databaseUrl),()=>Date.now())",
+    ),
   );
 });
