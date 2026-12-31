@@ -24,6 +24,9 @@ const addWorld = (allSettings: Settings) => {
     async add(...a: unknown[]) {
       added.push(a);
     },
+    async countMade() {
+      return 0;
+    },
   };
   const tools = addMod?.workoutAddTools(
     store,

@@ -315,6 +315,13 @@ export const neonAiWorkoutsDb = (
         insert into rider_workout_records (user_id, id, name, body, at, made_by, made_by_name)
         values (${userId}, ${row.id}, ${row.name}, ${row.text}, ${row.at}, ${row.madeBy}, ${row.madeByName})`;
     },
+    async countMade(userId) {
+      await ready();
+      const rows = await sql`
+        select count(*)::int as n from rider_workout_records
+        where user_id = ${userId} and made_by is not null`;
+      return Number(rows[0]?.n ?? 0);
+    },
   };
 };
 
