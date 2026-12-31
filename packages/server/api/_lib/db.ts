@@ -90,6 +90,7 @@ export const RIDER_TABLES = [
   "rider_daily_fitness_mark",
   "rider_ride_results",
   "rider_ai_tools",
+  "rider_ai_daily",
   "rider_workouts",
   "rider_plans",
   "rider_rides",
