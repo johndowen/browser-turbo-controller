@@ -43,6 +43,41 @@ const NO_CLIENT =
 const BAD_NAME = "name must be 1 to 200 characters.";
 const BAD_TEXT = "That Workout's text can't be read.";
 
+type AllSettings = Awaited<ReturnType<SettingsDb["allSettings"]>>;
+
+type Checked =
+  | { ok: true; name: string; text: string; total: number }
+  | { ok: false; message: string };
+
+const checkWorkout = (
+  all: AllSettings,
+  name: unknown,
+  text: unknown,
+): Checked => {
+  if (typeof name !== "string" || name.length < 1 || name.length > 200)
+    return { ok: false, message: BAD_NAME };
+  if (typeof text !== "string") return { ok: false, message: BAD_TEXT };
+  const parsed = parseWorkout(text);
+  if (!parsed.ok || parsed.workout.steps.length === 0)
+    return { ok: false, message: BAD_TEXT };
+  const steps = parsed.workout.steps;
+  const total = steps.reduce((n, s) => n + s.durationSeconds, 0);
+  if (total > MAX_SECONDS) return { ok: false, message: TOO_LONG };
+  const ftp = all.ftp?.value;
+  const ftpNum = typeof ftp === "number" && ftp > 0 ? ftp : 0;
+  if (steps.some((s) => s.target.unit === "w") && !ftpNum)
+    return { ok: false, message: NEED_FTP };
+  let run = 0;
+  for (const s of steps) {
+    const t = s.target;
+    const level = t.kind === "steady" ? t.value : Math.min(t.from, t.to);
+    const pct = t.unit === "w" ? (level / ftpNum) * 100 : level;
+    run = pct > MAX_PERCENT_FTP ? run + s.durationSeconds : 0;
+    if (run > MAX_HARD_SECONDS) return { ok: false, message: TOO_HARD };
+  }
+  return { ok: true, name, text, total };
+};
+
 export const workoutAddTools = (
   store: AiWorkoutsDb,
   settings: Pick<SettingsDb, "allSettings">,
@@ -67,28 +102,9 @@ export const workoutAddTools = (
       const all = await settings.allSettings(identity.userId);
       if (all.aiToolsAdd?.value !== true) return { ok: false, message: OFF };
       if (!identity.clientId) return { ok: false, message: NO_CLIENT };
-      const { name, text } = args;
-      if (typeof name !== "string" || name.length < 1 || name.length > 200)
-        return { ok: false, message: BAD_NAME };
-      if (typeof text !== "string") return { ok: false, message: BAD_TEXT };
-      const parsed = parseWorkout(text);
-      if (!parsed.ok || parsed.workout.steps.length === 0)
-        return { ok: false, message: BAD_TEXT };
-      const steps = parsed.workout.steps;
-      const total = steps.reduce((n, s) => n + s.durationSeconds, 0);
-      if (total > MAX_SECONDS) return { ok: false, message: TOO_LONG };
-      const ftp = all.ftp?.value;
-      const ftpNum = typeof ftp === "number" && ftp > 0 ? ftp : 0;
-      if (steps.some((s) => s.target.unit === "w") && !ftpNum)
-        return { ok: false, message: NEED_FTP };
-      let run = 0;
-      for (const s of steps) {
-        const t = s.target;
-        const level = t.kind === "steady" ? t.value : Math.min(t.from, t.to);
-        const pct = t.unit === "w" ? (level / ftpNum) * 100 : level;
-        run = pct > MAX_PERCENT_FTP ? run + s.durationSeconds : 0;
-        if (run > MAX_HARD_SECONDS) return { ok: false, message: TOO_HARD };
-      }
+      const checked = checkWorkout(all, args.name, args.text);
+      if (!checked.ok) return { ok: false, message: checked.message };
+      const { name, text, total } = checked;
       if ((await store.countMade(identity.userId)) >= MAX_MADE)
         return { ok: false, message: TOO_MANY };
       const tool = await aiTools.get(identity.userId, identity.clientId);
@@ -139,29 +155,11 @@ export const workoutEditTools = (
       const all = await settings.allSettings(identity.userId);
       if (all.aiToolsAdd?.value !== true) return { ok: false, message: OFF };
       if (!identity.clientId) return { ok: false, message: NO_CLIENT };
-      const { id, name, text } = args;
+      const { id } = args;
       if (typeof id !== "string") return { ok: false, message: NOT_FOUND };
-      if (typeof name !== "string" || name.length < 1 || name.length > 200)
-        return { ok: false, message: BAD_NAME };
-      if (typeof text !== "string") return { ok: false, message: BAD_TEXT };
-      const parsed = parseWorkout(text);
-      if (!parsed.ok || parsed.workout.steps.length === 0)
-        return { ok: false, message: BAD_TEXT };
-      const steps = parsed.workout.steps;
-      const total = steps.reduce((n, s) => n + s.durationSeconds, 0);
-      if (total > MAX_SECONDS) return { ok: false, message: TOO_LONG };
-      const ftp = all.ftp?.value;
-      const ftpNum = typeof ftp === "number" && ftp > 0 ? ftp : 0;
-      if (steps.some((s) => s.target.unit === "w") && !ftpNum)
-        return { ok: false, message: NEED_FTP };
-      let run = 0;
-      for (const s of steps) {
-        const t = s.target;
-        const level = t.kind === "steady" ? t.value : Math.min(t.from, t.to);
-        const pct = t.unit === "w" ? (level / ftpNum) * 100 : level;
-        run = pct > MAX_PERCENT_FTP ? run + s.durationSeconds : 0;
-        if (run > MAX_HARD_SECONDS) return { ok: false, message: TOO_HARD };
-      }
+      const checked = checkWorkout(all, args.name, args.text);
+      if (!checked.ok) return { ok: false, message: checked.message };
+      const { name, text, total } = checked;
       const done = await store.updateMade(identity.userId, identity.clientId, {
         id,
         name,
