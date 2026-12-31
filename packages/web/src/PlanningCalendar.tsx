@@ -21,7 +21,7 @@ import {
 } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanSummary } from "./planStatus.js";
 import "./planning.css";
-import { PLAN_NOT_SAVED } from "./accountPlans.js";
+import { PLAN_NOT_REMOVED, PLAN_NOT_SAVED } from "./accountPlans.js";
 import { useRiderSettings } from "./accountSettings.js";
 import { Button, Card } from "./components.js";
 import { WorkoutPicker } from "./WorkoutsScreen.js";
@@ -132,7 +132,7 @@ export function PlanningCalendar({
   const body = (
     <>
       {message ? <p role="status">{message}</p> : null}
-      {retry && message === PLAN_NOT_SAVED ? (
+      {retry && (message === PLAN_NOT_SAVED || message === PLAN_NOT_REMOVED) ? (
         <Button onClick={retry}>Try again</Button>
       ) : null}
       {library.plans.some((p) => p.load === null) ? (

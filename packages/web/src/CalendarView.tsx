@@ -70,7 +70,7 @@ import { WeeksScroller } from "./WeeksScroller.js";
 import type { RideCommands, WaitingRides } from "./waitingRides.js";
 import "./calendar.css";
 import { peakReach, type RideSyncState, type SeasonPlan } from "@turbo/core";
-import { PLAN_NOT_SAVED } from "./accountPlans.js";
+import { PLAN_NOT_REMOVED, PLAN_NOT_SAVED } from "./accountPlans.js";
 import { CalendarMenu } from "./CalendarMenu.js";
 import { Button, Card, Chip, FilterBar } from "./components.js";
 import { AccountContext, ScreenHeader } from "./ScreenHeader.js";
@@ -571,7 +571,8 @@ export function CalendarView({
       ) : (
         <>
           {error ? <p role="alert">{error}</p> : null}
-          {retryPlan && error === PLAN_NOT_SAVED ? (
+          {retryPlan &&
+          (error === PLAN_NOT_SAVED || error === PLAN_NOT_REMOVED) ? (
             <Button onClick={retryPlan}>Try again</Button>
           ) : null}
           <PlanningCalendar

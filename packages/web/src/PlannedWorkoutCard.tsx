@@ -6,6 +6,7 @@ import { Button, Card } from "./components.js";
 import { askConfirm } from "./confirm.js";
 import { dayLabel, formatDuration } from "./format.js";
 import { movePlanTo, type PlanOutcome, planDuration } from "./planning.js";
+import { removeRestOfPlan, usePlanToken } from "./RemovePlan.js";
 import { Graph } from "./WorkoutsScreen.js";
 
 const planLoadText = (plan: PlannedWorkout) =>
@@ -68,6 +69,24 @@ export function PlannedWorkoutCard({
     onRemoved?.(`Removed the Planned Workout for ${dayLabel(date)}`);
     onChange();
   };
+  const planToken = usePlanToken();
+  const removePlan = async () => {
+    const outcome = await removeRestOfPlan(date, {
+      token: planToken,
+      fetcher: fetch,
+      ask: askConfirm,
+    });
+    if (outcome.ok) {
+      onRemoved?.(outcome.message);
+      onChange();
+    } else if (!outcome.cancelled)
+      onFailed?.(outcome.message, () => void removePlan());
+  };
+  const removePlanButton = plan.planName ? (
+    <Button compact onClick={() => void removePlan()}>
+      Remove plan
+    </Button>
+  ) : null;
   const loadWords = planLoadText(plan);
   if (featured)
     return (
@@ -103,6 +122,7 @@ export function PlannedWorkoutCard({
           <Button compact onClick={() => void remove()}>
             Remove
           </Button>
+          {removePlanButton}
         </div>
       </Card>
     );
@@ -129,6 +149,7 @@ export function PlannedWorkoutCard({
         />
       </label>
       <Button onClick={() => void remove()}>Remove</Button>
+      {removePlanButton}
     </Card>
   );
 }

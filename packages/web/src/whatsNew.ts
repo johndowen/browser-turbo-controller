@@ -9,9 +9,16 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "72c7811358ea7993ea2f4d0bfb197ca99cf52c9778b8f2c73915a63954c6daf0";
+  "e67a2d073fd84fd6062ff7ee95a63b8929e2ee2b23a90a1b106d40311028e0bc";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "ai-tools-remove-plan",
+    date: "2026-12-31",
+    kind: "feature",
+    title: "Remove a whole plan in one go",
+    text: "A day your AI tool planned has Remove plan, which takes the rest of that plan off your Calendar in one go.",
+  },
   {
     id: "ai-tools-plan-calendar",
     date: "2026-12-31",
