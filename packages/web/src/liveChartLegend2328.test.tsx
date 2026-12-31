@@ -2,6 +2,7 @@ import type { RideSample } from "@turbo/core";
 import { parseWorkout, planWorkout } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import * as graph from "./WorkoutGraph.js";
 import { WorkoutGraph } from "./WorkoutGraph.js";
 
 const parsed = parseWorkout("-10m 65%", 170);
@@ -78,4 +79,33 @@ it("2328-S2 without heart rate and cadence the legend has three rows, and none w
   ]);
   expect(rows.map((m) => m[1])).toEqual(["power", "target", "wbal"]);
   expect(draw(true, null)).not.toContain("wk-graph-legend");
+});
+
+const tipRows = [
+  { id: "power", label: "Power" },
+  { id: "target", label: "Target" },
+  { id: "hr", label: "HR (bpm)" },
+  { id: "cadence", label: "Cadence" },
+  { id: "wbal", label: "W′ bal" },
+];
+const lines = (s: RideSample, balance: number | undefined) =>
+  ("tipSeries" in graph ? graph.tipSeries(s, balance, tipRows) : []).map(
+    (r) => `${r.id}|${r.label} ${r.value}`,
+  );
+
+it("2329-S1 the hover lists every series' value one per line with its name", () => {
+  expect(lines(sample(1, true), 19.4)).toEqual([
+    "power|Power 130 W",
+    "target|Target 130 W",
+    "hr|HR (bpm) 120 bpm",
+    "cadence|Cadence 90 rpm",
+    "wbal|W′ bal 19.4 kJ",
+  ]);
+});
+
+it("2329-S3 a series with no value is left out of the hover", () => {
+  expect(lines(sample(1, false), undefined)).toEqual([
+    "power|Power 130 W",
+    "target|Target 130 W",
+  ]);
 });

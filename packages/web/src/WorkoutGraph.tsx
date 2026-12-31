@@ -111,6 +111,24 @@ const COMPACT_LAYOUT = {
   wattScale: true,
 };
 
+export function tipSeries(
+  sample: RideSample,
+  balance: number | undefined,
+  rows: { id: string; label: string }[],
+): { id: string; label: string; value: string }[] {
+  const value: Record<string, string | null> = {
+    power: `${sample.power} W`,
+    target: `${sample.target} W`,
+    hr: sample.heartRate === null ? null : `${sample.heartRate} bpm`,
+    cadence: sample.cadence === null ? null : `${sample.cadence} rpm`,
+    wbal: balance === undefined ? null : `${balance.toFixed(1)} kJ`,
+  };
+  return rows.flatMap((row) => {
+    const text = value[row.id];
+    return text ? [{ id: row.id, label: row.label, value: text }] : [];
+  });
+}
+
 export function WorkoutGraph({
   plan,
   percent,
@@ -348,19 +366,7 @@ export function WorkoutGraph({
     const sample = sampleAt.get(hover.second);
     const sampleIndex = sample && ride ? ride.samples.indexOf(sample) : -1;
     const balance = wBalances[sampleIndex];
-    const tipRows = sample
-      ? legendRows.flatMap((row) => {
-          const value: Record<string, string | null> = {
-            power: `${sample.power} W`,
-            target: `${sample.target} W`,
-            hr: sample.heartRate === null ? null : `${sample.heartRate} bpm`,
-            cadence: sample.cadence === null ? null : `${sample.cadence} rpm`,
-            wbal: balance === undefined ? null : `${balance.toFixed(1)} kJ`,
-          };
-          const text = value[row.id];
-          return text ? [{ id: row.id, label: row.label, value: text }] : [];
-        })
-      : [];
+    const tipRows = sample ? tipSeries(sample, balance, legendRows) : [];
     readout = (
       <div
         role="tooltip"
