@@ -3262,3 +3262,302 @@ test("2336-S5 the phase target shares are the owner's", async () => {
     ["race season", { zones1to2: 80, zone3: 5, zones4to7: 15 }],
   );
 });
+
+const trainingProfileMod = await import("./mcpTrainingProfile.js").catch(
+  () => undefined,
+);
+const tpEvidence = {
+  hardRuns: [
+    {
+      from: "2026-12-01",
+      to: "2026-12-03",
+      days: 3,
+      load: 240,
+      dayAfter: "rest" as const,
+    },
+    {
+      from: "2026-12-10",
+      to: "2026-12-11",
+      days: 2,
+      load: 150,
+      dayAfter: "easy" as const,
+    },
+    {
+      from: "2026-12-20",
+      to: "2026-12-23",
+      days: 4,
+      load: 330,
+      dayAfter: "rest" as const,
+    },
+  ],
+  rest: {
+    lastDayOff: "2026-12-26",
+    daysSinceDayOff: 4,
+    longestDaysWithoutDayOff: 8,
+  },
+};
+const tpBalance = {
+  weeksCovered: 12,
+  hardWork: [
+    { day: "2026-12-02", fellShort: false },
+    { day: "2026-12-11", fellShort: false },
+    { day: "2026-12-22", fellShort: true },
+  ],
+  turningUp: { ridesPerWeek: 4.5, planned: 6, plannedDone: 5 },
+};
+const tpFit = (today: number, ago: number, fat: number, fatAgo: number) => ({
+  today,
+  fourWeeksAgo: ago,
+  fatigueToday: fat,
+  fatigueWeekAgo: fatAgo,
+});
+const tpRun = (
+  plan: Parameters<
+    NonNullable<typeof trainingProfileMod>["trainingProfile"]
+  >[2],
+  fitness: ReturnType<typeof tpFit>,
+  balance: typeof tpBalance = tpBalance,
+) =>
+  typeof trainingProfileMod?.trainingProfile === "function"
+    ? trainingProfileMod.trainingProfile(
+        tpEvidence,
+        balance,
+        plan,
+        fitness,
+        "2026-12-30",
+      )
+    : undefined;
+
+test("2338-S1 trainingProfile gives six lines each saying what it is based on", () => {
+  assert.deepEqual(
+    tpRun(
+      {
+        holdFitness: 70,
+        goals: [
+          { kind: "peak", name: "Old race", date: "2026-11-01" },
+          { kind: "peak", name: "Etape", date: "2027-03-01" },
+        ],
+      },
+      tpFit(64, 63, 60, 70),
+    ),
+    [
+      {
+        topic: "how",
+        text: "Working towards Etape on 2027-03-01.",
+        basedOn: "The season plan's next event.",
+      },
+      {
+        topic: "range",
+        text: "Fitness range 60 to 80; Fitness today 64.",
+        basedOn:
+          "The Fitness to hold in the season plan (10 either side), and btc's Fitness for today.",
+      },
+      {
+        topic: "now",
+        text: "A top-up build: Fitness is in the lower half of the range.",
+        basedOn:
+          "Fitness today and 4 weeks ago, Fatigue today and a week ago, and the last 3 hard indoor Rides.",
+      },
+      {
+        topic: "hardDays",
+        text: "Has completed up to 3 hard days in a row well.",
+        basedOn:
+          "3 runs of hard days in the last 12 weeks; a run counts as done well when no hard indoor Ride in it fell short of target.",
+      },
+      {
+        topic: "rhythm",
+        text: "Rides 4.5 times a week and did 5 of 6 planned Workouts; 4 days since the last day off, and the longest stretch without one was 8 days.",
+        basedOn:
+          "Rides and plans of the last 4 weeks, and days off in the last 12 weeks.",
+      },
+      {
+        topic: "history",
+        text: "12 weeks of Rides.",
+        basedOn: "The oldest Ride in the last 12 weeks.",
+      },
+    ],
+  );
+});
+
+test("2338-S2 trainingProfile says what the Rider is doing now from the evidence", () => {
+  const plan = { holdFitness: 70, goals: [] };
+  const line = (l: ReturnType<typeof tpRun>, t: string) =>
+    l?.find((x) => x.topic === t)?.text;
+  const a = tpRun(plan, tpFit(82, 80, 60, 70));
+  assert.equal(
+    line(a, "how"),
+    "Holds Fitness near 70 all year, with no event ahead.",
+  );
+  assert.equal(line(a, "now"), "Time to ease off: Fitness is above the range.");
+  const shortBal = {
+    ...tpBalance,
+    hardWork: [
+      { day: "2026-12-11", fellShort: false },
+      { day: "2026-12-20", fellShort: true },
+      { day: "2026-12-22", fellShort: true },
+    ],
+  };
+  assert.equal(
+    line(tpRun(plan, tpFit(72, 72, 75, 70), shortBal), "now"),
+    "Time to ease off: Fatigue is climbing and hard days are falling short.",
+  );
+  assert.equal(
+    line(tpRun(plan, tpFit(74, 70, 60, 70)), "now"),
+    "A top-up build: Fitness rose from 70 to 74 over the last 4 weeks.",
+  );
+  assert.equal(
+    line(tpRun(plan, tpFit(72, 71, 60, 70)), "now"),
+    "Holding: Fitness is steady inside the range.",
+  );
+});
+
+test("2338-S3 trainingProfile says what is missing for a new Rider", () => {
+  const out =
+    typeof trainingProfileMod?.trainingProfile === "function"
+      ? trainingProfileMod.trainingProfile(
+          {
+            hardRuns: [],
+            rest: {
+              lastDayOff: "2026-12-29",
+              daysSinceDayOff: 1,
+              longestDaysWithoutDayOff: 3,
+            },
+          },
+          {
+            weeksCovered: 1,
+            hardWork: [],
+            turningUp: { ridesPerWeek: 0.8, planned: 0, plannedDone: 0 },
+          },
+          null,
+          {
+            today: null,
+            fourWeeksAgo: null,
+            fatigueToday: null,
+            fatigueWeekAgo: null,
+          },
+          "2026-12-30",
+        )
+      : undefined;
+  assert.deepEqual(
+    out?.map((l) => l.text),
+    [
+      "No season plan in btc: ask what the Rider is training for.",
+      "No Fitness range: the season plan sets no Fitness to hold.",
+      "Not worked out: there is no Fitness to hold to compare with.",
+      "No run of hard days done well in the last 12 weeks: start at 1.",
+      "Rides 0.8 times a week and did 0 of 0 planned Workouts; 1 days since the last day off, and the longest stretch without one was 3 days.",
+      "1 weeks of Rides: a new Rider, so give one small time target at a time, never load.",
+    ],
+  );
+});
+
+test("2338-S4 the training profile tool is listed, fails closed and is wired in the worker", async () => {
+  const ask = async (
+    o: { settings?: Settings; boom?: boolean },
+    method: string,
+    params: unknown,
+    id = 1,
+  ) => {
+    const results = {
+      async listResults() {
+        if (o.boom) throw new Error("SECRET-db");
+        return [];
+      },
+      async getAnalysis() {
+        return null;
+      },
+    };
+    const daily = {
+      async range() {
+        return [];
+      },
+      async before() {
+        return null;
+      },
+    };
+    const settings = {
+      async allSettings() {
+        return o.settings ?? { ftp: { value: 200, at: 1 } };
+      },
+    };
+    const plans = {
+      async list() {
+        return [];
+      },
+    };
+    const verify = async (t: string) =>
+      t === "good" ? { userId: "u1" } : null;
+    const r = await mcp?.handleMcp(
+      post(JSON.stringify({ jsonrpc: "2.0", id, method, params }), "good"),
+      {
+        verify,
+        tools:
+          trainingProfileMod?.trainingProfileTools(
+            results,
+            daily,
+            settings,
+            plans,
+            insNow,
+          ) ?? [],
+      },
+    );
+    const text = (await r?.text()) ?? "";
+    return { status: r?.status, body: JSON.parse(text || "null") };
+  };
+  const l = await ask({}, "tools/list", {});
+  assert.deepEqual(l.body?.result?.tools, [
+    {
+      name: "get_training_profile",
+      description:
+        "A short profile of how the signed-in Rider trains, worked out afresh by btc from their Rides and season plan each time: how they train, their Fitness range, what they are doing now, how many hard days in a row they have completed well, how often they ride and rest, and how much history it rests on. Each line says what it is based on.",
+      inputSchema: {
+        type: "object",
+        properties: {},
+        additionalProperties: false,
+      },
+    },
+  ]);
+  const call = { name: "get_training_profile", arguments: {} };
+  const ok = await ask({}, "tools/call", call);
+  const sc = ok.body?.result?.structuredContent;
+  assert.equal(sc?.today, "2026-12-30");
+  assert.deepEqual(
+    sc?.lines?.map((x: { text: string }) => x.text),
+    [
+      "No season plan in btc: ask what the Rider is training for.",
+      "No Fitness range: the season plan sets no Fitness to hold.",
+      "Not worked out: there is no Fitness to hold to compare with.",
+      "No run of hard days done well in the last 12 weeks: start at 1.",
+      "Rides 0 times a week and did 0 of 0 planned Workouts; 1 days since the last day off, and the longest stretch without one was 0 days.",
+      "0 weeks of Rides: a new Rider, so give one small time target at a time, never load.",
+    ],
+  );
+  const noFtp = await ask({ settings: {} }, "tools/call", call);
+  assert.deepEqual(noFtp.body?.result, {
+    content: [
+      {
+        type: "text",
+        text: "Set an FTP in btc first: zones are worked out from it.",
+      },
+    ],
+    isError: true,
+  });
+  const boom = await ask({ boom: true }, "tools/call", call, 9);
+  assert.equal(boom.status, 200);
+  assert.deepEqual(boom.body, {
+    jsonrpc: "2.0",
+    id: 9,
+    error: { code: -32603, message: "Internal error" },
+  });
+  const src = readFileSync(
+    join(repo, "packages/server/cloud/cloudflare/worker.ts"),
+    "utf8",
+  )
+    .replace(/\s+/g, "")
+    .replace(/,\)/g, ")");
+  assert.ok(
+    src.includes(
+      "trainingProfileTools(neonRideResultsDb(databaseUrl),neonDailyFitnessDb(databaseUrl),neonRideSettingsDb(databaseUrl),neonPlanRecordsDb(databaseUrl),()=>Date.now())",
+    ),
+  );
+});
