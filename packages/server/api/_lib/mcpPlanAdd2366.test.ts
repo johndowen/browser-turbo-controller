@@ -45,6 +45,12 @@ const world = (
       calls.push([userId, rows]);
       return answer ?? rows.map((r) => r.date);
     },
+    async changeMade() {
+      return false;
+    },
+    async removeMade() {
+      return false;
+    },
   };
   const tools = planMod?.planAddTools(
     plans,
