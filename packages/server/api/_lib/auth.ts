@@ -42,6 +42,28 @@ export const clerkOAuthAuth = (
   },
 });
 
+const publishedName = async (
+  address: string,
+  fetcher: typeof fetch,
+): Promise<string> => {
+  try {
+    const res = await fetcher(address, {
+      headers: { Accept: "application/json" },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (!res.ok) return "";
+    const body: unknown = await res.json();
+    if (typeof body !== "object" || body === null || !("client_name" in body)) {
+      return "";
+    }
+    const name =
+      typeof body.client_name === "string" ? body.client_name.trim() : "";
+    return name.length <= 80 ? name : "";
+  } catch {
+    return "";
+  }
+};
+
 export const clerkAppName =
   (
     secretKey: string,
@@ -56,22 +78,7 @@ export const clerkAppName =
       const address = URL.canParse(clientId) ? new URL(clientId) : null;
       if (address?.protocol === "https:") {
         const site = address.hostname.replace(/^www\./, "");
-        try {
-          const res = await fetcher(clientId, {
-            headers: { Accept: "application/json" },
-            signal: AbortSignal.timeout(3000),
-          });
-          if (!res.ok) return site;
-          const body: unknown = await res.json();
-          const published =
-            typeof body === "object" && body !== null && "client_name" in body
-              ? body.client_name
-              : null;
-          const name = typeof published === "string" ? published.trim() : "";
-          return name.length >= 1 && name.length <= 80 ? name : site;
-        } catch {
-          return site;
-        }
+        return (await publishedName(clientId, fetcher)) || site;
       }
       const found = await list({ nameQuery: clientId });
       return found.data.find((a) => a.clientId === clientId)?.name.trim() ?? "";
