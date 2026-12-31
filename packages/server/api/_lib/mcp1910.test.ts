@@ -4055,3 +4055,17 @@ test("2356-S3 a tool connected before this change gets its name once and keeps i
   ]);
   assert.equal(asked.length, 1);
 });
+
+test("2382-S4 the worker gives the Ride stream tools the daily limit store", () => {
+  const src = readFileSync(
+    join(repo, "packages/server/cloud/cloudflare/worker.ts"),
+    "utf8",
+  )
+    .replace(/\s+/g, "")
+    .replace(/,\)/g, ")");
+  assert.ok(
+    src.includes(
+      "streamTools(neonRideResultsDb(databaseUrl),neonRideRecordsDb(databaseUrl),neonAiDailyDb(databaseUrl),()=>Date.now())",
+    ),
+  );
+});
