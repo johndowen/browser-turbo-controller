@@ -362,7 +362,12 @@ export const neonPlanRecordsDb = (
   sql: Sql = neon(url),
 ): PlanRecordsDb & PlanRestDb => {
   const ready = once(async () => {
-    await sql`create table if not exists rider_plan_records (
+    const have = await sql`
+      select column_name from information_schema.columns
+      where table_name = 'rider_plan_records'`;
+    const names = new Set(have.map((r) => String(r.column_name)));
+    if (names.size === 0) {
+      await sql`create table if not exists rider_plan_records (
     user_id text not null,
     date text not null,
     name text not null,
@@ -371,10 +376,18 @@ export const neonPlanRecordsDb = (
     at double precision not null,
     primary key (user_id, date)
   )`;
-    await sql`alter table rider_plan_records add column if not exists plan_name text`;
-    await sql`alter table rider_plan_records add column if not exists made_by text`;
-    await sql`alter table rider_plan_records add column if not exists made_by_name text`;
-    await sql`alter table rider_plan_records add column if not exists rider_changed boolean not null default false`;
+    }
+    if (
+      ["plan_name", "made_by", "made_by_name", "rider_changed"].some(
+        (c) => !names.has(c),
+      )
+    ) {
+      await sql`alter table rider_plan_records
+        add column if not exists plan_name text,
+        add column if not exists made_by text,
+        add column if not exists made_by_name text,
+        add column if not exists rider_changed boolean not null default false`;
+    }
   });
   return {
     async list(userId) {
