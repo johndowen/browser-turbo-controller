@@ -3,6 +3,7 @@ import type { AccountDb } from "./account.js";
 import type { AiToolsDb } from "./aiTools.js";
 import type { DailyFitnessDb } from "./dailyFitness.js";
 import { activeMeter, meteredQuery, meteredSql } from "./dbMeter.js";
+import type { AiPlansDb } from "./mcpPlanAdd.js";
 import type { AiWorkoutsDb } from "./mcpWorkoutAdd.js";
 import type { Sql } from "./neonRideFiles.js";
 import type { PlanRecordsDb } from "./planRecords.js";
@@ -390,6 +391,45 @@ export const neonPlanRecordsDb = (url: string): PlanRecordsDb => {
       await sql`
         delete from rider_plan_records
         where user_id = ${userId} and date = ${date}`;
+    },
+  };
+};
+
+export const neonAiPlansDb = (url: string, sql: Sql = neon(url)): AiPlansDb => {
+  const ready = once(async () => {
+    await sql`create table if not exists rider_plan_records (
+    user_id text not null,
+    date text not null,
+    name text not null,
+    body text not null,
+    load double precision,
+    at double precision not null,
+    primary key (user_id, date)
+  )`;
+    await sql`alter table rider_plan_records add column if not exists plan_name text`;
+    await sql`alter table rider_plan_records add column if not exists made_by text`;
+    await sql`alter table rider_plan_records add column if not exists made_by_name text`;
+    await sql`alter table rider_plan_records add column if not exists rider_changed boolean not null default false`;
+  });
+  return {
+    async addMade(userId, rows) {
+      if (rows.length === 0) return [];
+      await ready();
+      const saved = await sql`
+        insert into rider_plan_records
+          (user_id, date, name, body, load, at, plan_name, made_by, made_by_name)
+        select ${userId}, * from unnest(
+          ${rows.map((r) => r.date)}::text[],
+          ${rows.map((r) => r.name)}::text[],
+          ${rows.map((r) => r.text)}::text[],
+          ${rows.map((r) => r.load)}::double precision[],
+          ${rows.map((r) => r.at)}::double precision[],
+          ${rows.map((r) => r.planName)}::text[],
+          ${rows.map((r) => r.madeBy)}::text[],
+          ${rows.map((r) => r.madeByName)}::text[])
+        on conflict (user_id, date) do nothing
+        returning date`;
+      return saved.map((r) => String(r.date));
     },
   };
 };

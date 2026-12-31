@@ -228,7 +228,7 @@ test("2362-S5 the owner rule and the worker name the edit tools", () => {
     );
   assert.ok(
     rule?.includes(
-      "changes nothing except Workouts it adds, edits or removes while the Rider allows it, and it edits or removes only those it added that the Rider hasn't changed since.",
+      "changes nothing except Workouts and planned days it adds, edits or removes while the Rider allows it, and it edits or removes only those it added that the Rider hasn't changed since.",
     ),
   );
   const w = readFileSync(
