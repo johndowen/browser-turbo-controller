@@ -37,9 +37,7 @@ for (const width of [1024, 1280, 1600]) {
       });
       const dot = await host.locator(".sync-dot").boundingBox();
       const btn = await host.locator(".ride-menu-button").boundingBox();
-      const title = await host.locator(".ride-card-title > b").boundingBox();
-      void title;
-      if (!dot || !btn || !title) throw new Error("missing box");
+      if (!dot || !btn) throw new Error("missing box");
       const mid = dot.y + dot.height / 2;
       expect(mid).toBeGreaterThanOrEqual(btn.y);
       expect(mid).toBeLessThanOrEqual(btn.y + btn.height);
