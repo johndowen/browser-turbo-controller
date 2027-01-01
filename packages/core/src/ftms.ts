@@ -62,6 +62,7 @@ export interface FtmsOptions {
   wait: (ms: number) => Promise<void>;
   retryDelayMs?: number;
   maxReconnectAttempts?: number;
+  attemptTimeoutMs?: number;
   onError?: (message: string) => void;
 }
 
@@ -79,7 +80,8 @@ export async function connectFtmsTurbo(
 ): Promise<FtmsTurbo> {
   const { wait } = options;
   const retryDelayMs = options.retryDelayMs ?? 2000;
-  const maxAttempts = options.maxReconnectAttempts ?? 30;
+  const maxAttempts = options.maxReconnectAttempts ?? Number.POSITIVE_INFINITY;
+  const attemptTimeoutMs = options.attemptTimeoutMs ?? 15000;
   const listeners = new Set<(connected: boolean) => void>();
   let connected = true;
   let closed = false;
@@ -115,16 +117,25 @@ export async function connectFtmsTurbo(
       if (reading && connected) latest = reading;
     });
 
-  const reconnect = async () => {
-    for (let attempt = 0; attempt < maxAttempts && !closed; attempt++) {
+  let generation = 0;
+
+  const reconnect = async (mine: number) => {
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      if (closed || mine !== generation) return;
       try {
-        if (await link.reconnect()) {
+        const answered = await Promise.race([
+          link.reconnect(),
+          wait(attemptTimeoutMs).then(() => false),
+        ]);
+        if (closed || mine !== generation) return;
+        if (answered) {
           await listen();
           await takeControl();
-          if (!closed) setConnected(true);
+          if (!closed && mine === generation) setConnected(true);
           return;
         }
       } catch {}
+      if (closed || mine !== generation) return;
       await wait(retryDelayMs);
     }
   };
@@ -133,7 +144,7 @@ export async function connectFtmsTurbo(
     if (closed) return;
     setConnected(false);
     queue = Promise.resolve();
-    void reconnect();
+    void reconnect(++generation);
   });
 
   await listen();
