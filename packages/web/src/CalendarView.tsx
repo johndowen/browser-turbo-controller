@@ -10,6 +10,7 @@ import {
   isOutdoorRideId,
   type Library,
   localDay,
+  type PlannedWorkout,
   peakRides,
   type RideBests,
   type RideSummary,
@@ -36,6 +37,7 @@ import type { CalendarListShown, CalendarRange } from "./calendarRange.js";
 import { WEEK_CHUNK } from "./calendarWindow.js";
 import { DayMenu, ImportResults, UploadFit } from "./DayMenu.js";
 import { deleteRideWithApproval } from "./deleteRide.js";
+import { accountForecastDays } from "./FitnessView.js";
 import { FtpTestMark } from "./FtpTestMark.js";
 import {
   cardRideName,
@@ -54,7 +56,7 @@ import {
   accountProjected as projectFromAccountDays,
 } from "./PlanningCalendar.js";
 import { placePeakRides } from "./placePeakRides.js";
-import { canPlanDay } from "./planning.js";
+import { canPlanDay, planDuration } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
 import { AnalysisView, RideHistory } from "./RideHistory.js";
 import { RideMenu } from "./RideMenu.js";
@@ -429,6 +431,32 @@ export function CalendarView({
     start,
     ...(lastTestDay ? { comingThrough: lastTestDay } : {}),
   });
+  const comingFitness = new Map<string, number>();
+  if (accountFitness?.days && accountFitness.days.length > 0 && coming.length) {
+    const sundays = coming.map((w) => w.days[6]?.date ?? w.weekStart);
+    const forecast = accountForecastDays(
+      accountFitness.days,
+      sourcePlans,
+      today,
+      [...sundays].sort().pop() ?? today,
+    );
+    for (const d of forecast) comingFitness.set(d.date, d.fitness);
+  }
+  const comingSeconds = (w: {
+    days: readonly { plan: PlannedWorkout | null }[];
+  }) =>
+    w.days.reduce(
+      (sum, d) =>
+        sum +
+        (d.plan
+          ? (planDuration(
+              d.plan,
+              riderSettingsNow.thresholdHeartRate ?? null,
+            ) ?? 0)
+          : 0),
+      0,
+    );
+  const comingStarts = new Set(coming.map((w) => w.weekStart));
   const projectionByWeek = new Map(projections.map((p) => [p.weekStart, p]));
   const accountLatest = accountFitness?.days
     ? latestOnOrBefore(accountFitness.days, today)
@@ -726,7 +754,39 @@ export function CalendarView({
                     data-week-start={w.weekStart}
                     key={w.weekStart}
                   >
-                    {narrow ? (
+                    {comingStarts.has(w.weekStart) ? (
+                      <ComingHeading
+                        narrow={narrow}
+                        label={weekRangeLabel(
+                          w.weekStart,
+                          w.days[6]?.date ?? w.weekStart,
+                        )}
+                        seconds={comingSeconds(w)}
+                        load={shownPlan ? shownPlan.plannedLoad : 0}
+                        fitness={
+                          sourcePlans.some(
+                            (p) =>
+                              p.load === null &&
+                              p.date >= today &&
+                              p.date <= (w.days[6]?.date ?? w.weekStart),
+                          )
+                            ? undefined
+                            : comingFitness.get(w.days[6]?.date ?? "")
+                        }
+                        fallback={
+                          planProjected ? (
+                            <span>
+                              <i className="plan-projected">
+                                {`Projected by ${projectedDayLabel(w.days[6]?.date ?? w.weekStart)} · `}
+                              </i>
+                              Fitness {oneDecimal(planProjected.fitness)} ·
+                              Fatigue {oneDecimal(planProjected.fatigue)} · Form{" "}
+                              {signed(planProjected.form)}
+                            </span>
+                          ) : null
+                        }
+                      />
+                    ) : narrow ? (
                       <p className="calendar-week-line">
                         <b>
                           {weekRangeLabel(
@@ -1019,6 +1079,44 @@ function accountClosing(
     form: end.form,
     ramp: before ? end.fitness - before.fitness : Number.NaN,
   };
+}
+
+function ComingHeading({
+  narrow,
+  label,
+  seconds,
+  load,
+  fitness,
+  fallback,
+}: {
+  narrow: boolean;
+  label: string;
+  seconds: number;
+  load: number;
+  fitness: number | undefined;
+  fallback: ReactNode;
+}) {
+  const parts = (
+    <>
+      {seconds > 0 ? <span>{formatDuration(seconds)} planned</span> : null}
+      {load > 0 ? <span>Load {Math.round(load)}</span> : null}
+      {fitness !== undefined ? (
+        <span>Fitness {oneDecimal(fitness)} predicted</span>
+      ) : null}
+      {fallback}
+    </>
+  );
+  return narrow ? (
+    <p className="calendar-week-line">
+      <b>{label}</b>
+      {parts}
+    </p>
+  ) : (
+    <header className="calendar-week-total">
+      <b>{label}</b>
+      {parts}
+    </header>
+  );
 }
 
 export function WeekFitnessValues({

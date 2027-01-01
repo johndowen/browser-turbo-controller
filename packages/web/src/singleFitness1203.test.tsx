@@ -486,10 +486,8 @@ it("2411-S1 the coming weeks show their projection at either width", () => {
     const from = html.indexOf('data-week-start="2026-12-14"');
     const to = html.indexOf('data-week-start="2026-12-07"');
     expect(from).toBeGreaterThan(-1);
-    expect(text(html.slice(from, to))).toContain(
-      "Projected by Sun 20 Dec · Fitness 43.9 · Fatigue 17.7 · Form +24.6",
-    );
-    expect(html.split("Projected by").length - 1).toBe(1);
+    expect(text(html.slice(from, to))).toContain("Fitness 43.9");
+    expect(text(html.slice(from, to))).not.toContain("Projected by");
   }
 });
 
@@ -515,4 +513,103 @@ it("2411-S3 a Planned Workout's Load is worked out at the Rider's FTP", async ()
   expect(t).toContain("Load 100");
   expect(t).not.toContain("Load 99");
   expect(t).not.toContain("Load: set your FTP");
+});
+
+const later = {
+  date: "2026-12-16",
+  name: "Later Plan",
+  text: "-60m 60%",
+  load: 80,
+};
+const weeks = [
+  {
+    weekStart: "2026-12-07",
+    rideCount: 1,
+    durationSeconds: 3600,
+    distanceMeters: 0,
+    load: 90,
+    plannedLoad: 0,
+    riddenLoad: 90,
+  },
+];
+const heading = (html: string, weekStart: string) => {
+  const from = html.indexOf(`data-week-start="${weekStart}"`);
+  const rest = html.slice(from);
+  const m =
+    rest.match(/<header class="calendar-week-total">.*?<\/header>/) ??
+    rest.match(/<p class="calendar-week-line">.*?<\/p>/);
+  return text((m?.[0] ?? "").replace(/<b>.*?<\/b>/g, "")).trim();
+};
+
+it("2415-S1 a coming week's heading shows planned time, planned Load and the Fitness predicted", () => {
+  for (const narrow of [false, true]) {
+    const html = calendarMarkup({
+      narrow,
+      accountRange: { rides: [ride("a", 8)], plans: [later], weeks },
+    });
+    expect(heading(html, "2026-12-14")).toBe(
+      "1h00m planned Load 80 Fitness 43.9 predicted",
+    );
+  }
+});
+
+it("2415-S2 a far week's Fitness predicted runs to its Sunday", () => {
+  const plans = [
+    later,
+    { date: "2027-01-20", name: "Far Plan", text: "-90m 70%", load: 100 },
+  ];
+  const f = accountForecastDays(answer, plans, "2026-12-08", "2027-01-24");
+  expect(f.find((d) => d.date === "2027-01-24")?.fitness.toFixed(1)).toBe(
+    "21.2",
+  );
+  for (const narrow of [false, true]) {
+    const html = calendarMarkup({
+      narrow,
+      accountRange: { rides: [ride("a", 8)], plans, weeks },
+    });
+    expect(heading(html, "2027-01-18")).toBe(
+      "1h30m planned Load 100 Fitness 21.2 predicted",
+    );
+    expect(heading(html, "2026-12-21")).toBe("Fitness 37.2 predicted");
+  }
+});
+
+it("2415-S3 an unknown plan Load is left out, and no Fitness yet shows none", () => {
+  const steady = {
+    date: "2026-12-15",
+    name: "Steady",
+    text: "-60m 60%",
+    load: null,
+  };
+  for (const narrow of [false, true]) {
+    const html = calendarMarkup({
+      narrow,
+      accountRange: { rides: [ride("a", 8)], plans: [later, steady] },
+    });
+    expect(heading(html, "2026-12-14")).toBe("2h00m planned Load 80");
+    const none = calendarMarkup({
+      narrow,
+      accountFitness: { days: [] },
+      accountRange: { rides: [ride("a", 8)], plans: [later] },
+    });
+    expect(heading(none, "2026-12-14")).toBe("1h00m planned Load 80");
+  }
+});
+
+it("2415-S4 today's plan adds nothing once today already has Load", () => {
+  const day = {
+    date: "2026-12-19",
+    load: 90,
+    fitness: 67.3,
+    fatigue: 60,
+    form: 7.3,
+  };
+  const f = accountForecastDays(
+    [day],
+    [{ date: "2026-12-19", load: 60 }],
+    "2026-12-19",
+  );
+  const next = f.find((d) => d.date === "2026-12-20");
+  expect(next?.fitness).toBeCloseTo(67.3 * Math.exp(-1 / 42), 9);
+  expect(next?.fatigue).toBeCloseTo(60 * Math.exp(-1 / 7), 9);
 });
