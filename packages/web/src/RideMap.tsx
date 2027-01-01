@@ -1,11 +1,11 @@
 import { QueryClientContext, useQuery } from "@tanstack/react-query";
 import {
-  MAP_ZONE_COLOURS,
   type RouteColouring,
   type RoutePoint,
   readOutdoorRide,
   routeColouring,
   routePoints,
+  ZONES,
 } from "@turbo/core";
 import {
   type ReactNode,
@@ -257,7 +257,7 @@ function RideMapInner({
                 key={l.key}
                 points={l.points}
                 fill="none"
-                stroke={l.zone === null ? "#4aa3a0" : MAP_ZONE_COLOURS[l.zone]}
+                stroke={l.zone === null ? "#4aa3a0" : ZONES[l.zone]?.colour}
                 strokeWidth="5"
                 strokeLinecap="round"
                 strokeLinejoin="round"

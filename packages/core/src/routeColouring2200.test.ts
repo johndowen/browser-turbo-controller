@@ -123,15 +123,6 @@ describe("2200-S1 route colouring", () => {
       stretches: [],
       bounds: null,
     });
-    expect(mod.MAP_ZONE_COLOURS).toEqual([
-      "#81b0b0",
-      "#7eb484",
-      "#bda566",
-      "#d39a6a",
-      "#e18d8d",
-      "#be98dc",
-      "#e481b6",
-    ]);
   });
 });
 

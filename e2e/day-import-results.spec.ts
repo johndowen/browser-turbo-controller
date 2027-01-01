@@ -769,7 +769,12 @@ for (const width of [390, 1280]) {
     await expect(map.getByRole("status")).toHaveText(PLAIN_TEXT);
     await expect
       .poll(() => strokes(page))
-      .toEqual(["#81b0b0", "#d39a6a", "#be98dc", "#e481b6"]);
+      .toEqual([
+        "var(--color-zone-1)",
+        "var(--color-zone-4)",
+        "var(--color-zone-6)",
+        "var(--color-zone-7)",
+      ]);
     await expect(map.locator(".maplibregl-canvas")).toHaveCount(0);
     await expect(
       map.getByText("OpenFreeMap © OpenMapTiles Data from OpenStreetMap"),
@@ -785,7 +790,12 @@ for (const width of [390, 1280]) {
     await map.getByRole("button", { name: "30 s", exact: true }).click();
     await expect
       .poll(() => strokes(page))
-      .toEqual(["#81b0b0", "#7eb484", "#bda566", "#d39a6a"]);
+      .toEqual([
+        "var(--color-zone-1)",
+        "var(--color-zone-2)",
+        "var(--color-zone-3)",
+        "var(--color-zone-4)",
+      ]);
     expect(await layoutFaults(page)).toEqual([]);
   });
 }
@@ -805,7 +815,12 @@ test("2202-S3 the route shows without streets when the map code is not on the de
   await expect(map.getByRole("status")).toHaveText(PLAIN_TEXT);
   await expect
     .poll(() => strokes(page))
-    .toEqual(["#81b0b0", "#d39a6a", "#be98dc", "#e481b6"]);
+    .toEqual([
+      "var(--color-zone-1)",
+      "var(--color-zone-4)",
+      "var(--color-zone-6)",
+      "var(--color-zone-7)",
+    ]);
   expect(seen.tiles).toEqual([]);
 });
 
@@ -843,9 +858,9 @@ const chartCount = (page: Page, hex: string) =>
     return n;
   }, hex);
 
-const zoneCounts = async (page: Page, old: string) => ({
-  z1: (await chartCount(page, "#3d8685")) >= 20,
-  z7: (await chartCount(page, "#d63d8f")) >= 20,
+const zoneCounts = async (page: Page, old: string, z1: string, z7: string) => ({
+  z1: (await chartCount(page, z1)) >= 20,
+  z7: (await chartCount(page, z7)) >= 20,
   old: await chartCount(page, old),
 });
 
@@ -859,7 +874,7 @@ test("2227-S1 the power line is drawn in zone colours in both themes at 390", as
   await openRideByName(page, "Burst ride");
   await expect(page.locator(".history-chart canvas")).toBeVisible();
   await expect
-    .poll(() => zoneCounts(page, "#7c9cff"))
+    .poll(() => zoneCounts(page, "#7c9cff", "#9aa3b2", "#c77dff"))
     .toEqual({ z1: true, z7: true, old: 0 });
   await expect(page.locator(".history-chart .u-legend")).toContainText(
     "Heart rate",
@@ -868,7 +883,7 @@ test("2227-S1 the power line is drawn in zone colours in both themes at 390", as
     document.documentElement.setAttribute("data-theme", "light"),
   );
   await expect
-    .poll(() => zoneCounts(page, "#2849c9"))
+    .poll(() => zoneCounts(page, "#2849c9", "#768194", "#8a3fd1"))
     .toEqual({ z1: true, z7: true, old: 0 });
   expect(await layoutFaults(page)).toEqual([]);
 });
@@ -1178,7 +1193,12 @@ for (const [width, height] of [[1280, 180]] as const) {
           .locator("svg.calendar-route polyline")
           .evaluateAll((els) => els.map((e) => e.getAttribute("stroke"))),
       )
-      .toEqual(["#81b0b0", "#7eb484", "#bda566", "#d39a6a"]);
+      .toEqual([
+        "var(--color-zone-1)",
+        "var(--color-zone-2)",
+        "var(--color-zone-3)",
+        "var(--color-zone-4)",
+      ]);
     const route = card.getByRole("img", { name: "Route, coloured by Zone" });
     await expect(route).toHaveCount(1);
     await expect(card.locator("svg.calendar-graph")).toHaveCount(0);
@@ -1194,7 +1214,7 @@ for (const [width, height] of [[1280, 180]] as const) {
       await flat
         .locator("svg.calendar-graph rect")
         .evaluateAll((els) => els.map((e) => e.getAttribute("fill"))),
-    ).toEqual(["#3d8685", "#388b42"]);
+    ).toEqual(["var(--color-zone-1)", "var(--color-zone-2)"]);
     expect(requests.filter((u) => /[?&](stored|ride)=/.test(u))).toEqual([]);
     expect(seen.code).toEqual([]);
     expect(seen.tiles).toEqual([]);
@@ -1229,7 +1249,12 @@ const streetRides = () => [
   },
 ];
 
-const burstStrokes = ["#81b0b0", "#7eb484", "#bda566", "#d39a6a"];
+const burstStrokes = [
+  "var(--color-zone-1)",
+  "var(--color-zone-2)",
+  "var(--color-zone-3)",
+  "var(--color-zone-4)",
+];
 
 test("2216-S1 a phone outdoor Ride card shows a still street map of its route", async ({
   page,
@@ -1703,13 +1728,13 @@ for (const width of [390, 1280]) {
         ),
       )
       .toEqual([
-        "rgb(129, 176, 176)",
-        "rgb(126, 180, 132)",
-        "rgb(189, 165, 102)",
-        "rgb(211, 154, 106)",
-        "rgb(225, 141, 141)",
-        "rgb(190, 152, 220)",
-        "rgb(228, 129, 182)",
+        "rgb(154, 163, 178)",
+        "rgb(47, 143, 255)",
+        "rgb(62, 207, 122)",
+        "rgb(255, 217, 59)",
+        "rgb(255, 138, 31)",
+        "rgb(240, 50, 74)",
+        "rgb(199, 125, 255)",
       ]);
     await expect
       .poll(() =>

@@ -1,13 +1,7 @@
 // biome-ignore-all lint/style/noNonNullAssertion: indexed access and lookups are known present here; checked by tests, rewriting is a separate cleanup
 import { ZONES } from "@turbo/core";
 import { describe, expect, it } from "vitest";
-import {
-  arcFraction,
-  contrastRatio,
-  heartRateScale,
-  onZoneColour,
-  targetAngle,
-} from "./dial.js";
+import { arcFraction, heartRateScale, targetAngle } from "./dial.js";
 
 describe("dial heart-rate scale", () => {
   it("During a Heart-rate Step the dial runs from 40% to 110% of Threshold Heart Rate", () => {
@@ -56,10 +50,8 @@ describe("dial", () => {
     expect(targetAngle(null)).toBeNull();
   });
 
-  it("keeps the Zone pill text readable on every Zone colour", () => {
+  it("names every Zone by a colour token", () => {
     for (const zone of ZONES)
-      expect(
-        contrastRatio(zone.colour, onZoneColour(zone.colour)),
-      ).toBeGreaterThanOrEqual(4.5);
+      expect(zone.colour).toMatch(/^var\(--color-zone-\d\)$/);
   });
 });

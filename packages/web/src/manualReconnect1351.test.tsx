@@ -425,12 +425,12 @@ describe("2395 the screen says btc is reconnecting", () => {
     m.sim.turbo.setPedalling(true);
     await m.advance(1000);
     expect(m.ride.state.phase).toBe("riding");
-    expect(WHATS_NEW[4]).toEqual({
+    expect(WHATS_NEW[5]).toEqual({
       id: "turbo-drop-carries-on",
       date: "2027-01-01",
       kind: "fix",
       title: "A Ride carries on after a Turbo drop",
-      text: "When the Turbo's connection drops, btc reconnects it and the Ride carries on as soon as you pedal.",
+      text: "If the Turbo drops, btc reconnects and the Ride carries on when you pedal.",
     });
   });
 });

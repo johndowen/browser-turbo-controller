@@ -53,6 +53,14 @@
 :root:not([data-theme]),
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --color-zone-1: #9aa3b2;
+  --color-zone-2: #2f8fff;
+  --color-zone-3: #3ecf7a;
+  --color-zone-ss: #a8e63c;
+  --color-zone-4: #ffd93b;
+  --color-zone-5: #ff8a1f;
+  --color-zone-6: #f0324a;
+  --color-zone-7: #c77dff;
   --color-bg: #0f1115;
   --color-card: #171a23;
   --color-map-glass: rgba(23, 26, 35, 0.85);
@@ -90,6 +98,14 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
+  --color-zone-1: #768194;
+  --color-zone-2: #1a62d6;
+  --color-zone-3: #149353;
+  --color-zone-ss: #748800;
+  --color-zone-4: #ecb400;
+  --color-zone-5: #d75900;
+  --color-zone-6: #a8122a;
+  --color-zone-7: #8a3fd1;
   --color-bg: #f6f7fa;
   --color-card: #ffffff;
   --color-map-glass: rgba(255, 255, 255, 0.85);

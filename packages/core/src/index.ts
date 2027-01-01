@@ -306,7 +306,6 @@ export * from "./rideSuggestions.js";
 export * from "./rideSync.js";
 export * from "./ridesModule.js";
 export {
-  MAP_ZONE_COLOURS,
   type RouteColouring,
   type RoutePoint,
   type RouteShapePoint,

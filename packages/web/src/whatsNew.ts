@@ -9,43 +9,50 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "9f595c179d9d86708459c54b935b8aebf82c6c2bbd9828a522de1120514760f8";
+  "c5b17b051fa5d4ff2db1738cd998c363125ae32b23c05ee2b3b5f734be8ac58a";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "zone-colours-per-mode",
+    date: "2027-01-01",
+    kind: "feature",
+    title: "Clearer zone colours",
+    text: "Zone colours are brighter and easier to tell apart, in light and dark mode.",
+  },
   {
     id: "calendar-ride-today-only",
     date: "2027-01-01",
     kind: "feature",
     title: "Ride is on today's Workout only",
-    text: "Only today's planned Workout has a Ride button, and each coming week's heading shows just its dates, time, Load and Fitness.",
+    text: "Only today's Workout has a Ride button.",
   },
   {
     id: "calendar-week-predictions",
     date: "2027-01-01",
     kind: "feature",
     title: "What each coming week will do",
-    text: "Each coming week on the Calendar shows its planned time, its Load and the Fitness you will have at its end if you ride every Workout.",
+    text: "Each coming week shows its planned time, Load and the Fitness you will reach.",
   },
   {
     id: "calendar-short-planned-days",
     date: "2027-01-01",
     kind: "feature",
     title: "Shorter planned days",
-    text: "A planned day now shows only its Ride button; move it to another day or remove it from the day's ⋯ menu.",
+    text: "Move or remove a planned day from its ⋯ menu.",
   },
   {
     id: "calendar-coming-weeks",
     date: "2027-01-01",
     kind: "feature",
     title: "See your coming weeks on the Calendar",
-    text: "Swipe down on the Calendar to see every coming week you have planned, right up to the last one.",
+    text: "Swipe down on the Calendar to see every week you have planned.",
   },
   {
     id: "turbo-drop-carries-on",
     date: "2027-01-01",
     kind: "fix",
     title: "A Ride carries on after a Turbo drop",
-    text: "When the Turbo's connection drops, btc reconnects it and the Ride carries on as soon as you pedal.",
+    text: "If the Turbo drops, btc reconnects and the Ride carries on when you pedal.",
   },
   {
     id: "ai-tools-remove-plan",

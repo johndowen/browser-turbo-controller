@@ -1,8 +1,4 @@
-import {
-  MAP_ZONE_COLOURS,
-  type RouteColouring,
-  type RoutePoint,
-} from "@turbo/core";
+import { type RouteColouring, type RoutePoint, ZONES } from "@turbo/core";
 import {
   GeoJSONSource,
   Map as MapLibreMap,
@@ -12,6 +8,7 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import { resolveColour } from "./zoneColour.js";
 
 setWorkerUrl(workerUrl);
 
@@ -23,7 +20,7 @@ const routeData = (colouring: RouteColouring, plainColour: string) => ({
       colour:
         s.zone === null
           ? plainColour
-          : (MAP_ZONE_COLOURS[s.zone] ?? plainColour),
+          : resolveColour(ZONES[s.zone]?.colour ?? plainColour) || plainColour,
     },
     geometry: { type: "LineString" as const, coordinates: s.points },
   })),
