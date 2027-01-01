@@ -640,6 +640,9 @@
   font-weight: 700;
   color: var(--color-text);
   border: 1px solid var(--zone);
+  box-shadow:
+    0 0 0 1px var(--zone-edge, transparent),
+    inset 0 0 0 1px var(--zone-edge, transparent);
 }
 .power-profile__plot {
   position: relative;

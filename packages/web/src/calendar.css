@@ -556,6 +556,7 @@ html:has(.calendar-weeks) {
   align-self: stretch;
   border-radius: var(--radius-sm);
   background: var(--zone);
+  box-shadow: inset 0 0 0 1px var(--zone-edge, transparent);
 }
 .calendar-row__bar--plain {
   background: var(--color-track);
@@ -580,6 +581,7 @@ html:has(.calendar-weeks) {
 }
 .calendar-row[data-zone="Z4"] {
   --zone: var(--color-zone-4);
+  --zone-edge: var(--color-zone-4-edge);
 }
 .calendar-row[data-zone="Z5"] {
   --zone: var(--color-zone-5);

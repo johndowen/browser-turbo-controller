@@ -12,7 +12,7 @@ import {
 } from "./dial.js";
 import { type DistanceView, nextDistanceView } from "./distanceSetting.js";
 import { Icon } from "./icons.js";
-import { resolveColour } from "./zoneColour.js";
+import { resolveColour, zoneEdge } from "./zoneColour.js";
 
 export const PLACEHOLDER = "–";
 
@@ -385,6 +385,16 @@ export function PowerDial({
             strokeDasharray={arc(RING_SWEEP * RING_LENGTH)}
           />
           <circle
+            data-ring="power-edge"
+            cx="110"
+            cy="110"
+            r={RING_RADIUS}
+            strokeOpacity={filled > 0 ? 1 : 0}
+            stroke={zoneEdge(zone?.colour ?? "")}
+            strokeWidth="18"
+            strokeDasharray={arc(filled)}
+          />
+          <circle
             data-ring="power"
             cx="110"
             cy="110"
@@ -500,6 +510,7 @@ function ZonePill({
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     ref.current?.style.setProperty("--zone-bg", colour);
+    ref.current?.style.setProperty("--zone-edge", zoneEdge(colour));
     const hex = resolveColour(colour);
     ref.current?.style.setProperty(
       "--zone-fg",

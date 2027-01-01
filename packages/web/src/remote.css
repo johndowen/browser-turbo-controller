@@ -105,7 +105,16 @@
 }
 :root[data-theme="light"] .remote-readouts__watts {
   color: var(--color-text);
-  text-decoration: underline var(--zone-colour, transparent);
+  position: relative;
+}
+:root[data-theme="light"] .remote-readouts__watts::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -0.1em;
+  height: 0.08em;
+  background: var(--zone-colour, transparent);
+  box-shadow: inset 0 0 0 1px var(--zone-edge, transparent);
 }
 .remote-readouts__unit {
   font-size: var(--text-xl);

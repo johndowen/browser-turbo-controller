@@ -18,6 +18,7 @@ import {
 import { storedRideQuery } from "./accountAnswers.js";
 import { useAccountAuth } from "./accountAuth.js";
 import type { RouteMapHandle } from "./routeMap.js";
+import { zoneEdge } from "./zoneColour.js";
 
 const themeNow = (): "dark" | "light" =>
   document.documentElement.getAttribute("data-theme") === "light"
@@ -35,6 +36,32 @@ export function nearestIndex(values: readonly number[], at: number): number {
     }
   });
   return best;
+}
+
+export function EdgePath({
+  lines,
+}: {
+  lines: readonly { zone: number | null; points: string }[];
+}) {
+  const edged = lines.filter(
+    (l) =>
+      l.zone !== null &&
+      zoneEdge(ZONES[l.zone]?.colour ?? "") !== "transparent",
+  );
+  if (edged.length === 0) return null;
+  return (
+    <path
+      d={edged
+        .map((l) => `M${l.points.trim().split(/\s+/).join(" L")}`)
+        .join(" ")}
+      fill="none"
+      stroke="var(--color-zone-4-edge)"
+      strokeWidth="7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      vectorEffect="non-scaling-stroke"
+    />
+  );
 }
 
 export function plainRoute(
@@ -252,6 +279,7 @@ function RideMapInner({
               if (p) onPick(p.at);
             }}
           >
+            <EdgePath lines={plain.lines} />
             {plain.lines.map((l) => (
               <polyline
                 key={l.key}

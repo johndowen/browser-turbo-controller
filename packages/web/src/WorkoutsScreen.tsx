@@ -41,6 +41,7 @@ import {
 import "./workouts.css";
 import { CreatedWith } from "./CreatedWith.js";
 import { Button, Card, Chip, EmptyState } from "./components.js";
+import { zoneEdge } from "./zoneColour.js";
 
 export { CLEARED_FILTERS, type Source };
 
@@ -142,7 +143,10 @@ function WorkoutCard({
           {zone ? (
             <span
               className="wk-zone-pill"
-              ref={(el) => el?.style.setProperty("--zone", zone.colour)}
+              ref={(el) => {
+                el?.style.setProperty("--zone", zone.colour);
+                el?.style.setProperty("--zone-edge", zoneEdge(zone.colour));
+              }}
             >
               {zone.name}
             </span>

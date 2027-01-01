@@ -1,7 +1,7 @@
 // biome-ignore-all lint/style/noNonNullAssertion: colour maths on known-present tokens; checked by the tests
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { resolveTheme, THEME_CHOICES, type Theme } from "@turbo/core";
+import { resolveTheme, THEME_CHOICES, type Theme, ZONES } from "@turbo/core";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, DARK, LIGHT } from "./dial.js";
 import { META_COLOURS, THEME_STORAGE_KEY } from "./theme.js";
@@ -125,7 +125,7 @@ describe("2432 zone colours", () => {
       /\.wk-zone-pill \{[^}]*color: var\(--color-text\);[^}]*border: 1px solid var\(--zone\);/,
     );
     expect(read("./remote.css")).toMatch(
-      /:root\[data-theme="light"\] \.remote-readouts__watts \{[^}]*color: var\(--color-text\);[^}]*text-decoration: underline var\(--zone-colour, transparent\);/,
+      /:root\[data-theme="light"\] \.remote-readouts__watts \{[^}]*color: var\(--color-text\);/,
     );
   });
 
@@ -182,5 +182,70 @@ describe("2432 zone colours", () => {
     expect(files.filter((f) => old.test(rf(f, "utf8")))).toEqual([]);
     const core = await import("@turbo/core");
     expect(Object.keys(core)).not.toContain("MAP_ZONE_COLOURS");
+  });
+});
+
+const zoneColourModule: { zoneEdge?: (colour: string) => string } =
+  await import("./zoneColour.js").catch(() => ({}));
+const ruleBody = (file: string, selector: string): string => {
+  const src = read(file);
+  const at = src.indexOf(`${selector} {`);
+  return at < 0 ? "" : src.slice(at, src.indexOf("}", at));
+};
+
+describe("2440-S1 Threshold marks get a thin darker edge in light mode", () => {
+  it("2440-S1 the light edge is #a17a00, dark has none, and only Threshold answers with it", () => {
+    const edge = (theme: Theme) => {
+      const block =
+        new RegExp(`:root\\[data-theme="${theme}"\\][^{]*\\{([^}]*)\\}`).exec(
+          css,
+        )?.[1] ?? "";
+      return /--color-zone-4-edge:\s*([^;]+);/.exec(block)?.[1]?.trim();
+    };
+    expect(edge("dark")).toBe("transparent");
+    expect(edge("light")).toBe("#a17a00");
+    expect(
+      ["card", "track", "bg"].map(
+        (n) =>
+          Math.round(contrastRatio("#a17a00", token("light", n)) * 100) / 100,
+      ),
+    ).toEqual([3.96, 3.03, 3.7]);
+    const zoneEdge = zoneColourModule.zoneEdge ?? (() => "missing");
+    expect(
+      [...ZONES.map((z) => z.colour), "var(--color-zone-ss)"].map((c) =>
+        zoneEdge(c),
+      ),
+    ).toEqual([
+      "transparent",
+      "transparent",
+      "transparent",
+      "var(--color-zone-4-edge)",
+      "transparent",
+      "transparent",
+      "transparent",
+      "transparent",
+    ]);
+  });
+  it("2440-S3 the zone bars, pills and remote watts draw the edge from --zone-edge", () => {
+    const inset = "box-shadow: inset 0 0 0 1px var(--zone-edge, transparent);";
+    expect(ruleBody("./history.css", ".ride-zones-fill")).toContain(inset);
+    expect(ruleBody("./ride.css", ".ride-zone")).toContain(inset);
+    expect(ruleBody("./calendar.css", ".calendar-row__bar")).toContain(inset);
+    expect(
+      ruleBody("./calendar.css", '.calendar-row[data-zone="Z4"]'),
+    ).toContain("--zone-edge: var(--color-zone-4-edge);");
+    const pill = ruleBody("./workouts.css", ".wk-zone-pill").replace(
+      /\s+/g,
+      " ",
+    );
+    expect(pill).toContain(
+      "box-shadow: 0 0 0 1px var(--zone-edge, transparent), inset 0 0 0 1px var(--zone-edge, transparent);",
+    );
+    const watts = ruleBody(
+      "./remote.css",
+      ':root[data-theme="light"] .remote-readouts__watts::after',
+    );
+    expect(watts).toContain("background: var(--zone-colour, transparent);");
+    expect(watts).toContain(inset);
   });
 });
