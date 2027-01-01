@@ -708,3 +708,45 @@ describe("1935-S2 unreadable activities", () => {
     });
   });
 });
+
+describe("2388 account Rides", () => {
+  it("2388-S1 an activity whose start matches a Ride on the account is recorded, not downloaded", async () => {
+    const store = memoryRideFileStore();
+    const { source, downloads } = fake([day(1), day(2)]);
+    const r = await syncIntervalsIcu(RANGE, CREDS, source, THRESHOLDS, store, {
+      accountRides: async () => [{ startedAt: day(1).startedAt + 60_000 }],
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(
+      r.activities.map((a) => [
+        a.id,
+        a.status,
+        "message" in a ? a.message : undefined,
+      ]),
+    ).toEqual([
+      ["a1", "recorded", "Already in the app"],
+      ["a2", "imported", undefined],
+    ]);
+    expect(downloads).toEqual(["a2"]);
+    expect(await listRides(store)).toHaveLength(1);
+  });
+
+  it("2388-S2 an account that cannot be read brings in nothing", async () => {
+    const store = memoryRideFileStore();
+    const { source, downloads } = fake([day(1), day(2)]);
+    const r = await syncIntervalsIcu(RANGE, CREDS, source, THRESHOLDS, store, {
+      accountRides: async () => {
+        throw new Error("503");
+      },
+    });
+    expect(r).toEqual({
+      ok: false,
+      reason: "network",
+      message:
+        "Could not read the Rides on your account, so nothing was brought in. Check your connection and try again.",
+    });
+    expect(downloads).toEqual([]);
+    expect(await listRides(store)).toHaveLength(0);
+  });
+});

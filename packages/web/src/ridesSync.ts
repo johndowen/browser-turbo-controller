@@ -29,6 +29,7 @@ import {
 } from "@turbo/core";
 import { markAnswersStale, refreshAnswers } from "./accountAnswers.js";
 import type { AccountBestsAnswer } from "./accountBests.js";
+import { accountEnabled, loadAuth } from "./auth.js";
 import type { FinishSent } from "./finishSave.js";
 import type { AccountBandRide } from "./loadBaseline.js";
 import type { RunnerOptions } from "./syncRunner.js";
@@ -518,6 +519,13 @@ export function startRidesSync(
     syncIntervalsIcu(range, credentials, source, thresholds, screens, {
       ...sync,
       isDeleted: (id) => rides.isDeleted(id),
+      accountRides: async () => {
+        if (!(options.enabled ?? accountEnabled)()) return [];
+        const client = await (options.load ?? loadAuth)();
+        const token = await client.token();
+        if (!client.user() || !token) return [];
+        return httpRecordsClient(token, options.fetcher).list();
+      },
     });
   importer = (found, thresholds) =>
     importFitFilesOnce(
