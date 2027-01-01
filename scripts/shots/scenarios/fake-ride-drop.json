@@ -76,9 +76,6 @@
       "shot": "fake-ride-recovered"
     },
     {
-      "click": "Resume"
-    },
-    {
       "wait": 1500
     },
     {

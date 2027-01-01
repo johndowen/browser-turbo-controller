@@ -184,9 +184,9 @@ function status(state: RideState): string {
         case "stopped-pedalling":
           return "Paused: you stopped pedalling. The Ride carries on when you pedal.";
         case "turbo-disconnected":
-          return state.turbo === "dropped"
-            ? "Paused: the Turbo disconnected"
-            : "Paused: the Turbo is back. The Ride carries on when you pedal.";
+          if (state.turbo === "dropped")
+            return "Paused: the Turbo disconnected";
+          return "Paused: the Turbo is back. The Ride carries on when you pedal.";
         case "crash-recovery":
           return recoveredStatus(state).text;
         default:
