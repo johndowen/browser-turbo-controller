@@ -1,6 +1,6 @@
 import { type RouteColouring, type RouteShapePoint, ZONES } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
-import { plainRoute } from "./RideMap.js";
+import { EdgePath, plainRoute } from "./RideMap.js";
 
 const MAP_TRIES = 3;
 
@@ -46,6 +46,7 @@ export function RouteShape({ points }: { points: readonly RouteShapePoint[] }) {
       role="img"
       aria-label="Route, coloured by Zone"
     >
+      <EdgePath lines={plain.lines} />
       {plain.lines.map((l) => (
         <polyline
           key={l.key}

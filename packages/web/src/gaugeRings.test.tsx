@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import { RouteShape } from "./CardRouteMap.js";
 import { PowerDial } from "./RideReadouts.js";
 
 const SCALE = { min: 60, max: 165 };
@@ -113,4 +115,66 @@ it("1021-S5 power Step: outer ring on the 0 to 350 W scale in the Zone colour, t
   expect(html).toContain("rotate(");
   expect(html).toMatch(/<output[^>]*>175<\/output>/);
   expect(html.replace(/<[^>]*>/g, "")).toContain("Z3 Tempo");
+});
+
+it("2440-S2 the dial and route draw a Threshold edge under the colour, none for other Zones", () => {
+  const dial = (zone: { id: string; name: string; colour: string }) =>
+    renderToStaticMarkup(
+      <PowerDial
+        power={200}
+        target={210}
+        finished={false}
+        rings={null}
+        zone={zone}
+      />,
+    );
+  const z4 = dial({
+    id: "Z4",
+    name: "Threshold",
+    colour: "var(--color-zone-4)",
+  });
+  const edge = z4.match(/<circle[^>]*data-ring="power-edge"[^>]*>/)?.[0] ?? "";
+  expect(edge).toContain('stroke="var(--color-zone-4-edge)"');
+  expect(edge).toContain('stroke-width="18"');
+  expect(z4.indexOf('data-ring="power-edge"')).toBeGreaterThanOrEqual(0);
+  expect(z4.indexOf('data-ring="power-edge"')).toBeLessThan(
+    z4.indexOf('data-ring="power"'),
+  );
+  expect(
+    dial({ id: "Z2", name: "Endurance", colour: "var(--color-zone-2)" }).match(
+      /<circle[^>]*data-ring="power-edge"[^>]*>/,
+    )?.[0],
+  ).toContain('stroke="transparent"');
+  const route = renderToStaticMarkup(
+    <RouteShape
+      points={[
+        [0, 0, 1],
+        [1, 1, 1],
+        [2, 2, 3],
+        [3, 3, 3],
+      ]}
+    />,
+  );
+  expect(route.match(/<path/g)?.length).toBe(1);
+  expect(route).toContain('stroke="var(--color-zone-4-edge)"');
+  expect(route).toContain('stroke-width="7"');
+  expect(route.indexOf("<path")).toBeLessThan(route.indexOf("<polyline"));
+  expect(
+    renderToStaticMarkup(
+      <RouteShape
+        points={[
+          [0, 0, 1],
+          [1, 1, 1],
+        ]}
+      />,
+    ),
+  ).not.toContain("<path");
+  expect(
+    readFileSync(new URL("./components.css", import.meta.url), "utf8").replace(
+      /\s+/g,
+      " ",
+    ),
+  ).toContain(
+    '[fill="var(--color-zone-4)"] { stroke: var(--color-zone-4-edge); stroke-width: 2px; paint-order: stroke; vector-effect: non-scaling-stroke; }',
+  );
 });

@@ -54,7 +54,7 @@ import { useRideActions } from "./rideActions.js";
 import type { AccountRideAnswer } from "./ridesSync.js";
 import { SyncDot, syncChipText } from "./SyncDot.js";
 import { shownError } from "./storage.js";
-import { resolveColour } from "./zoneColour.js";
+import { resolveColour, zoneEdge } from "./zoneColour.js";
 
 const num = (v: number | null, digits = 0) =>
   v === null ? "-" : v.toFixed(digits);
@@ -351,6 +351,7 @@ function ZoneList({
                 ref={(el) => {
                   el?.style.setProperty("--zone-share", `${share}%`);
                   el?.style.setProperty("--zone-colour", zone.colour);
+                  el?.style.setProperty("--zone-edge", zoneEdge(zone.colour));
                 }}
               />
             </span>{" "}
@@ -927,6 +928,7 @@ function AnalysisChart({
             width: 3,
             points: { show: false },
             spanGaps: false,
+            ...(a.ftp > 0 ? { paths: edgedPaths(a.ftp) } : {}),
           },
           {
             label: "Heart rate",
@@ -1006,8 +1008,32 @@ function AnalysisChart({
   );
 }
 
-function zoneGradient(u: uPlot, ftp: number): string | CanvasGradient {
-  const fallback = resolveColour(ZONES[0]?.colour ?? "");
+function edgedPaths(ftp: number): uPlot.Series.PathBuilder {
+  const linear = uPlot.paths?.linear?.();
+  return (u, si, i0, i1) => {
+    const built = linear ? linear(u, si, i0, i1) : null;
+    if (built?.stroke instanceof Path2D) {
+      u.ctx.save();
+      u.ctx.lineWidth = 5 * (uPlot.pxRatio ?? 1);
+      u.ctx.lineJoin = "round";
+      u.ctx.strokeStyle = zoneGradient(u, ftp, true);
+      u.ctx.stroke(built.stroke);
+      u.ctx.restore();
+    }
+    return built;
+  };
+}
+
+function zoneGradient(
+  u: uPlot,
+  ftp: number,
+  edge = false,
+): string | CanvasGradient {
+  const pick = (k: number) => {
+    const colour = ZONES[k]?.colour ?? "";
+    return resolveColour(edge ? zoneEdge(colour) : colour);
+  };
+  const fallback = pick(0);
   const { min, max } = u.scales.y ?? {};
   if (
     typeof min !== "number" ||
@@ -1025,9 +1051,9 @@ function zoneGradient(u: uPlot, ftp: number): string | CanvasGradient {
   g.addColorStop(0, fallback);
   ZONE_EDGES.forEach((p, k) => {
     const o = off((ftp * p) / 100);
-    g.addColorStop(o, resolveColour(ZONES[k]?.colour ?? "") || fallback);
-    g.addColorStop(o, resolveColour(ZONES[k + 1]?.colour ?? "") || fallback);
+    g.addColorStop(o, pick(k) || fallback);
+    g.addColorStop(o, pick(k + 1) || fallback);
   });
-  g.addColorStop(1, resolveColour(ZONES[6]?.colour ?? "") || fallback);
+  g.addColorStop(1, pick(6) || fallback);
   return g;
 }

@@ -8,3 +8,9 @@ export function resolveColour(colour: string): string {
     .getPropertyValue(name)
     .trim();
 }
+
+export function zoneEdge(colour: string): string {
+  return colour === "var(--color-zone-4)"
+    ? "var(--color-zone-4-edge)"
+    : "transparent";
+}

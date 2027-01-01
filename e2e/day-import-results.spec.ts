@@ -710,6 +710,61 @@ const strokes = (page: Page) =>
     .locator("svg.ride-map-plain polyline")
     .evaluateAll((els) => els.map((e) => e.getAttribute("stroke")));
 
+test("2440-S4 a Threshold ride keeps its yellow edge only in light mode", async ({
+  page,
+}) => {
+  await mapSetUp(page, [
+    {
+      id: "threshold",
+      name: "Threshold ride",
+      at: START_MS,
+      lines: outdoorLines(START_MS, {
+        power: 200,
+        heartRate: 150,
+        positioned: true,
+        finish: 100,
+      }),
+    },
+  ]);
+  await page.route("https://tiles.openfreemap.org/**", (route) =>
+    route.abort(),
+  );
+  await page.setViewportSize({ width: 390, height: 800 });
+  await completeSetup(page);
+  await page.getByRole("button", { name: "Calendar" }).first().click();
+  await openRideByName(page, "Threshold ride");
+  const path = page.locator("svg.ride-map-plain path");
+  const bar = page
+    .getByRole("list", { name: "Time in power zones" })
+    .locator(".ride-zones-fill")
+    .nth(3);
+  await expect
+    .poll(() => chartCount(page, "#ffd93b"))
+    .toBeGreaterThanOrEqual(100);
+  expect(await chartCount(page, "#a17a00")).toBe(0);
+  await expect(path).toHaveCount(1);
+  await expect(path).toHaveCSS("stroke", "rgba(0, 0, 0, 0)");
+  await expect(bar).toHaveCSS(
+    "box-shadow",
+    "rgba(0, 0, 0, 0) 0px 0px 0px 1px inset",
+  );
+  await page.evaluate(() =>
+    document.documentElement.setAttribute("data-theme", "light"),
+  );
+  await expect
+    .poll(() => chartCount(page, "#ecb400"))
+    .toBeGreaterThanOrEqual(100);
+  await expect
+    .poll(() => chartCount(page, "#a17a00"))
+    .toBeGreaterThanOrEqual(100);
+  await expect(path).toHaveCSS("stroke", "rgb(161, 122, 0)");
+  await expect(bar).toHaveCSS(
+    "box-shadow",
+    "rgb(161, 122, 0) 0px 0px 0px 1px inset",
+  );
+  expect(await layoutFaults(page)).toEqual([]);
+});
+
 for (const width of [390, 1280]) {
   test(`2202-S2 the average switch recolours the route on the same map at ${width}`, async ({
     page,

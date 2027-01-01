@@ -7,6 +7,7 @@ import {
 } from "@turbo/core";
 import { useLayoutEffect, useRef } from "react";
 import { PLACEHOLDER, ReadoutTile } from "./RideReadouts.js";
+import { zoneEdge } from "./zoneColour.js";
 
 export const STALE_AFTER_MS = 3000;
 
@@ -52,8 +53,13 @@ export function RemoteReadouts({
   const big = useRef<HTMLOutputElement>(null);
   const colour = remoteReadoutColour(readings);
   useLayoutEffect(() => {
-    if (colour) big.current?.style.setProperty("--zone-colour", colour);
-    else big.current?.style.removeProperty("--zone-colour");
+    if (colour) {
+      big.current?.style.setProperty("--zone-colour", colour);
+      big.current?.style.setProperty("--zone-edge", zoneEdge(colour));
+    } else {
+      big.current?.style.removeProperty("--zone-colour");
+      big.current?.style.removeProperty("--zone-edge");
+    }
   }, [colour]);
   const watts = readings?.power ?? null;
   const target = readings?.target ?? null;

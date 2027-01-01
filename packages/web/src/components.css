@@ -494,3 +494,10 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+[fill="var(--color-zone-4)"] {
+  stroke: var(--color-zone-4-edge);
+  stroke-width: 2px;
+  paint-order: stroke;
+  vector-effect: non-scaling-stroke;
+}
