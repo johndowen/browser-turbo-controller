@@ -457,3 +457,62 @@ describe("1824-S3 the Calendar says when the Planned Workouts fall short of the 
       expect(other).not.toContain("calendar-peak-reach");
   });
 });
+
+const calendarMarkup = (props: Record<string, unknown>) =>
+  renderToStaticMarkup(
+    <CalendarView
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
+      library={library}
+      refreshKey={0}
+      startingForm={{ fitness: 70, fatigue: 70, asOf: "2026-11-01" }}
+      onOpenSettings={() => undefined}
+      onStartRide={() => undefined}
+      today={TODAY}
+      accountRange={{
+        rides: [ride("a", 8)],
+        plans: [
+          { date: "2026-12-16", name: "Later Plan", text: "x", load: 80 },
+        ],
+      }}
+      accountFitness={{ days: answer }}
+      {...props}
+    />,
+  );
+
+it("2411-S1 the coming weeks show their projection at either width", () => {
+  for (const narrow of [false, true]) {
+    const html = calendarMarkup({ narrow });
+    const from = html.indexOf('data-week-start="2026-12-14"');
+    const to = html.indexOf('data-week-start="2026-12-07"');
+    expect(from).toBeGreaterThan(-1);
+    expect(text(html.slice(from, to))).toContain(
+      "Projected by Sun 20 Dec · Fitness 43.9 · Fatigue 17.7 · Form +24.6",
+    );
+    expect(html.split("Projected by").length - 1).toBe(1);
+  }
+});
+
+it("2411-S3 a Planned Workout's Load is worked out at the Rider's FTP", async () => {
+  const lib = await Library.open(memoryLibraryStore(), () => "id");
+  await lib.setFtp(276);
+  const t = text(
+    calendarMarkup({
+      library: lib,
+      today: "2030-01-06",
+      narrow: false,
+      accountRange: {
+        rides: [],
+        plans: [
+          { date: "2030-01-09", name: "Watts", text: "-60m 250w", load: 99 },
+          { date: "2030-01-10", name: "Steady", text: "-60m 100%", load: null },
+        ],
+      },
+      accountFitness: undefined,
+    }),
+  );
+  expect(t).toContain("Load 82");
+  expect(t).toContain("Load 100");
+  expect(t).not.toContain("Load 99");
+  expect(t).not.toContain("Load: set your FTP");
+});

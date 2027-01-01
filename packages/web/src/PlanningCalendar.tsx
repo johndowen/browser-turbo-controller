@@ -28,7 +28,7 @@ import { WorkoutPicker } from "./WorkoutsScreen.js";
 
 const WEEKS = 3;
 
-function accountProjected(
+export function accountProjected(
   days: readonly FitnessDay[] | undefined,
   plans: readonly { date: string; load: number | null }[],
   weekStart: string,
