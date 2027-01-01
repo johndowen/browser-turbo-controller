@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { createSimulation, RideScreen } from "./RideScreen.js";
 import { fresh } from "./testDevices.js";
+import { WHATS_NEW } from "./whatsNew.js";
 
 class Node_ {
   childNodes: Node_[] = [];
@@ -392,12 +393,44 @@ describe("1351 manual reconnect", () => {
     m.sim.turbo.drop();
     await m.advance(1000);
     expect(m.host.textContent).toContain(
-      "The Turbo disconnected. Reconnect it, then press Resume.",
+      "The Turbo disconnected. btc is reconnecting it…",
     );
     expect(reconnects()).toBe(0);
     m.sim.strap.drop();
     await m.advance(1000);
     expect(reconnects()).toBe(1);
     expect(m.host.textContent).toContain("The Turbo disconnected.");
+  });
+});
+
+describe("2395 the screen says btc is reconnecting", () => {
+  it("2395-S3 the notice and status follow the drop, and pedalling resumes", async () => {
+    const m = await mount();
+    m.sim.turbo.setPedalling(true);
+    m.sim.turbo.setPower(150);
+    await m.advance(1000);
+    m.sim.turbo.drop();
+    await m.advance(1000);
+    expect(m.host.textContent).toContain(
+      "The Turbo disconnected. btc is reconnecting it…",
+    );
+    expect(m.host.textContent).not.toContain("press Resume");
+    m.sim.turbo.setPedalling(false);
+    m.sim.turbo.reconnect();
+    await m.advance(1000);
+    expect(m.host.textContent).toContain(
+      "Paused: the Turbo is back. The Ride carries on when you pedal.",
+    );
+    expect(m.host.textContent).not.toContain("btc is reconnecting it");
+    m.sim.turbo.setPedalling(true);
+    await m.advance(1000);
+    expect(m.ride.state.phase).toBe("riding");
+    expect(WHATS_NEW[0]).toEqual({
+      id: "turbo-drop-carries-on",
+      date: "2027-01-01",
+      kind: "fix",
+      title: "A Ride carries on after a Turbo drop",
+      text: "When the Turbo's connection drops, btc reconnects it and the Ride carries on as soon as you pedal.",
+    });
   });
 });

@@ -1111,7 +1111,11 @@ export class Ride {
     const pedalling = this.isPedalling(turbo);
     if (phase === "paused") {
       this.lowPowerSince = null;
-      if (pedalling && this.s.pauseReason === "stopped-pedalling")
+      if (
+        pedalling &&
+        (this.s.pauseReason === "stopped-pedalling" ||
+          this.s.pauseReason === "turbo-disconnected")
+      )
         this.record({ type: "resume", ts: this.now() });
       return;
     }
