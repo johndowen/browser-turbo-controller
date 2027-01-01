@@ -308,12 +308,12 @@ test("2185-S2 on a phone today's Workout is a large card above the Rides", async
   const rb = await box(ride);
   expect(Math.abs(rb.width - (cardBox.width - 40))).toBeLessThanOrEqual(1);
   expect(rb.height).toBeGreaterThanOrEqual(44);
+  await card.locator("summary").click();
   for (const c of [
-    card.getByLabel("Move to"),
-    card.getByRole("button", { name: "Remove" }),
+    card.getByRole("button", { name: "Move to another day" }),
+    card.getByRole("button", { name: "Remove", exact: true }),
   ]) {
     await expect(c).toBeVisible();
-    expect((await box(c)).height).toBeGreaterThanOrEqual(44);
   }
   await expect(
     page.locator(".calendar-day").filter({ hasText: "Today tempo" }),

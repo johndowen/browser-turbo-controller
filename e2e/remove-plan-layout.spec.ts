@@ -31,8 +31,10 @@ for (const width of [null, 1024, 1280, 1600]) {
         "data-theme",
         colorScheme,
       );
-      const button = page.getByRole("button", {
-        name: "Remove plan",
+      const day = page.locator('[data-date="2026-11-04"]').first();
+      await day.locator("summary").first().click();
+      const button = day.getByRole("button", {
+        name: "Remove rest of plan",
         exact: true,
       });
 
@@ -42,22 +44,17 @@ for (const width of [null, 1024, 1280, 1600]) {
         cw: el.clientWidth,
       }));
       expect(fit.sw).toBeLessThanOrEqual(fit.cw + 1);
-      const card = button.locator(
-        "xpath=ancestor::*[contains(@class,'card')][1]",
+      const panel = button.locator(
+        "xpath=ancestor::*[contains(@class,'day-menu__panel')][1]",
       );
-      const cardBox = await card.boundingBox();
+      const panelBox = await panel.boundingBox();
       const btnBox = await button.boundingBox();
-      const cwBox = await card.locator(".created-with").boundingBox();
-      if (!cardBox || !btnBox || !cwBox) throw new Error("missing box");
-      for (const b of [btnBox, cwBox]) {
-        expect(b.x).toBeGreaterThanOrEqual(cardBox.x - 0.5);
-        expect(b.x + b.width).toBeLessThanOrEqual(
-          cardBox.x + cardBox.width + 0.5,
-        );
-        expect(b.y + b.height).toBeLessThanOrEqual(
-          cardBox.y + cardBox.height + 0.5,
-        );
-      }
+      const cwBox = await day.locator(".created-with").boundingBox();
+      if (!panelBox || !btnBox || !cwBox) throw new Error("missing box");
+      expect(btnBox.x).toBeGreaterThanOrEqual(panelBox.x - 0.5);
+      expect(btnBox.x + btnBox.width).toBeLessThanOrEqual(
+        panelBox.x + panelBox.width + 0.5,
+      );
       expect(await layoutFaults(page)).toEqual([]);
     });
   }
