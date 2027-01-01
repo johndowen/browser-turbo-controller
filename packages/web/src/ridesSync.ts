@@ -33,7 +33,7 @@ import { accountEnabled, loadAuth } from "./auth.js";
 import type { FinishSent } from "./finishSave.js";
 import type { AccountBandRide } from "./loadBaseline.js";
 import type { RunnerOptions } from "./syncRunner.js";
-import { runner, WAITING_SENT_WORDS } from "./syncRunner.js";
+import { runner, WAITING_SENT_WORDS, withTimeout } from "./syncRunner.js";
 
 export { WAITING_SENT_WORDS };
 
@@ -515,17 +515,21 @@ export function startRidesSync(
       }
     return found;
   };
+  const listAccountRides = async () => {
+    if (!(options.enabled ?? accountEnabled)()) return [];
+    const client = await (options.load ?? loadAuth)();
+    const token = await client.token();
+    if (!client.user() || !token) return [];
+    return withTimeout(
+      httpRecordsClient(token, options.fetcher).list(),
+      options.timeoutMs ?? 30_000,
+    );
+  };
   intervals = (range, credentials, source, thresholds, _store, sync) =>
     syncIntervalsIcu(range, credentials, source, thresholds, screens, {
       ...sync,
       isDeleted: (id) => rides.isDeleted(id),
-      accountRides: async () => {
-        if (!(options.enabled ?? accountEnabled)()) return [];
-        const client = await (options.load ?? loadAuth)();
-        const token = await client.token();
-        if (!client.user() || !token) return [];
-        return httpRecordsClient(token, options.fetcher).list();
-      },
+      accountRides: listAccountRides,
     });
   importer = (found, thresholds) =>
     importFitFilesOnce(
@@ -539,13 +543,7 @@ export function startRidesSync(
         if (line === null) return "held";
         return current.addRoute(wire, line);
       },
-      async () => {
-        if (!(options.enabled ?? accountEnabled)()) return [];
-        const client = await (options.load ?? loadAuth)();
-        const token = await client.token();
-        if (!client.user() || !token) return [];
-        return httpRecordsClient(token, options.fetcher).list();
-      },
+      listAccountRides,
     );
   return {
     trigger,

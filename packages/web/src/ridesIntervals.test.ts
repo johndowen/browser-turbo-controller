@@ -291,3 +291,23 @@ it("2388-S5 with accounts off the account is not asked", async () => {
   expect(r.ok && r.activities.map((a) => a.status)).toEqual(["imported"]);
   expect(urls.filter((u) => u === "/api/records-rides")).toEqual([]);
 });
+
+it("2397-S2 an intervals.icu sync gives up when the account does not answer the list of Rides in time", async () => {
+  const api = recordsApi();
+  const hung: typeof fetch = (input, init) => {
+    const url = typeof input === "string" ? input : String(input);
+    return (init?.method ?? "GET") === "GET" && url === "/api/records-rides"
+      ? new Promise<Response>(() => {})
+      : api.fetcher(input, init);
+  };
+  const i = instance({ ...api, fetcher: hung });
+  const started = syncWith(i, [1]);
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(await Promise.race([started, Promise.resolve("pending")])).toEqual({
+    ok: false,
+    reason: "network",
+    message:
+      "Could not read the Rides on your account, so nothing was brought in. Check your connection and try again.",
+  });
+  expect(await i.sync.rides.ids()).toEqual([]);
+});
