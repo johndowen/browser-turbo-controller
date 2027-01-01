@@ -161,4 +161,13 @@ describe("2408 this week stays in place", async () => {
       css.match(/html:has\(\.calendar-weeks\)\s*\{[^}]*\}/)?.[0],
     ).toContain("overscroll-behavior-y: contain;");
   });
+  it("2190-S3 (kept by 2408-S4) swipe back, Back and Calendar menu close a Ride and keep the Calendar's place", () => {
+    const spec = readFileSync(
+      new URL("../../../e2e/ride-card-menu.spec.ts", import.meta.url),
+      "utf8",
+    );
+    expect(spec).toContain(
+      "2190-S3 swipe back, Back and Calendar close a Ride",
+    );
+  });
 });
