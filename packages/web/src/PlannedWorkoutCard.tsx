@@ -194,7 +194,7 @@ export function PlannedWorkoutCard({
       <span>
         {seconds === null ? "–" : formatDuration(seconds)} · {loadWords}
       </span>
-      {onRide ? (
+      {onRide && date === today ? (
         <Button aria-label={`Ride ${plan.name}`} onClick={() => onRide(plan)}>
           Ride
         </Button>

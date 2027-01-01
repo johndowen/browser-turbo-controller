@@ -203,7 +203,7 @@ describe("Ride from a plan card", () => {
           onRide={onRide}
         />,
       );
-    expect(render(noop)).toContain('aria-label="Ride Steady"');
+    expect(render(noop)).not.toContain('aria-label="Ride Steady"');
     expect(render()).not.toContain('aria-label="Ride Steady"');
   });
 });

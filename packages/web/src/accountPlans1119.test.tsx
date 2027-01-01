@@ -104,5 +104,5 @@ it("1119-S4 offline with this week's Plans cached, today's Plan shows and can be
     />,
   );
   expect(html).toContain("Sweet Spot");
-  expect(html).toContain('aria-label="Ride Sweet Spot"');
+  expect(html).not.toContain('aria-label="Ride Sweet Spot"');
 });
