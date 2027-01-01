@@ -21,6 +21,8 @@ import { NEEDS_CONNECTION } from "./accountWorkouts.js";
 import { dayLabel } from "./format.js";
 
 const ENDPOINT = "/api/records-plans";
+export const REMOVE_PLAN = "Remove plan";
+export const KEEP_PLAN = "Keep plan";
 export const PLAN_NOT_SAVED = "Could not save the Planned Workout.";
 export const PLAN_NOT_REMOVED =
   "Could not remove the plan. Nothing was removed.";
