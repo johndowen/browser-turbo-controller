@@ -2,16 +2,6 @@ import type { OutdoorRide } from "./fitImport.js";
 import { heartRateZoneOfBpm } from "./workout.js";
 import { zoneOf } from "./zones.js";
 
-export const MAP_ZONE_COLOURS: readonly string[] = [
-  "#81b0b0",
-  "#7eb484",
-  "#bda566",
-  "#d39a6a",
-  "#e18d8d",
-  "#be98dc",
-  "#e481b6",
-];
-
 export interface RouteStretch {
   readonly zone: number | null;
   readonly points: [number, number][];

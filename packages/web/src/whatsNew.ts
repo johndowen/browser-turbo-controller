@@ -9,9 +9,16 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "9f595c179d9d86708459c54b935b8aebf82c6c2bbd9828a522de1120514760f8";
+  "23f324aa181b80d8372df03986b74a1a82f68f9a813f158873da29f4bb10a1b1";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "zone-colours-per-mode",
+    date: "2027-01-01",
+    kind: "feature",
+    title: "Clearer zone colours",
+    text: "Zone colours are brighter and easier to tell apart, in light and dark mode.",
+  },
   {
     id: "calendar-ride-today-only",
     date: "2027-01-01",

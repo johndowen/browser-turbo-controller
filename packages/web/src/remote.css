@@ -103,6 +103,10 @@
   font-variant-numeric: tabular-nums;
   color: var(--zone-colour, var(--color-text));
 }
+:root[data-theme="light"] .remote-readouts__watts {
+  color: var(--color-text);
+  text-decoration: underline var(--zone-colour, transparent);
+}
 .remote-readouts__unit {
   font-size: var(--text-xl);
   color: var(--color-muted);

@@ -1,8 +1,9 @@
+// biome-ignore-all lint/style/noNonNullAssertion: colour maths on known-present tokens; checked by the tests
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { resolveTheme, THEME_CHOICES, type Theme } from "@turbo/core";
 import { describe, expect, it } from "vitest";
-import { DARK, LIGHT } from "./dial.js";
+import { contrastRatio, DARK, LIGHT } from "./dial.js";
 import { META_COLOURS, THEME_STORAGE_KEY } from "./theme.js";
 
 const read = (path: string): string =>
@@ -76,5 +77,110 @@ describe("first-paint theme script agrees with the theme module", () => {
   it("with nothing stored it follows the device like System", () => {
     expect(firstPaint(null, true)).toBe(resolveTheme("system", true));
     expect(firstPaint(null, false)).toBe(resolveTheme("system", false));
+  });
+});
+
+describe("2432 zone colours", () => {
+  const zoneTokens = (theme: Theme): Record<string, string> => {
+    const block =
+      new RegExp(`:root\\[data-theme="${theme}"\\][^{]*\\{([^}]*)\\}`).exec(
+        css,
+      )?.[1] ?? "";
+    return Object.fromEntries(
+      [...block.matchAll(/(--color-zone-[\w]+):\s*(#[0-9a-fA-F]+);/g)].map(
+        (m) => [m[1] ?? "", (m[2] ?? "").toLowerCase()],
+      ),
+    );
+  };
+  const DARK_ZONES = {
+    "--color-zone-1": "#9aa3b2",
+    "--color-zone-2": "#2f8fff",
+    "--color-zone-3": "#3ecf7a",
+    "--color-zone-ss": "#a8e63c",
+    "--color-zone-4": "#ffd93b",
+    "--color-zone-5": "#ff8a1f",
+    "--color-zone-6": "#f0324a",
+    "--color-zone-7": "#c77dff",
+  };
+  const LIGHT_ZONES = {
+    "--color-zone-1": "#768194",
+    "--color-zone-2": "#1a62d6",
+    "--color-zone-3": "#149353",
+    "--color-zone-ss": "#748800",
+    "--color-zone-4": "#ecb400",
+    "--color-zone-5": "#d75900",
+    "--color-zone-6": "#a8122a",
+    "--color-zone-7": "#8a3fd1",
+  };
+
+  it("2432-S1 every zone colour comes from one set per mode", async () => {
+    const core = await import("@turbo/core");
+    expect(zoneTokens("dark")).toEqual(DARK_ZONES);
+    expect(zoneTokens("light")).toEqual(LIGHT_ZONES);
+    expect(core.ZONES.map((z) => z.colour)).toEqual(
+      [1, 2, 3, 4, 5, 6, 7].map((n) => `var(--color-zone-${n})`),
+    );
+    expect(core.workoutType("SS")?.colour).toBe("var(--color-zone-ss)");
+    expect(read("./workouts.css")).toMatch(
+      /\.wk-zone-pill \{[^}]*color: var\(--color-text\);[^}]*border: 1px solid var\(--zone\);/,
+    );
+    expect(read("./remote.css")).toMatch(
+      /:root\[data-theme="light"\] \.remote-readouts__watts \{[^}]*color: var\(--color-text\);[^}]*text-decoration: underline var\(--zone-colour, transparent\);/,
+    );
+  });
+
+  const linear = (hex: string, at: number): number => {
+    const c = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const labPart = (t: number): number =>
+    t > 216 / 24389 ? Math.cbrt(t) : ((24389 / 27) * t + 16) / 116;
+  const lab = (hex: string): number[] => {
+    const r = linear(hex, 1);
+    const g = linear(hex, 3);
+    const b = linear(hex, 5);
+    const x = labPart(
+      (0.4124564 * r + 0.3575761 * g + 0.1804375 * b) / 0.95047,
+    );
+    const y = labPart(0.2126729 * r + 0.7151522 * g + 0.072175 * b);
+    const z = labPart((0.0193339 * r + 0.119192 * g + 0.9503041 * b) / 1.08883);
+    return [116 * y - 16, 500 * (x - y), 200 * (y - z)];
+  };
+  const deltaE = (a: string, b: string): number => {
+    const other = lab(b);
+    return Math.hypot(...lab(a).map((v, i) => v - (other[i] ?? 0)));
+  };
+
+  it.each(["dark", "light"] as const)(
+    "2432-S2 Sweet Spot stands apart in %s",
+    (theme) => {
+      const z = zoneTokens(theme);
+      const ss = z["--color-zone-ss"] ?? "#000000";
+      expect(ss).not.toBe("#000000");
+      for (const name of ["card", "track", "bg"])
+        expect(contrastRatio(ss, token(theme, name))).toBeGreaterThanOrEqual(3);
+      expect(deltaE(ss, z["--color-zone-3"] ?? "")).toBeGreaterThanOrEqual(35);
+      expect(deltaE(ss, z["--color-zone-4"] ?? "")).toBeGreaterThanOrEqual(35);
+    },
+  );
+
+  it("2432-S3 no old zone colour is left in the source", async () => {
+    const { readdirSync, readFileSync: rf, statSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const walk = (dir: string): string[] =>
+      readdirSync(dir).flatMap((n) => {
+        const p = join(dir, n);
+        return statSync(p).isDirectory() ? walk(p) : [p];
+      });
+    const root = new URL("../../", import.meta.url).pathname;
+    const files = [
+      ...walk(join(root, "web/src")).filter((f) => /\.(tsx?|css)$/.test(f)),
+      ...walk(join(root, "core/src")).filter((f) => /\.ts$/.test(f)),
+    ].filter((f) => !/\.test\.tsx?$/.test(f));
+    const old =
+      /#(3d8685|388b42|9a7514|bc641a|d14f4f|9b61c9|d63d8f|ad6c17|81b0b0|7eb484|bda566|d39a6a|e18d8d|be98dc|e481b6)/i;
+    expect(files.filter((f) => old.test(rf(f, "utf8")))).toEqual([]);
+    const core = await import("@turbo/core");
+    expect(Object.keys(core)).not.toContain("MAP_ZONE_COLOURS");
   });
 });

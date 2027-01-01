@@ -1,8 +1,4 @@
-import {
-  MAP_ZONE_COLOURS,
-  type RouteColouring,
-  type RouteShapePoint,
-} from "@turbo/core";
+import { type RouteColouring, type RouteShapePoint, ZONES } from "@turbo/core";
 import { useEffect, useRef, useState } from "react";
 import { plainRoute } from "./RideMap.js";
 
@@ -55,7 +51,7 @@ export function RouteShape({ points }: { points: readonly RouteShapePoint[] }) {
           key={l.key}
           points={l.points}
           fill="none"
-          stroke={l.zone === null ? "#4aa3a0" : MAP_ZONE_COLOURS[l.zone]}
+          stroke={l.zone === null ? "#4aa3a0" : ZONES[l.zone]?.colour}
           strokeWidth="5"
           strokeLinecap="round"
           strokeLinejoin="round"

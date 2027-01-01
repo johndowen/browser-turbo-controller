@@ -499,7 +499,20 @@ function ZonePill({
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     ref.current?.style.setProperty("--zone-bg", colour);
-    ref.current?.style.setProperty("--zone-fg", onZoneColour(colour));
+    const name = /^var\((--[\w-]+)\)$/.exec(colour)?.[1];
+    const hex =
+      name && typeof window.getComputedStyle === "function"
+        ? window
+            .getComputedStyle(document.documentElement)
+            .getPropertyValue(name)
+            .trim()
+        : name
+          ? ""
+          : colour;
+    ref.current?.style.setProperty(
+      "--zone-fg",
+      hex ? onZoneColour(hex) : "var(--color-text)",
+    );
   }, [colour]);
   return (
     <em ref={ref} className="ride-zone">

@@ -1,8 +1,4 @@
-import {
-  MAP_ZONE_COLOURS,
-  type RouteColouring,
-  type RoutePoint,
-} from "@turbo/core";
+import { type RouteColouring, type RoutePoint, ZONES } from "@turbo/core";
 import {
   GeoJSONSource,
   Map as MapLibreMap,
@@ -15,6 +11,15 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 
 setWorkerUrl(workerUrl);
 
+const resolveColour = (colour: string): string => {
+  const name = /^var\((--[\w-]+)\)$/.exec(colour)?.[1];
+  if (!name) return colour;
+  return (
+    getComputedStyle(document.documentElement).getPropertyValue(name).trim() ||
+    colour
+  );
+};
+
 const routeData = (colouring: RouteColouring, plainColour: string) => ({
   type: "FeatureCollection" as const,
   features: colouring.stretches.map((s) => ({
@@ -23,7 +28,7 @@ const routeData = (colouring: RouteColouring, plainColour: string) => ({
       colour:
         s.zone === null
           ? plainColour
-          : (MAP_ZONE_COLOURS[s.zone] ?? plainColour),
+          : resolveColour(ZONES[s.zone]?.colour ?? plainColour),
     },
     geometry: { type: "LineString" as const, coordinates: s.points },
   })),

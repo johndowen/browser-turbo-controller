@@ -108,7 +108,7 @@ it("2160-S2 the phone card of an outdoor Ride shows Distance, Time and Load, aft
     "<b>Hills</b>",
     "Just finished",
     '<svg viewBox="0 0 100 24" preserveAspectRatio="none" class="calendar-graph"',
-    'fill="#388b42"',
+    'fill="var(--color-zone-2)"',
     '<dl class="card__facts ride-card-numbers"><div><dt>Distance</dt><dd>42.2 km</dd></div><div><dt>Time</dt><dd>1h30m</dd></div><div><dt>Load</dt><dd>80</dd></div></dl>',
   ].map((t) => hillsCard.indexOf(t));
   expect(order.every((i) => i >= 0)).toBe(true);

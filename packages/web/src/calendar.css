@@ -567,25 +567,28 @@ html:has(.calendar-weeks) {
   overflow-wrap: anywhere;
 }
 .calendar-row[data-zone="Z1"] {
-  --zone: #3d8685;
+  --zone: var(--color-zone-1);
 }
 .calendar-row[data-zone="Z2"] {
-  --zone: #388b42;
+  --zone: var(--color-zone-2);
 }
 .calendar-row[data-zone="Z3"] {
-  --zone: #9a7514;
+  --zone: var(--color-zone-3);
+}
+.calendar-row[data-zone="SS"] {
+  --zone: var(--color-zone-ss);
 }
 .calendar-row[data-zone="Z4"] {
-  --zone: #bc641a;
+  --zone: var(--color-zone-4);
 }
 .calendar-row[data-zone="Z5"] {
-  --zone: #d14f4f;
+  --zone: var(--color-zone-5);
 }
 .calendar-row[data-zone="Z6"] {
-  --zone: #9b61c9;
+  --zone: var(--color-zone-6);
 }
 .calendar-row[data-zone="Z7"] {
-  --zone: #d63d8f;
+  --zone: var(--color-zone-7);
 }
 
 .calendar-week--coming .calendar-days {

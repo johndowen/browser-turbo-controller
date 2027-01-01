@@ -18,7 +18,6 @@ import {
   type HeartRateLapStats,
   heartRateZoneSeconds,
   type Library,
-  MAP_ZONE_COLOURS,
   type NewBest,
   newBests,
   type RideBests,
@@ -350,10 +349,7 @@ function ZoneList({
                 className="ride-zones-fill"
                 ref={(el) => {
                   el?.style.setProperty("--zone-share", `${share}%`);
-                  el?.style.setProperty(
-                    "--zone-colour",
-                    MAP_ZONE_COLOURS[i] ?? "",
-                  );
+                  el?.style.setProperty("--zone-colour", zone.colour);
                 }}
               />
             </span>{" "}
@@ -1010,7 +1006,13 @@ function AnalysisChart({
 }
 
 function zoneGradient(u: uPlot, ftp: number): string | CanvasGradient {
-  const fallback = ZONES[0]?.colour ?? "#3d8685";
+  const resolve = (colour: string | undefined): string => {
+    const name = /^var\((--[\w-]+)\)$/.exec(colour ?? "")?.[1];
+    return name
+      ? getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+      : (colour ?? "");
+  };
+  const fallback = resolve(ZONES[0]?.colour);
   const { min, max } = u.scales.y ?? {};
   if (
     typeof min !== "number" ||
@@ -1028,9 +1030,9 @@ function zoneGradient(u: uPlot, ftp: number): string | CanvasGradient {
   g.addColorStop(0, fallback);
   ZONE_EDGES.forEach((p, k) => {
     const o = off((ftp * p) / 100);
-    g.addColorStop(o, ZONES[k]?.colour ?? fallback);
-    g.addColorStop(o, ZONES[k + 1]?.colour ?? fallback);
+    g.addColorStop(o, resolve(ZONES[k]?.colour) || fallback);
+    g.addColorStop(o, resolve(ZONES[k + 1]?.colour) || fallback);
   });
-  g.addColorStop(1, ZONES[6]?.colour ?? fallback);
+  g.addColorStop(1, resolve(ZONES[6]?.colour) || fallback);
   return g;
 }

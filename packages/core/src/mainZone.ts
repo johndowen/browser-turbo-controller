@@ -4,7 +4,7 @@ import { ZONES, type Zone, zoneOf } from "./zones.js";
 export const SWEET_SPOT: Zone = {
   id: "SS",
   name: "Sweet Spot",
-  colour: "#ad6c17",
+  colour: "var(--color-zone-ss)",
 };
 
 export const WORKOUT_TYPES: readonly Zone[] = [

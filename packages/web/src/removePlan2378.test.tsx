@@ -168,7 +168,7 @@ it("2378-S4 only a day of a plan offers Remove plan, and What's new says so", as
     expect(html.split(">Remove</button>").length - 1).toBe(featured ? 1 : 0);
     expect(card(null, featured)).not.toContain("Remove rest of plan");
   }
-  expect(WHATS_NEW[5]).toEqual({
+  expect(WHATS_NEW[6]).toEqual({
     id: "ai-tools-remove-plan",
     date: "2026-12-31",
     kind: "feature",
@@ -291,7 +291,7 @@ it("2419-S1 only the plan of today has a Ride button", async () => {
 });
 
 it("2413-S3 What's new starts with the shorter planned days item", () => {
-  expect(WHATS_NEW[2]).toEqual({
+  expect(WHATS_NEW[3]).toEqual({
     id: "calendar-short-planned-days",
     date: "2027-01-01",
     kind: "feature",
