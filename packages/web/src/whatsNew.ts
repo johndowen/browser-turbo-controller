@@ -9,9 +9,16 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "d5bf8ba692dc90642ccbb5b8e37529bcfc5bd51d101d722c7d345720acf6544c";
+  "8af1f9b5287db538d6fc1e9ba4c1c031dae1e80382663dfc2452c985c80c6712";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "turbo-drop-carries-on",
+    date: "2027-01-01",
+    kind: "fix",
+    title: "A Ride carries on after a Turbo drop",
+    text: "When the Turbo's connection drops, btc reconnects it and the Ride carries on as soon as you pedal.",
+  },
   {
     id: "ai-tools-remove-plan",
     date: "2026-12-31",

@@ -184,7 +184,9 @@ function status(state: RideState): string {
         case "stopped-pedalling":
           return "Paused: you stopped pedalling. The Ride carries on when you pedal.";
         case "turbo-disconnected":
-          return "Paused: the Turbo disconnected";
+          return state.turbo === "dropped"
+            ? "Paused: the Turbo disconnected"
+            : "Paused: the Turbo is back. The Ride carries on when you pedal.";
         case "crash-recovery":
           return recoveredStatus(state).text;
         default:
@@ -1129,7 +1131,7 @@ export function RideScreen({
         ) : null}
         {state && !over && state.turbo === "dropped" ? (
           <Notice tone="problem">
-            The Turbo disconnected. Reconnect it, then press Resume.
+            The Turbo disconnected. btc is reconnecting it…
           </Notice>
         ) : null}
         {state && !over && state.heartRate === "dropped" ? (

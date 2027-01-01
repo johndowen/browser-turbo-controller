@@ -166,7 +166,7 @@ it("2378-S4 only a day of a plan offers Remove plan, and What's new says so", as
     expect(html.split(">Remove</button>").length - 1).toBe(1);
     expect(card(null, featured)).not.toContain("Remove plan");
   }
-  expect(WHATS_NEW[0]).toEqual({
+  expect(WHATS_NEW[1]).toEqual({
     id: "ai-tools-remove-plan",
     date: "2026-12-31",
     kind: "feature",

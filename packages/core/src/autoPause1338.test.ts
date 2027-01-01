@@ -168,9 +168,67 @@ describe("1338-S2 pedalling again resumes only a stopped-pedalling pause", () =>
   it("1338-S2 a Turbo-disconnected pause stays paused once the Turbo is back", () => {
     const { ride, turbo, run } = rode();
     turbo.drop();
+    turbo.setPedalling(false);
     turbo.reconnect();
     run(3);
     expect(ride.state.pauseReason).toBe("turbo-disconnected");
     expect(ride.state.phase).toBe("paused");
+  });
+});
+
+describe("2395 a Turbo drop carries on by itself", () => {
+  const afterReturn = (file: ReturnType<typeof memoryRideFile>) => {
+    const k = kinds(file);
+    return k.slice(k.lastIndexOf("turbo-return") + 1);
+  };
+
+  it("2395-S1 the Ride resumes once the Turbo is back and the Rider pedals", () => {
+    const a = rode();
+    a.run(10);
+    a.turbo.drop();
+    a.turbo.reconnect();
+    a.run(1);
+    expect(a.ride.state.phase).toBe("riding");
+    expect(a.ride.state.pauseReason).toBeNull();
+    expect(lastCommand(a.turbo)).toBe(200);
+    expect(afterReturn(a.file).filter((k) => k === "resume")).toHaveLength(1);
+    const p = foldRideFile(a.file.lines()).pauses.at(-1);
+    expect(p?.reason).toBe("turbo-disconnected");
+    expect(p?.to).not.toBeNull();
+    const b = rode();
+    b.run(70);
+    b.turbo.drop();
+    b.turbo.reconnect();
+    b.run(1);
+    expect(b.ride.state.phase).toBe("cooldown");
+    expect(b.ride.state.pauseReason).toBeNull();
+  });
+
+  it("2395-S2 the Ride waits for pedalling after the Turbo is back", () => {
+    const { ride, turbo, run, file } = rode();
+    run(10);
+    turbo.drop();
+    turbo.setPedalling(false);
+    turbo.reconnect();
+    run(3);
+    expect(ride.state.phase).toBe("paused");
+    expect(ride.state.pauseReason).toBe("turbo-disconnected");
+    expect(afterReturn(file)).not.toContain("resume");
+    turbo.setPedalling(true);
+    run(1);
+    expect(ride.state.phase).toBe("riding");
+    expect(lastCommand(turbo)).toBe(200);
+  });
+
+  it("2395-S5 a Rider pause stays paused through a Turbo drop while pedalling", () => {
+    const { ride, turbo, run, file } = rode();
+    run(10);
+    ride.pause();
+    turbo.drop();
+    turbo.reconnect();
+    run(3);
+    expect(ride.state.phase).toBe("paused");
+    expect(ride.state.pauseReason).toBe("rider");
+    expect(afterReturn(file)).not.toContain("resume");
   });
 });
