@@ -613,3 +613,48 @@ it("2415-S4 today's plan adds nothing once today already has Load", () => {
   expect(next?.fitness).toBeCloseTo(67.3 * Math.exp(-1 / 42), 9);
   expect(next?.fatigue).toBeCloseTo(60 * Math.exp(-1 / 7), 9);
 });
+
+it("2417-S1 coming weeks drop the empty line and this week keeps its prediction", () => {
+  const plans = [
+    { date: "2026-12-10", name: "Soon", text: "-60m 60%", load: 80 },
+    { date: "2026-12-23", name: "Later", text: "-60m 60%", load: 80 },
+  ];
+  const wk = [
+    {
+      weekStart: "2026-12-07",
+      rideCount: 0,
+      durationSeconds: 0,
+      distanceMeters: 0,
+      load: 0,
+      plannedLoad: 80,
+      riddenLoad: 0,
+      projected: { fitness: 61.3, fatigue: 22.4, form: 38.9 },
+    },
+  ];
+  for (const narrow of [false, true]) {
+    const html = calendarMarkup({
+      narrow,
+      accountRange: { rides: [ride("a", 1), ride("b", -10)], plans, weeks: wk },
+    });
+    const starts = [...html.matchAll(/data-week-start="([^"]+)"/g)];
+    const got = starts.map((m, i) => [
+      m[1],
+      html
+        .slice(m.index, starts[i + 1]?.index ?? html.length)
+        .includes("No Rides this week."),
+    ]);
+    expect(got).toEqual([
+      ["2026-12-21", false],
+      ["2026-12-14", false],
+      ["2026-12-07", true],
+      ["2026-11-30", false],
+      ["2026-11-23", true],
+      ["2026-11-16", false],
+    ]);
+    const a = html.indexOf('data-week-start="2026-12-07"');
+    const b = html.indexOf('data-week-start="2026-11-30"');
+    expect(text(html.slice(a, b))).toContain(
+      "Projected by Sun 13 Dec · Fitness 61.3 · Fatigue 22.4 · Form +38.9",
+    );
+  }
+});

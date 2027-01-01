@@ -847,7 +847,7 @@ export function CalendarView({
                         ) : null}
                       </header>
                     )}
-                    {w.rideCount === 0 ? (
+                    {w.rideCount === 0 && !comingStarts.has(w.weekStart) ? (
                       <p className="calendar-empty">No Rides this week.</p>
                     ) : null}
                     <div className="calendar-days">
