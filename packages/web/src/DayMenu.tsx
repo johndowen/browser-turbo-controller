@@ -1,10 +1,11 @@
-import type { FileImport, Library } from "@turbo/core";
+import type { FileImport, Library, PlannedWorkout } from "@turbo/core";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRiderSettings } from "./accountSettings.js";
 import { Button } from "./components.js";
 import { importResultText } from "./dayImportFit.js";
 import { askFtpFirst, type DaySyncLine, syncDay } from "./daySync.js";
+import { PlanMenuItems } from "./PlannedWorkoutCard.js";
 import { NoFtpDialog } from "./SyncIntervals.js";
 import { useDismiss } from "./useDismiss.js";
 import type { RideCommands } from "./waitingRides.js";
@@ -76,7 +77,16 @@ export function DayMenu({
   onError,
   canSync = false,
   onOpenConnections,
+  planned,
 }: {
+  planned?:
+    | (Omit<
+        Parameters<typeof PlanMenuItems>[0],
+        "library" | "date" | "plan"
+      > & {
+        plan: PlannedWorkout;
+      })
+    | undefined;
   label: string;
   date: string;
   canPlan: boolean;
@@ -173,6 +183,9 @@ export function DayMenu({
           >
             Plan
           </Button>
+        ) : null}
+        {planned ? (
+          <PlanMenuItems {...planned} library={library} date={date} />
         ) : null}
         <Button compact onClick={() => input.current?.click()}>
           Import a FIT file

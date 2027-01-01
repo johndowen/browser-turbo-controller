@@ -162,11 +162,13 @@ it("2378-S4 only a day of a plan offers Remove plan, and What's new says so", as
     );
   for (const featured of [false, true]) {
     const html = card("Block", featured);
-    expect(html.split(">Remove plan</button>").length - 1).toBe(1);
-    expect(html.split(">Remove</button>").length - 1).toBe(1);
-    expect(card(null, featured)).not.toContain("Remove plan");
+    expect(html.split(">Remove rest of plan</button>").length - 1).toBe(
+      featured ? 1 : 0,
+    );
+    expect(html.split(">Remove</button>").length - 1).toBe(featured ? 1 : 0);
+    expect(card(null, featured)).not.toContain("Remove rest of plan");
   }
-  expect(WHATS_NEW[2]).toEqual({
+  expect(WHATS_NEW[3]).toEqual({
     id: "ai-tools-remove-plan",
     date: "2026-12-31",
     kind: "feature",
@@ -182,4 +184,70 @@ it("2378-S5 both Calendar screens know the failure and retry it", () => {
   expect(calendar).toContain("PLAN_NOT_REMOVED");
   expect(planning).toContain("PLAN_NOT_REMOVED");
   expect(planning.split(">Try again</Button>").length - 1).toBe(1);
+});
+
+it("2413-S1 a planned card shows only Ride, and featured or menu keep the rest in a ⋯ menu", () => {
+  const library = Library.open(memoryLibraryStore(), () => "id");
+  return library.then((lib) => {
+    const card = (extra: { featured?: boolean; menu?: boolean }) =>
+      renderToStaticMarkup(
+        <QueryClientProvider client={new QueryClient()}>
+          <PlannedWorkoutCard
+            library={lib}
+            plan={{
+              date: "2027-01-05",
+              name: "Easy",
+              text: "-1h 60%",
+              load: 40,
+              createdWith: "Claude",
+              planName: "Block",
+            }}
+            date="2027-01-05"
+            today="2027-01-04"
+            onRide={() => undefined}
+            onChange={() => undefined}
+            {...extra}
+          />
+        </QueryClientProvider>,
+      );
+    const plain = card({});
+    expect(plain.split("<button").length - 1).toBe(1);
+    expect(plain).toContain(
+      '<button aria-label="Ride Easy" type="button" class="btn">Ride</button>',
+    );
+    expect(plain).toContain("Created with Claude");
+    expect(plain).toContain("1h00m · Load 40");
+    for (const bad of ["Move to", ">Remove", "<details", 'type="date"'])
+      expect(plain).not.toContain(bad);
+    for (const extra of [{ featured: true }, { menu: true }]) {
+      const out = card(extra);
+      expect(out.split("<details").length - 1).toBe(1);
+      const at = [
+        'aria-label="Ride Easy"',
+        '<summary aria-label="Move or remove Easy">⋯</summary>',
+        ">Move to another day</button>",
+        ">Remove</button>",
+        ">Remove rest of plan</button>",
+      ].map((s) => out.indexOf(s));
+      expect(at.every((n) => n >= 0)).toBe(true);
+      expect([...at].sort((a, b) => a - b)).toEqual(at);
+      expect(out).not.toContain('type="date"');
+      expect(out).not.toContain("today-workout__more");
+    }
+    const featured = card({ featured: true });
+    expect(featured).toContain('aria-label="Workout graph"');
+    expect(featured).toContain(
+      'class="btn btn--primary today-workout__ride">Ride</button>',
+    );
+  });
+});
+
+it("2413-S3 What's new starts with the shorter planned days item", () => {
+  expect(WHATS_NEW[0]).toEqual({
+    id: "calendar-short-planned-days",
+    date: "2027-01-01",
+    kind: "feature",
+    title: "Shorter planned days",
+    text: "A planned day now shows only its Ride button; move it to another day or remove it from the day's ⋯ menu.",
+  });
 });

@@ -212,6 +212,7 @@ export function PlanningCalendar({
                       <NotRiddenCard name={p?.name ?? ""} />
                     ) : p ? (
                       <PlannedWorkoutCard
+                        menu
                         library={library}
                         plan={p}
                         date={date}

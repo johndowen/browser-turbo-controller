@@ -1,4 +1,5 @@
 import type { Library, PlannedWorkout } from "@turbo/core";
+import { useState } from "react";
 import { PLAN_NOT_SAVED } from "./accountPlans.js";
 import { useRiderSettings } from "./accountSettings.js";
 import { CreatedWith } from "./CreatedWith.js";
@@ -12,31 +13,18 @@ import { Graph } from "./WorkoutsScreen.js";
 const planLoadText = (plan: PlannedWorkout) =>
   plan.load === null ? "Load: set your FTP" : `Load ${Math.round(plan.load)}`;
 
-export function PlannedWorkoutCard({
-  library,
-  plan,
-  date,
-  today,
-  onRide,
-  onMoved,
-  onRemoved,
-  onFailed,
-  onChange,
-  featured = false,
-}: {
-  library: Library;
-  plan: PlannedWorkout;
-  date: string;
-  today: string;
-  onRide?: ((plan: PlannedWorkout) => void) | undefined;
+type PlanHandlers = {
   onMoved?: ((message: string) => void) | undefined;
   onRemoved?: ((message: string) => void) | undefined;
   onFailed?: ((message: string, retry?: () => void) => void) | undefined;
   onChange: () => void;
-  featured?: boolean;
-}) {
-  const rider = useRiderSettings(library);
-  const seconds = planDuration(plan, rider.thresholdHeartRate);
+};
+
+function usePlanActions(
+  library: Library,
+  date: string,
+  { onMoved, onRemoved, onFailed, onChange }: PlanHandlers,
+) {
   const move = async (to: string) => {
     if (!to) return;
     const outcome: PlanOutcome = await movePlanTo(
@@ -82,12 +70,97 @@ export function PlannedWorkoutCard({
     } else if (!outcome.cancelled)
       onFailed?.(outcome.message, () => void removePlan());
   };
-  const removePlanButton = plan.planName ? (
-    <Button compact onClick={() => void removePlan()}>
-      Remove plan
-    </Button>
-  ) : null;
+  return { move, remove, removePlan };
+}
+
+export function PlanMenuItems({
+  library,
+  plan,
+  date,
+  today,
+  ...handlers
+}: PlanHandlers & {
+  library: Library;
+  plan: PlannedWorkout;
+  date: string;
+  today: string;
+}) {
+  const { move, remove, removePlan } = usePlanActions(library, date, handlers);
+  const [moving, setMoving] = useState(false);
+  return (
+    <>
+      <Button compact onClick={() => setMoving((m) => !m)}>
+        Move to another day
+      </Button>
+      {moving ? (
+        <label className="plan-move">
+          Move to
+          <input
+            type="date"
+            min={today}
+            value={date}
+            onChange={(e) => void move(e.target.value)}
+          />
+        </label>
+      ) : null}
+      <Button compact onClick={() => void remove()}>
+        Remove
+      </Button>
+      {plan.planName ? (
+        <Button compact onClick={() => void removePlan()}>
+          Remove rest of plan
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
+export function PlannedWorkoutCard({
+  library,
+  plan,
+  date,
+  today,
+  onRide,
+  onMoved,
+  onRemoved,
+  onFailed,
+  onChange,
+  featured = false,
+  menu = false,
+}: {
+  library: Library;
+  plan: PlannedWorkout;
+  date: string;
+  today: string;
+  onRide?: ((plan: PlannedWorkout) => void) | undefined;
+  onMoved?: ((message: string) => void) | undefined;
+  onRemoved?: ((message: string) => void) | undefined;
+  onFailed?: ((message: string, retry?: () => void) => void) | undefined;
+  onChange: () => void;
+  featured?: boolean;
+  menu?: boolean;
+}) {
+  const rider = useRiderSettings(library);
+  const seconds = planDuration(plan, rider.thresholdHeartRate);
   const loadWords = planLoadText(plan);
+  const more =
+    featured || menu ? (
+      <details className="day-menu">
+        <summary aria-label={`Move or remove ${plan.name}`}>⋯</summary>
+        <div className="day-menu__panel">
+          <PlanMenuItems
+            library={library}
+            plan={plan}
+            date={date}
+            today={today}
+            onMoved={onMoved}
+            onRemoved={onRemoved}
+            onFailed={onFailed}
+            onChange={onChange}
+          />
+        </div>
+      </details>
+    ) : null;
   if (featured)
     return (
       <Card as="section" aria-label="Today's workout" className="today-workout">
@@ -109,21 +182,7 @@ export function PlannedWorkoutCard({
             Ride
           </Button>
         ) : null}
-        <div className="today-workout__more">
-          <label className="plan-move">
-            Move to
-            <input
-              type="date"
-              min={today}
-              value={date}
-              onChange={(e) => void move(e.target.value)}
-            />
-          </label>
-          <Button compact onClick={() => void remove()}>
-            Remove
-          </Button>
-          {removePlanButton}
-        </div>
+        {more}
       </Card>
     );
   return (
@@ -131,25 +190,14 @@ export function PlannedWorkoutCard({
       <b>{plan.name}</b>
       <CreatedWith name={plan.createdWith} />
       <span>
-        {seconds === null ? "–" : formatDuration(seconds)} ·{" "}
-        {planLoadText(plan)}
+        {seconds === null ? "–" : formatDuration(seconds)} · {loadWords}
       </span>
       {onRide ? (
         <Button aria-label={`Ride ${plan.name}`} onClick={() => onRide(plan)}>
           Ride
         </Button>
       ) : null}
-      <label className="plan-move">
-        Move to
-        <input
-          type="date"
-          min={today}
-          value={date}
-          onChange={(e) => void move(e.target.value)}
-        />
-      </label>
-      <Button onClick={() => void remove()}>Remove</Button>
-      {removePlanButton}
+      {more}
     </Card>
   );
 }

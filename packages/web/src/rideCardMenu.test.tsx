@@ -228,7 +228,7 @@ it("2185-S1 on the phone today's Workout is a large card above the Rides with on
     '<span class="today-workout__facts">20m · Load ',
     'aria-label="Workout graph"',
     '<button aria-label="Ride Today tempo" type="button" class="btn btn--primary today-workout__ride">Ride</button>',
-    '<div class="today-workout__more"><label class="plan-move">Move to<input type="date" min="2030-01-12" value="2030-01-12"/></label><button type="button" class="btn btn--compact">Remove</button></div>',
+    '<summary aria-label="Move or remove Today tempo">⋯</summary>',
   ].map((t) => section.indexOf(t));
   expect(order.every((i) => i >= 0)).toBe(true);
   expect([...order].sort((x, y) => x - y)).toEqual(order);
@@ -368,4 +368,59 @@ it("2323-S2 at 1024px wide the computer Calendar card gives the name room with t
   expect(m?.[1]).toMatch(
     /ride-card-title b \{\s*font-size:\s*var\(--text-sm\)/,
   );
+});
+
+it("2413-S2 a planned day's Move and Remove sit in the day's ⋯ menu, before Import", () => {
+  for (const narrow of [false, true]) {
+    const out = renderToStaticMarkup(
+      <CalendarView
+        waiting={waitingRidesFrom(memoryRideFileStore())}
+        commands={rideCommandsFrom(memoryRideFileStore())}
+        library={library}
+        refreshKey={0}
+        startingForm={null}
+        onOpenSettings={() => undefined}
+        onStartRide={() => undefined}
+        narrow={narrow}
+        today="2030-01-12"
+        initialRides={[ride]}
+        onRidePlan={() => undefined}
+        accountRange={{
+          rides: [ride],
+          plans: [
+            {
+              date: "2030-01-14",
+              name: "Easy",
+              text: "-1h 60%",
+              load: 40,
+              createdWith: "Claude",
+              planName: "Block",
+            },
+          ],
+        }}
+      />,
+    );
+    const from = out.indexOf('data-date="2030-01-14"');
+    const rest = out.slice(from + 1);
+    const next = rest.indexOf("data-date=");
+    const day = out.slice(from, next < 0 ? undefined : from + 1 + next);
+    expect(day.split("<details").length - 1).toBe(1);
+    const close = day.indexOf("</details>");
+    const menu = day.slice(0, close);
+    const after = day.slice(close);
+    const at = [
+      `<summary aria-label="Menu for ${dayLabel("2030-01-14")}">⋯</summary>`,
+      ">Move to another day</button>",
+      ">Remove</button>",
+      ">Remove rest of plan</button>",
+      ">Import a FIT file</button>",
+    ].map((s) => menu.indexOf(s));
+    expect(at.every((n) => n >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+    expect(after.split("<button").length - 1).toBe(1);
+    expect(after).toContain(
+      '<button aria-label="Ride Easy" type="button" class="btn">Ride</button>',
+    );
+    expect(day).not.toContain('type="date"');
+  }
 });

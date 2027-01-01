@@ -9,9 +9,16 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "a546d0e1fea0148ba1854d1da0b31bb2e552d99f5c05ba05a1efc179e27cd2a6";
+  "71e0312c651d8e4a0296986b4dd0c5e68f8ccadae20c936b963baf2e92418633";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "calendar-short-planned-days",
+    date: "2027-01-01",
+    kind: "feature",
+    title: "Shorter planned days",
+    text: "A planned day now shows only its Ride button; move it to another day or remove it from the day's ⋯ menu.",
+  },
   {
     id: "calendar-coming-weeks",
     date: "2027-01-01",
