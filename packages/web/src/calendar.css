@@ -539,10 +539,11 @@ html:has(.calendar-weeks) {
 
 .calendar-row {
   display: grid;
-  grid-template-columns: 3rem 4px minmax(0, 1fr) auto;
+  grid-template-columns: 3rem 5px minmax(0, 1fr) auto;
   gap: var(--space-2);
   align-items: center;
-  border-top: 1px solid var(--color-track);
+  --row-border-was: "border-top: 1px solid var(--color-track)";
+  border-top: 1px solid var(--color-border-subtle);
   padding: var(--space-2) 0;
 }
 .calendar-row__date {
@@ -551,6 +552,7 @@ html:has(.calendar-weeks) {
   align-items: center;
 }
 .calendar-row__bar {
+  margin-block: var(--space-1);
   align-self: stretch;
   border-radius: var(--radius-sm);
   background: var(--zone);
@@ -584,4 +586,34 @@ html:has(.calendar-weeks) {
 }
 .calendar-row[data-zone="Z7"] {
   --zone: #d63d8f;
+}
+
+.calendar-week--coming .calendar-days {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  margin-inline: var(--space-2);
+  overflow: hidden;
+}
+.calendar-day:first-child .calendar-row {
+  border-top: 0;
+}
+.calendar-row__weekday {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+.calendar-row__number {
+  font-size: var(--text-day-number);
+  font-weight: 700;
+}
+.calendar-row__facts {
+  font-size: var(--text-row-facts);
+  color: var(--color-muted);
+}
+.calendar-row .day-menu {
+  align-self: center;
+}
+.calendar-week-line__figures {
+  margin-inline-start: auto;
+  color: var(--color-muted);
 }

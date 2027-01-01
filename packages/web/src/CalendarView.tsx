@@ -42,6 +42,7 @@ import { accountForecastDays } from "./FitnessView.js";
 import { FtpTestMark } from "./FtpTestMark.js";
 import {
   cardRideName,
+  comingWeekLabel,
   dayLabel,
   formatDuration,
   rideWhen,
@@ -780,21 +781,28 @@ export function CalendarView({
                 const shownProjected = accountProjected ?? planProjected;
                 return (
                   <div
-                    className={
-                      narrow
-                        ? "calendar-week calendar-week--phone"
-                        : "calendar-week"
-                    }
+                    className={weekClassName(
+                      narrow,
+                      comingStarts.has(w.weekStart),
+                    )}
                     data-week-start={w.weekStart}
                     key={w.weekStart}
                   >
                     {comingStarts.has(w.weekStart) ? (
                       <ComingHeading
                         narrow={narrow}
-                        label={weekRangeLabel(
-                          w.weekStart,
-                          w.days[6]?.date ?? w.weekStart,
-                        )}
+                        label={
+                          narrow
+                            ? comingWeekLabel(
+                                w.weekStart,
+                                w.days[6]?.date ?? w.weekStart,
+                                today,
+                              )
+                            : weekRangeLabel(
+                                w.weekStart,
+                                w.days[6]?.date ?? w.weekStart,
+                              )
+                        }
                         seconds={comingSeconds(w)}
                         load={shownPlan ? shownPlan.plannedLoad : 0}
                         fitness={comingWeekFitness(
@@ -1113,6 +1121,12 @@ function accountClosing(
   };
 }
 
+function weekClassName(narrow: boolean, coming: boolean): string {
+  if (!narrow) return "calendar-week";
+  if (coming) return "calendar-week calendar-week--phone calendar-week--coming";
+  return "calendar-week calendar-week--phone";
+}
+
 function ComingHeading({
   narrow,
   label,
@@ -1135,10 +1149,15 @@ function ComingHeading({
       ) : null}
     </>
   );
+  const figures = [
+    seconds > 0 ? formatDuration(seconds) : null,
+    load > 0 ? `Load ${Math.round(load)}` : null,
+    fitness !== undefined ? `Fitness ${Math.round(fitness)}` : null,
+  ].filter((f) => f !== null);
   return narrow ? (
-    <p className="calendar-week-line">
+    <p className="calendar-week-line calendar-week-line--coming">
       <b>{label}</b>
-      {parts}
+      <span className="calendar-week-line__figures">{figures.join(" · ")}</span>
     </p>
   ) : (
     <header className="calendar-week-total">

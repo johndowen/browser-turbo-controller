@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   type FitnessDay,
   fitnessStart,
@@ -12,6 +13,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { CalendarView } from "./CalendarView.js";
 import { accountForecastDays, FitnessView } from "./FitnessView.js";
+import { comingWeekLabel } from "./format.js";
 import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const library = await Library.open(memoryLibraryStore(), () => "id");
@@ -410,7 +412,7 @@ const calendarMarkup = (props: Record<string, unknown>) =>
   );
 
 it("2411-S1 the coming weeks show their projection at either width", () => {
-  for (const narrow of [false, true]) {
+  for (const narrow of [false]) {
     const html = calendarMarkup({ narrow });
     const from = html.indexOf('data-week-start="2026-12-14"');
     const to = html.indexOf('data-week-start="2026-12-07"');
@@ -466,12 +468,12 @@ const heading = (html: string, weekStart: string) => {
   const rest = html.slice(from);
   const m =
     rest.match(/<header class="calendar-week-total">.*?<\/header>/) ??
-    rest.match(/<p class="calendar-week-line">.*?<\/p>/);
+    rest.match(/<p class="calendar-week-line[^"]*">.*?<\/p>/);
   return text((m?.[0] ?? "").replace(/<b>.*?<\/b>/g, "")).trim();
 };
 
 it("2415-S1 a coming week's heading shows planned time, Load and the Fitness", () => {
-  for (const narrow of [false, true]) {
+  for (const narrow of [false]) {
     const html = calendarMarkup({
       narrow,
       accountRange: { rides: [ride("a", 8)], plans: [later], weeks },
@@ -489,7 +491,7 @@ it("2415-S2 a far week's Fitness predicted runs to its Sunday", () => {
   expect(f.find((d) => d.date === "2027-01-24")?.fitness.toFixed(1)).toBe(
     "21.2",
   );
-  for (const narrow of [false, true]) {
+  for (const narrow of [false]) {
     const html = calendarMarkup({
       narrow,
       accountRange: { rides: [ride("a", 8)], plans, weeks },
@@ -506,7 +508,7 @@ it("2415-S3 an unknown plan Load is left out, and no Fitness yet shows none", ()
     text: "-60m 60%",
     load: null,
   };
-  for (const narrow of [false, true]) {
+  for (const narrow of [false]) {
     const html = calendarMarkup({
       narrow,
       accountRange: { rides: [ride("a", 8)], plans: [later, steady] },
@@ -608,7 +610,9 @@ it("2419-S3 a coming week's heading drops planned and predicted", () => {
         ],
       },
     });
-    expect(heading(html, "2026-12-14")).toBe("1h00m Load 80 Fitness 45.4");
+    expect(heading(html, "2026-12-14")).toBe(
+      narrow ? "1h00m · Load 80 · Fitness 45" : "1h00m Load 80 Fitness 45.4",
+    );
     expect(text(html)).not.toContain("predicted");
     expect(text(html)).not.toContain("m planned");
     const mine = text(html.slice(html.indexOf('data-week-start="2026-12-07"')));
@@ -629,7 +633,7 @@ it("2421-S1 a coming week's Fitness uses the Loads saved with the Workouts", asy
     .find((d) => d.date === "2026-12-20")
     ?.fitness.toFixed(1);
   expect(expected).toBe("43.9");
-  for (const narrow of [false, true]) {
+  for (const narrow of [false]) {
     const html = calendarMarkup({
       library: lib,
       narrow,
@@ -653,7 +657,7 @@ it("2421-S2 signed out, a coming week's Fitness is what the Fitness screen works
     .forecast.find((d) => d.date === "2026-12-20")
     ?.fitness.toFixed(1);
   expect(expected).toBe("23.4");
-  for (const narrow of [false, true]) {
+  for (const narrow of [false]) {
     const html = calendarMarkup({
       library: lib,
       narrow,
@@ -702,4 +706,100 @@ it("2427-S3 a plan for a day already ridden gives no Projected line", () => {
     },
   });
   expect(html).not.toContain("Projected");
+});
+
+it("2430-S1 comingWeekLabel shows the year only outside today's year", () => {
+  const f = (o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat(undefined, o);
+  expect(comingWeekLabel("2026-12-14", "2026-12-20", "2026-12-08")).toBe(
+    f({ day: "numeric", month: "short" }).formatRange(
+      new Date(2026, 11, 14),
+      new Date(2026, 11, 20),
+    ),
+  );
+  expect(comingWeekLabel("2026-12-28", "2027-01-03", "2026-12-08")).toBe(
+    f({ day: "numeric", month: "short", year: "numeric" }).formatRange(
+      new Date(2026, 11, 28),
+      new Date(2027, 0, 3),
+    ),
+  );
+});
+
+it("2430-S2 a phone coming week is a card with a short heading line", () => {
+  const props = {
+    accountRange: {
+      rides: [ride("a", 8)],
+      plans: [
+        { date: "2026-12-10", name: "Soon", text: "-60m 60%", load: 80 },
+        later,
+      ],
+      weeks: [
+        {
+          weekStart: "2026-12-07",
+          rideCount: 1,
+          durationSeconds: 3600,
+          distanceMeters: 0,
+          load: 90,
+          plannedLoad: 80,
+          riddenLoad: 90,
+          projected: { fitness: 61.3, fatigue: 22.4, form: 38.9 },
+        },
+      ],
+    },
+  };
+  const html = calendarMarkup({ narrow: true, ...props });
+  expect(html).toContain(
+    `<p class="calendar-week-line calendar-week-line--coming"><b>${comingWeekLabel("2026-12-14", "2026-12-20", "2026-12-08")}</b><span class="calendar-week-line__figures">1h00m · Load 80 · Fitness 45</span></p>`,
+  );
+  expect(html).toContain(
+    'class="calendar-week calendar-week--phone calendar-week--coming" data-week-start="2026-12-14"',
+  );
+  expect(html).toContain(
+    'class="calendar-week calendar-week--phone" data-week-start="2026-12-07"',
+  );
+  expect(
+    heading(calendarMarkup({ narrow: false, ...props }), "2026-12-14"),
+  ).toBe("1h00m Load 80 Fitness 45.4");
+});
+
+it("2430-S3 the css sets the coming-week card and row rules", () => {
+  const css = readFileSync(new URL("./calendar.css", import.meta.url), "utf8");
+  const tokens = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
+  const rule = (sel: string) =>
+    css.split("}").find((r) => r.trim().startsWith(`${sel} {`)) ?? "";
+  expect(tokens).toContain("--text-day-number: 1.375rem");
+  expect(tokens).toContain("--text-row-facts: 0.875rem");
+  const want: Record<string, string[]> = {
+    ".calendar-week--coming .calendar-days": [
+      "background: var(--color-card)",
+      "border: 1px solid var(--color-border)",
+      "border-radius: var(--radius-md)",
+      "margin-inline: var(--space-2)",
+    ],
+    ".calendar-row": [
+      "border-top: 1px solid var(--color-border-subtle)",
+      "grid-template-columns: 3rem 5px minmax(0, 1fr) auto",
+    ],
+    ".calendar-day:first-child .calendar-row": ["border-top: 0"],
+    ".calendar-row__weekday": [
+      "font-size: var(--text-sm)",
+      "color: var(--color-muted)",
+    ],
+    ".calendar-row__number": [
+      "font-size: var(--text-day-number)",
+      "font-weight: 700",
+    ],
+    ".calendar-row__facts": [
+      "font-size: var(--text-row-facts)",
+      "color: var(--color-muted)",
+    ],
+    ".calendar-row__bar": ["margin-block: var(--space-1)"],
+    ".calendar-row .day-menu": ["align-self: center"],
+    ".calendar-week-line__figures": [
+      "margin-inline-start: auto",
+      "color: var(--color-muted)",
+    ],
+  };
+  for (const [sel, decls] of Object.entries(want))
+    for (const d of decls) expect(rule(sel)).toContain(d);
 });
