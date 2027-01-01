@@ -42,6 +42,7 @@ import { accountForecastDays } from "./FitnessView.js";
 import { FtpTestMark } from "./FtpTestMark.js";
 import {
   cardRideName,
+  comingWeekLabel,
   dayLabel,
   formatDuration,
   rideWhen,
@@ -782,7 +783,9 @@ export function CalendarView({
                   <div
                     className={
                       narrow
-                        ? "calendar-week calendar-week--phone"
+                        ? comingStarts.has(w.weekStart)
+                          ? "calendar-week calendar-week--phone calendar-week--coming"
+                          : "calendar-week calendar-week--phone"
                         : "calendar-week"
                     }
                     data-week-start={w.weekStart}
@@ -791,10 +794,18 @@ export function CalendarView({
                     {comingStarts.has(w.weekStart) ? (
                       <ComingHeading
                         narrow={narrow}
-                        label={weekRangeLabel(
-                          w.weekStart,
-                          w.days[6]?.date ?? w.weekStart,
-                        )}
+                        label={
+                          narrow
+                            ? comingWeekLabel(
+                                w.weekStart,
+                                w.days[6]?.date ?? w.weekStart,
+                                today,
+                              )
+                            : weekRangeLabel(
+                                w.weekStart,
+                                w.days[6]?.date ?? w.weekStart,
+                              )
+                        }
                         seconds={comingSeconds(w)}
                         load={shownPlan ? shownPlan.plannedLoad : 0}
                         fitness={comingWeekFitness(
@@ -1135,10 +1146,15 @@ function ComingHeading({
       ) : null}
     </>
   );
+  const figures = [
+    seconds > 0 ? formatDuration(seconds) : null,
+    load > 0 ? `Load ${Math.round(load)}` : null,
+    fitness !== undefined ? `Fitness ${Math.round(fitness)}` : null,
+  ].filter((f) => f !== null);
   return narrow ? (
-    <p className="calendar-week-line">
+    <p className="calendar-week-line calendar-week-line--coming">
       <b>{label}</b>
-      {parts}
+      <span className="calendar-week-line__figures">{figures.join(" · ")}</span>
     </p>
   ) : (
     <header className="calendar-week-total">

@@ -554,7 +554,7 @@ it("2426-S3 the calendar css sets the row rules and a 44px menu button", () => {
   expect(summary).not.toContain("40px");
   expect(rule(css, ".calendar-row")).toContain("display: grid");
   expect(rule(css, ".calendar-row")).toContain(
-    "border-top: 1px solid var(--color-track)",
+    "border-top: 1px solid var(--color-border-subtle)",
   );
   expect(rule(css, ".calendar-row__bar")).toContain("background: var(--zone)");
   expect(rule(css, ".calendar-row__bar--plain")).toContain(

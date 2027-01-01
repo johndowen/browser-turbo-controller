@@ -50,6 +50,23 @@ export function weekRangeLabel(monday: string, sunday: string): string {
   return `${at(monday).toLocaleDateString(undefined, { day: "numeric", month: "short" })} – ${at(sunday).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`;
 }
 
+export function comingWeekLabel(
+  monday: string,
+  sunday: string,
+  today: string,
+): string {
+  const at = (key: string) => {
+    const [y = 1970, m = 1, d = 1] = key.split("-").map(Number);
+    return new Date(y, m - 1, d);
+  };
+  const withYear = sunday.slice(0, 4) !== today.slice(0, 4);
+  return new Intl.DateTimeFormat(undefined, {
+    day: "numeric",
+    month: "short",
+    ...(withYear ? { year: "numeric" as const } : {}),
+  }).formatRange(at(monday), at(sunday));
+}
+
 export function dateLabel(key: string): string {
   const [y = 1970, m = 1, d = 1] = key.split("-").map(Number);
   return new Date(y, m - 1, d).toLocaleDateString(undefined, {
