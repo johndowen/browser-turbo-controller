@@ -28,6 +28,7 @@
     "test:factory": "tsx --import ./scripts/checks/vitestAlias.mjs --test \"scripts/checks/*.test.mjs\" \"scripts/ci/*.test.mjs\" \"scripts/coach-clips/*.test.mjs\" \"scripts/shots/*.test.mjs\" \"scripts/*.test.mjs\"",
     "dead-code": "factory dead-code",
     "ci:all": "factory ci",
+    "intervals:prove": "tsx scripts/intervals-prove.mjs",
     "coach-clips": "tsx scripts/coach-clips/generate.mjs",
     "check:repo": "factory check",
     "shots": "node scripts/shots.mjs",
