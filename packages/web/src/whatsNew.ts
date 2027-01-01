@@ -9,9 +9,16 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "586616e262f1c2f6bd189c9d5d901155c518b96dab58060c0bc2c5406d6648ca";
+  "8d8dc86230571473e88593bbd30907b3f0ac88045140c0a160c4d262cc4faa5d";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "calendar-ride-today-only",
+    date: "2027-01-01",
+    kind: "feature",
+    title: "Ride is on today's Workout only",
+    text: "Only today's planned Workout has a Ride button, and each coming week's heading shows just its dates, time, Load and Fitness.",
+  },
   {
     id: "calendar-week-predictions",
     date: "2027-01-01",

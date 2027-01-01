@@ -1098,10 +1098,10 @@ function ComingHeading({
 }) {
   const parts = (
     <>
-      {seconds > 0 ? <span>{formatDuration(seconds)} planned</span> : null}
+      {seconds > 0 ? <span>{formatDuration(seconds)}</span> : null}
       {load > 0 ? <span>Load {Math.round(load)}</span> : null}
       {fitness !== undefined ? (
-        <span>Fitness {oneDecimal(fitness)} predicted</span>
+        <span>Fitness {oneDecimal(fitness)}</span>
       ) : null}
       {fallback}
     </>

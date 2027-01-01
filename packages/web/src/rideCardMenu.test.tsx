@@ -417,10 +417,46 @@ it("2413-S2 a planned day's Move and Remove sit in the day's ⋯ menu, before Im
     ].map((s) => menu.indexOf(s));
     expect(at.every((n) => n >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
-    expect(after.split("<button").length - 1).toBe(1);
-    expect(after).toContain(
-      '<button aria-label="Ride Easy" type="button" class="btn">Ride</button>',
-    );
+    expect(after.split("<button").length - 1).toBe(0);
     expect(day).not.toContain('type="date"');
+  }
+});
+
+it("2419-S2 a planned card after today has no Ride button, today's has one", () => {
+  for (const narrow of [false, true]) {
+    for (const [date, count] of [
+      ["2030-01-14", 0],
+      ["2030-01-12", 1],
+    ] as const) {
+      const out = renderToStaticMarkup(
+        <CalendarView
+          waiting={waitingRidesFrom(memoryRideFileStore())}
+          commands={rideCommandsFrom(memoryRideFileStore())}
+          library={library}
+          refreshKey={0}
+          startingForm={null}
+          onOpenSettings={() => undefined}
+          onStartRide={() => undefined}
+          narrow={narrow}
+          today="2030-01-12"
+          initialRides={[ride]}
+          onRidePlan={() => undefined}
+          accountRange={{
+            rides: [ride],
+            plans: [
+              {
+                date,
+                name: "Easy",
+                text: "-1h 60%",
+                load: 40,
+                createdWith: "Claude",
+                planName: "Block",
+              },
+            ],
+          }}
+        />,
+      );
+      expect(out.split('aria-label="Ride Easy"').length - 1).toBe(count);
+    }
   }
 });

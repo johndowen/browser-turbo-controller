@@ -168,7 +168,7 @@ it("2378-S4 only a day of a plan offers Remove plan, and What's new says so", as
     expect(html.split(">Remove</button>").length - 1).toBe(featured ? 1 : 0);
     expect(card(null, featured)).not.toContain("Remove rest of plan");
   }
-  expect(WHATS_NEW[4]).toEqual({
+  expect(WHATS_NEW[5]).toEqual({
     id: "ai-tools-remove-plan",
     date: "2026-12-31",
     kind: "feature",
@@ -189,7 +189,10 @@ it("2378-S5 both Calendar screens know the failure and retry it", () => {
 it("2413-S1 a planned card shows only Ride, and featured or menu keep the rest in a ⋯ menu", () => {
   const library = Library.open(memoryLibraryStore(), () => "id");
   return library.then((lib) => {
-    const card = (extra: { featured?: boolean; menu?: boolean }) =>
+    const card = (
+      extra: { featured?: boolean; menu?: boolean },
+      today = "2027-01-05",
+    ) =>
       renderToStaticMarkup(
         <QueryClientProvider client={new QueryClient()}>
           <PlannedWorkoutCard
@@ -203,7 +206,7 @@ it("2413-S1 a planned card shows only Ride, and featured or menu keep the rest i
               planName: "Block",
             }}
             date="2027-01-05"
-            today="2027-01-04"
+            today={today}
             onRide={() => undefined}
             onChange={() => undefined}
             {...extra}
@@ -242,8 +245,52 @@ it("2413-S1 a planned card shows only Ride, and featured or menu keep the rest i
   });
 });
 
+it("2419-S1 only the plan of today has a Ride button", async () => {
+  const lib = await Library.open(memoryLibraryStore(), () => "id");
+  const card = (extra: { menu?: boolean }, today: string) =>
+    renderToStaticMarkup(
+      <QueryClientProvider client={new QueryClient()}>
+        <PlannedWorkoutCard
+          library={lib}
+          plan={{
+            date: "2027-01-05",
+            name: "Easy",
+            text: "-1h 60%",
+            load: 40,
+            createdWith: "Claude",
+            planName: "Block",
+          }}
+          date="2027-01-05"
+          today={today}
+          onRide={() => undefined}
+          onChange={() => undefined}
+          {...extra}
+        />
+      </QueryClientProvider>,
+    );
+  expect(card({}, "2027-01-04")).toBe(
+    '<div class="card card--compact"><b>Easy</b><span class="created-with" title="Created with Claude">Created with Claude</span><span>1h00m · Load 40</span></div>',
+  );
+  const menu = card({ menu: true }, "2027-01-04");
+  expect(menu).not.toContain('aria-label="Ride Easy"');
+  expect(menu.split("<details").length - 1).toBe(1);
+  const at = [
+    '<summary aria-label="Move or remove Easy">⋯</summary>',
+    ">Move to another day</button>",
+    ">Remove</button>",
+    ">Remove rest of plan</button>",
+  ].map((x) => menu.indexOf(x));
+  expect(at.every((n) => n >= 0)).toBe(true);
+  expect([...at].sort((a, b) => a - b)).toEqual(at);
+  const same = card({}, "2027-01-05");
+  expect(same.split("<button").length - 1).toBe(1);
+  expect(same).toContain(
+    '<button aria-label="Ride Easy" type="button" class="btn">Ride</button>',
+  );
+});
+
 it("2413-S3 What's new starts with the shorter planned days item", () => {
-  expect(WHATS_NEW[1]).toEqual({
+  expect(WHATS_NEW[2]).toEqual({
     id: "calendar-short-planned-days",
     date: "2027-01-01",
     kind: "feature",
