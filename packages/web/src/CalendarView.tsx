@@ -886,6 +886,46 @@ export function CalendarView({
                           narrow && d.status === "planned" && d.date > today
                             ? d.plan
                             : null;
+                        const dayMenu = (createdWith?: string | null) => (
+                          <DayMenu
+                            createdWith={createdWith}
+                            label={dayLabel(d.date)}
+                            date={d.date}
+                            canPlan={canPlanDay(d, today)}
+                            canSync={d.date <= today}
+                            planned={
+                              d.status === "planned" && d.plan
+                                ? {
+                                    plan: d.plan,
+                                    today,
+                                    onMoved: (m: string) =>
+                                      notePlanChange(d.date, m),
+                                    onRemoved: (m: string) =>
+                                      notePlanChange(d.date, m),
+                                    onFailed: (m, again) => {
+                                      failedPlanDate.current = d.date;
+                                      setError(m);
+                                      setRetryPlan(again ? () => again : null);
+                                    },
+                                    onChange: () => setVersion((v) => v + 1),
+                                  }
+                                : undefined
+                            }
+                            onOpenConnections={onOpenConnections}
+                            onPlan={() => {
+                              setPlanDate(d.date);
+                              setPlanNote(null);
+                              setPlanKey((k) => k + 1);
+                            }}
+                            commands={commands}
+                            library={library}
+                            onImported={() => setVersion((v) => v + 1)}
+                            onResult={(r) =>
+                              setImportResults((m) => new Map(m).set(d.date, r))
+                            }
+                            onError={(m) => setError(m)}
+                          />
+                        );
                         return (
                           <div
                             className={dayClassName(d, today, narrow)}
@@ -897,51 +937,7 @@ export function CalendarView({
                                 library={library}
                                 plan={rowPlan}
                                 date={d.date}
-                                menu={
-                                  <DayMenu
-                                    createdWith={d.plan?.createdWith}
-                                    label={dayLabel(d.date)}
-                                    date={d.date}
-                                    canPlan={canPlanDay(d, today)}
-                                    canSync={d.date <= today}
-                                    planned={
-                                      d.status === "planned" && d.plan
-                                        ? {
-                                            plan: d.plan,
-                                            today,
-                                            onMoved: (m: string) =>
-                                              notePlanChange(d.date, m),
-                                            onRemoved: (m: string) =>
-                                              notePlanChange(d.date, m),
-                                            onFailed: (m, again) => {
-                                              failedPlanDate.current = d.date;
-                                              setError(m);
-                                              setRetryPlan(
-                                                again ? () => again : null,
-                                              );
-                                            },
-                                            onChange: () =>
-                                              setVersion((v) => v + 1),
-                                          }
-                                        : undefined
-                                    }
-                                    onOpenConnections={onOpenConnections}
-                                    onPlan={() => {
-                                      setPlanDate(d.date);
-                                      setPlanNote(null);
-                                      setPlanKey((k) => k + 1);
-                                    }}
-                                    commands={commands}
-                                    library={library}
-                                    onImported={() => setVersion((v) => v + 1)}
-                                    onResult={(r) =>
-                                      setImportResults((m) =>
-                                        new Map(m).set(d.date, r),
-                                      )
-                                    }
-                                    onError={(m) => setError(m)}
-                                  />
-                                }
+                                menu={dayMenu(d.plan?.createdWith)}
                               />
                             ) : null}
                             {(narrow && d.rides.length > 0) ||
@@ -950,48 +946,7 @@ export function CalendarView({
                                 <div className="calendar-day-name">
                                   {dayLabel(d.date)}
                                 </div>
-                                <DayMenu
-                                  label={dayLabel(d.date)}
-                                  date={d.date}
-                                  canPlan={canPlanDay(d, today)}
-                                  canSync={d.date <= today}
-                                  planned={
-                                    d.status === "planned" && d.plan
-                                      ? {
-                                          plan: d.plan,
-                                          today,
-                                          onMoved: (m: string) =>
-                                            notePlanChange(d.date, m),
-                                          onRemoved: (m: string) =>
-                                            notePlanChange(d.date, m),
-                                          onFailed: (m, again) => {
-                                            failedPlanDate.current = d.date;
-                                            setError(m);
-                                            setRetryPlan(
-                                              again ? () => again : null,
-                                            );
-                                          },
-                                          onChange: () =>
-                                            setVersion((v) => v + 1),
-                                        }
-                                      : undefined
-                                  }
-                                  onOpenConnections={onOpenConnections}
-                                  onPlan={() => {
-                                    setPlanDate(d.date);
-                                    setPlanNote(null);
-                                    setPlanKey((k) => k + 1);
-                                  }}
-                                  commands={commands}
-                                  library={library}
-                                  onImported={() => setVersion((v) => v + 1)}
-                                  onResult={(r) =>
-                                    setImportResults((m) =>
-                                      new Map(m).set(d.date, r),
-                                    )
-                                  }
-                                  onError={(m) => setError(m)}
-                                />
+                                {dayMenu()}
                               </div>
                             )}
                             {importResults.get(d.date) ? (
