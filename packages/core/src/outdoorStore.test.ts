@@ -426,3 +426,52 @@ const localDate = (ms: number) => {
   const d = new Date(ms);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
+
+describe("2391 account Rides in a FIT import", () => {
+  const files = () => [
+    { name: "a.fit", bytes: fit(1, 600) },
+    { name: "b.fit", bytes: fit(2, 300, 200, 3600) },
+  ];
+  it("2391-S1 a recording the account already holds is Already in the app", async () => {
+    const store = memoryRideFileStore();
+    const results = await importFitFiles(
+      files(),
+      THRESHOLDS,
+      store,
+      undefined,
+      undefined,
+      async () => [
+        {
+          startedAt: Date.UTC(2026, 10, 1, 8) + 30_000,
+          durationSeconds: 600,
+          load: null,
+        },
+      ],
+    );
+    expect(results).toEqual([
+      { name: "a.fit", status: "recorded", message: "Already in the app" },
+      { name: "b.fit", status: "imported" },
+    ]);
+    expect(await store.ids()).toHaveLength(1);
+  });
+  it("2391-S2 an unreadable account brings in nothing", async () => {
+    const store = memoryRideFileStore();
+    const message =
+      "Could not read the Rides on your account, so nothing was brought in. Check your connection and try again.";
+    const results = await importFitFiles(
+      files(),
+      THRESHOLDS,
+      store,
+      undefined,
+      undefined,
+      async () => {
+        throw new Error("503");
+      },
+    );
+    expect(results).toEqual([
+      { name: "a.fit", status: "failed", message },
+      { name: "b.fit", status: "failed", message },
+    ]);
+    expect(await store.ids()).toEqual([]);
+  });
+});

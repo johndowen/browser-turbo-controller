@@ -250,6 +250,15 @@ const outdoorRideFingerprint = (ride: OutdoorRide): RideFingerprint => ({
 const errorMessage = (e: unknown) =>
   e instanceof Error ? e.message : String(e);
 
+export type AccountRideFingerprint = {
+  readonly startedAt: number;
+  readonly durationSeconds: number;
+  readonly load: number | null;
+};
+
+const UNREADABLE_ACCOUNT =
+  "Could not read the Rides on your account, so nothing was brought in. Check your connection and try again.";
+
 export type AccountRoute = (
   id: string,
   line: string | null,
@@ -261,8 +270,21 @@ export async function importFitFiles(
   store: RideFileStore,
   isDeleted?: (id: string) => boolean | Promise<boolean>,
   account?: AccountRoute,
+  accountRides?: () => Promise<readonly AccountRideFingerprint[]>,
 ): Promise<FileImport[]> {
   const results: FileImport[] = [];
+  let onAccount: readonly AccountRideFingerprint[] = [];
+  if (accountRides) {
+    try {
+      onAccount = await accountRides();
+    } catch {
+      return files.map(({ name }) => ({
+        name,
+        status: "failed" as const,
+        message: UNREADABLE_ACCOUNT,
+      }));
+    }
+  }
   for (const { name, bytes, rideName, indoor } of files) {
     try {
       const result = importFit(bytes, thresholds);
@@ -338,7 +360,10 @@ export async function importFitFiles(
         }
       }
       const incoming = outdoorRideFingerprint(ride);
-      if ((await listRides(store)).some((r) => isSameRide(r, incoming))) {
+      if (
+        (await listRides(store)).some((r) => isSameRide(r, incoming)) ||
+        onAccount.some((r) => isSameRide(r, incoming))
+      ) {
         results.push({
           name,
           status: "recorded",

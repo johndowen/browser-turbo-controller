@@ -73,11 +73,13 @@ const importFit = async (page: Page) => {
   });
 };
 
-test("1002-S1 a signed-in Rider whose account does not answer imports a FIT file at once with no message about synced Rides", async ({
+test("1002-S1 a signed-in Rider whose account answers with no Rides imports a FIT file at once with no message about synced Rides", async ({
   page,
 }) => {
   await fakeAccount(page);
-  await page.route("**/api/records-*", () => new Promise<void>(() => {}));
+  await page.route("**/api/records-rides**", (route) =>
+    route.fulfill({ json: { rides: [] } }),
+  );
   await importFit(page);
   const results = page.getByRole("list", { name: "Import results" });
   await expect(results).toContainText("ride.fit: Imported");
@@ -88,10 +90,6 @@ test("1002-S2 importing a FIT file starts no sync of Rides first and the sync af
   page,
 }) => {
   await fakeAccount(page);
-  let release: () => void = () => {};
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
   const puts: string[] = [];
   await page.route("**/api/records-rides**", async (route) => {
     const request = route.request();
@@ -99,7 +97,6 @@ test("1002-S2 importing a FIT file starts no sync of Rides first and the sync af
       puts.push(request.url());
       return route.fulfill({ json: { ok: true, version: 1 } });
     }
-    await gate;
     return route.fulfill({ json: { rides: [] } });
   });
   await importFit(page);
@@ -107,5 +104,4 @@ test("1002-S2 importing a FIT file starts no sync of Rides first and the sync af
     page.getByRole("list", { name: "Import results" }),
   ).toContainText("ride.fit: Imported");
   await expect.poll(() => puts.length).toBeGreaterThan(0);
-  release();
 });
