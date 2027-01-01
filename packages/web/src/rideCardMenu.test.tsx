@@ -5,6 +5,7 @@ import {
   memoryRideFileStore,
   type PlannedWorkout,
   type RideSummary,
+  ZONES,
 } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
@@ -528,10 +529,38 @@ it("2426-S1 a coming planned day is one row on a phone", () => {
   for (const no of ["card--compact", "calendar-day-head", "calendar-day-name"])
     expect(day).not.toContain(no);
   expect(day.split("Created with Claude").length - 1).toBe(2);
-  const wide = rowDay({ text: "-1h 60%", createdWith: "Claude" }, false).out;
-  expect(wide).not.toContain("calendar-row");
-  for (const d of wide.split("<details").slice(1))
-    expect(d.slice(0, d.indexOf("</details>"))).not.toContain("created-with");
+});
+
+it("2429-S1 the calendar css holds no zone colour and the row has no data-zone", () => {
+  const css = readFileSync(
+    new URL("./calendar.css", import.meta.url),
+    "utf8",
+  ).toLowerCase();
+  expect(css).not.toContain("data-zone");
+  for (const z of ZONES) expect(css).not.toContain(z.colour.toLowerCase());
+  const { day } = rowDay({ text: "-1h 60%" }, true);
+  expect(day).toContain('<div class="calendar-row">');
+  expect(day).not.toContain("data-zone=");
+});
+
+it("2429-S2 a computer day has the menu with Created with, then a zone card", () => {
+  const { day } = rowDay({ text: "-1h 60%", createdWith: "Claude" }, false);
+  const order = [
+    `<summary aria-label="Menu for ${dayLabel("2030-01-14")}">⋯</summary>`,
+    '<span class="created-with" title="Created with Claude">Created with Claude</span>',
+    ">Move to another day</button>",
+    "</details>",
+    '<div class="card card--compact"><span class="plan-zone-bar"></span><b>Easy</b><span>1h00m · Load 36 · Endurance</span></div>',
+  ].map((s) => day.indexOf(s));
+  expect(order.every((n) => n >= 0)).toBe(true);
+  expect([...order].sort((a, b) => a - b)).toEqual(order);
+  expect(day.split("Created with Claude").length - 1).toBe(2);
+  expect(day).not.toContain("calendar-row");
+  const plain = rowDay({ text: "not a workout" }, false).day;
+  expect(plain).toContain(
+    '<div class="card card--compact"><span class="plan-zone-bar plan-zone-bar--plain"></span><b>Easy</b><span>– · Load 40</span></div>',
+  );
+  expect(plain).not.toContain("created-with");
 });
 
 it("2426-S2 a plan that does not parse has a plain bar and dashes", () => {

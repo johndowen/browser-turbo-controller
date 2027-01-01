@@ -85,8 +85,8 @@ it("2369-S4 the planned card and the Workout card say who made them", async () =
     );
   for (const featured of [false, true]) {
     const html = card("Claude", featured);
-    expect(html.split(badge).length - 1).toBe(1);
-    expect(html).toContain(`Easy</b>${badge}`);
+    expect(html.split(badge).length - 1).toBe(featured ? 1 : 0);
+    if (featured) expect(html).toContain(`Easy</b>${badge}`);
     expect(card(null, featured)).not.toContain("created-with");
   }
   const html = renderToStaticMarkup(

@@ -1,4 +1,4 @@
-import type { Library, PlannedWorkout } from "@turbo/core";
+import { type Library, mainZone, type PlannedWorkout } from "@turbo/core";
 import { useState } from "react";
 import { PLAN_NOT_SAVED } from "./accountPlans.js";
 import { useRiderSettings } from "./accountSettings.js";
@@ -145,6 +145,7 @@ export function PlannedWorkoutCard({
   const rider = useRiderSettings(library);
   const seconds = planDuration(plan, rider.thresholdHeartRate);
   const loadWords = planLoadText(plan);
+  const zone = mainZone(plan.text, null, rider.thresholdHeartRate);
   const more =
     featured || menu ? (
       <details className="day-menu">
@@ -189,10 +190,15 @@ export function PlannedWorkoutCard({
     );
   return (
     <Card compact>
+      <span
+        className={
+          zone ? "plan-zone-bar" : "plan-zone-bar plan-zone-bar--plain"
+        }
+      />
       <b>{plan.name}</b>
-      <CreatedWith name={plan.createdWith} />
       <span>
         {seconds === null ? "–" : formatDuration(seconds)} · {loadWords}
+        {zone ? ` · ${zone.name}` : ""}
       </span>
       {onRide && date === today ? (
         <Button aria-label={`Ride ${plan.name}`} onClick={() => onRide(plan)}>

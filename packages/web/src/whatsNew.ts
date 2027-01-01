@@ -9,9 +9,16 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "9f595c179d9d86708459c54b935b8aebf82c6c2bbd9828a522de1120514760f8";
+  "f15c03623d9d06ae1d0e1d409fb278078ed05b7f7f3a1b3ffdd802b3bb885cd5";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "calendar-zone-days",
+    date: "2027-01-01",
+    kind: "feature",
+    title: "Planned days read at a glance",
+    text: "Each coming planned day has a bar in its zone colour and names its zone, and on a phone it is one row with its date beside it.",
+  },
   {
     id: "calendar-ride-today-only",
     date: "2027-01-01",

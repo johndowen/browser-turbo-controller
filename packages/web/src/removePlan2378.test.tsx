@@ -168,7 +168,7 @@ it("2378-S4 only a day of a plan offers Remove plan, and What's new says so", as
     expect(html.split(">Remove</button>").length - 1).toBe(featured ? 1 : 0);
     expect(card(null, featured)).not.toContain("Remove rest of plan");
   }
-  expect(WHATS_NEW[5]).toEqual({
+  expect(WHATS_NEW[6]).toEqual({
     id: "ai-tools-remove-plan",
     date: "2026-12-31",
     kind: "feature",
@@ -219,7 +219,7 @@ it("2413-S1 a planned card shows only Ride, and featured or menu keep the rest i
     expect(plain).toContain(
       '<button aria-label="Ride Easy" type="button" class="btn">Ride</button>',
     );
-    expect(plain).toContain("Created with Claude");
+    expect(plain).not.toContain("Created with Claude");
     expect(plain).toContain("1h00m · Load 40");
     for (const bad of ["Move to", ">Remove", "<details", 'type="date"'])
       expect(plain).not.toContain(bad);
@@ -270,7 +270,7 @@ it("2419-S1 only the plan of today has a Ride button", async () => {
       </QueryClientProvider>,
     );
   expect(card({}, "2027-01-04")).toBe(
-    '<div class="card card--compact"><b>Easy</b><span class="created-with" title="Created with Claude">Created with Claude</span><span>1h00m · Load 40</span></div>',
+    '<div class="card card--compact"><span class="plan-zone-bar"></span><b>Easy</b><span>1h00m · Load 40 · Endurance</span></div>',
   );
   const menu = card({ menu: true }, "2027-01-04");
   expect(menu).not.toContain('aria-label="Ride Easy"');
@@ -291,11 +291,54 @@ it("2419-S1 only the plan of today has a Ride button", async () => {
 });
 
 it("2413-S3 What's new starts with the shorter planned days item", () => {
-  expect(WHATS_NEW[2]).toEqual({
+  expect(WHATS_NEW[3]).toEqual({
     id: "calendar-short-planned-days",
     date: "2027-01-01",
     kind: "feature",
     title: "Shorter planned days",
     text: "A planned day now shows only its Ride button; move it to another day or remove it from the day's ⋯ menu.",
+  });
+});
+
+it("2429-S3 a coming card has a zone bar and names its zone; today's large card is unchanged", async () => {
+  const lib = await Library.open(memoryLibraryStore(), () => "id");
+  const card = (today: string, featured: boolean) =>
+    renderToStaticMarkup(
+      <QueryClientProvider client={new QueryClient()}>
+        <PlannedWorkoutCard
+          library={lib}
+          plan={{
+            date: "2027-01-05",
+            name: "Easy",
+            text: "-1h 60%",
+            load: 40,
+            createdWith: "Claude",
+            planName: "Block",
+          }}
+          date="2027-01-05"
+          today={today}
+          onRide={() => undefined}
+          onChange={() => undefined}
+          featured={featured}
+        />
+      </QueryClientProvider>,
+    );
+  expect(card("2027-01-04", false)).toBe(
+    '<div class="card card--compact"><span class="plan-zone-bar"></span><b>Easy</b><span>1h00m · Load 40 · Endurance</span></div>',
+  );
+  const big = card("2027-01-05", true);
+  expect(big).toContain(
+    '<span class="created-with" title="Created with Claude">Created with Claude</span>',
+  );
+  expect(big).toContain('aria-label="Ride Easy"');
+});
+
+it("2429-S4 What's new starts with the zone days item", () => {
+  expect(WHATS_NEW[0]).toEqual({
+    id: "calendar-zone-days",
+    date: "2027-01-01",
+    kind: "feature",
+    title: "Planned days read at a glance",
+    text: "Each coming planned day has a bar in its zone colour and names its zone, and on a phone it is one row with its date beside it.",
   });
 });
