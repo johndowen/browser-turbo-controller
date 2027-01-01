@@ -361,3 +361,30 @@ it("2423-S2 the Calendar shows the FTP note once while a plan has no Load", asyn
     expect(view(narrow)).not.toContain("Set FTP in Settings");
   }
 });
+
+it("2427-S2 the Calendar alone shows coming weeks, at either width", async () => {
+  const library = await open();
+  await library.planWorkout("2030-01-20", "Steady", "-60m 100%");
+  const closed =
+    '<section class="plan-calendar" aria-label="Plan a Workout" hidden=""></section>';
+  for (const narrow of [false, true]) {
+    const html = renderToStaticMarkup(
+      <CalendarView
+        waiting={waitingRidesFrom(memoryRideFileStore())}
+        commands={rideCommandsFrom(memoryRideFileStore())}
+        library={library}
+        refreshKey={0}
+        startingForm={null}
+        onOpenSettings={noop}
+        onStartRide={noop}
+        today="2030-01-06"
+        initialRides={[]}
+        narrow={narrow}
+      />,
+    );
+    expect(html.split(closed).length - 1).toBe(1);
+    expect(html).not.toContain("Plan ahead");
+    expect(html).not.toContain("plan-week");
+    expect(html).toContain("Steady");
+  }
+});

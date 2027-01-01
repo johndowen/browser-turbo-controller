@@ -762,3 +762,17 @@ it("2421-S3 a Workout saved without a Load shows no Fitness", async () => {
     expect(h).not.toContain("Fitness");
   }
 });
+
+it("2427-S3 a plan for a day already ridden gives no Projected line", () => {
+  const html = calendarMarkup({
+    today: "2026-12-08",
+    narrow: false,
+    accountRange: {
+      rides: [ride("a", 8)],
+      plans: [
+        { date: "2026-12-08", name: "Today Plan", text: "-60m 60%", load: 80 },
+      ],
+    },
+  });
+  expect(html).not.toContain("Projected");
+});
