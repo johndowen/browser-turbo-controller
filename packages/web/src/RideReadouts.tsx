@@ -12,6 +12,7 @@ import {
 } from "./dial.js";
 import { type DistanceView, nextDistanceView } from "./distanceSetting.js";
 import { Icon } from "./icons.js";
+import { resolveColour } from "./zoneColour.js";
 
 export const PLACEHOLDER = "–";
 
@@ -499,16 +500,7 @@ function ZonePill({
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     ref.current?.style.setProperty("--zone-bg", colour);
-    const name = /^var\((--[\w-]+)\)$/.exec(colour)?.[1];
-    const hex =
-      name && typeof window.getComputedStyle === "function"
-        ? window
-            .getComputedStyle(document.documentElement)
-            .getPropertyValue(name)
-            .trim()
-        : name
-          ? ""
-          : colour;
+    const hex = resolveColour(colour);
     ref.current?.style.setProperty(
       "--zone-fg",
       hex ? onZoneColour(hex) : "var(--color-text)",

@@ -54,6 +54,7 @@ import { useRideActions } from "./rideActions.js";
 import type { AccountRideAnswer } from "./ridesSync.js";
 import { SyncDot, syncChipText } from "./SyncDot.js";
 import { shownError } from "./storage.js";
+import { resolveColour } from "./zoneColour.js";
 
 const num = (v: number | null, digits = 0) =>
   v === null ? "-" : v.toFixed(digits);
@@ -1006,13 +1007,7 @@ function AnalysisChart({
 }
 
 function zoneGradient(u: uPlot, ftp: number): string | CanvasGradient {
-  const resolve = (colour: string | undefined): string => {
-    const name = /^var\((--[\w-]+)\)$/.exec(colour ?? "")?.[1];
-    return name
-      ? getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-      : (colour ?? "");
-  };
-  const fallback = resolve(ZONES[0]?.colour);
+  const fallback = resolveColour(ZONES[0]?.colour ?? "");
   const { min, max } = u.scales.y ?? {};
   if (
     typeof min !== "number" ||
@@ -1030,9 +1025,9 @@ function zoneGradient(u: uPlot, ftp: number): string | CanvasGradient {
   g.addColorStop(0, fallback);
   ZONE_EDGES.forEach((p, k) => {
     const o = off((ftp * p) / 100);
-    g.addColorStop(o, resolve(ZONES[k]?.colour) || fallback);
-    g.addColorStop(o, resolve(ZONES[k + 1]?.colour) || fallback);
+    g.addColorStop(o, resolveColour(ZONES[k]?.colour ?? "") || fallback);
+    g.addColorStop(o, resolveColour(ZONES[k + 1]?.colour ?? "") || fallback);
   });
-  g.addColorStop(1, resolve(ZONES[6]?.colour) || fallback);
+  g.addColorStop(1, resolveColour(ZONES[6]?.colour ?? "") || fallback);
   return g;
 }

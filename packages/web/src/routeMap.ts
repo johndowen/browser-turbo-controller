@@ -8,17 +8,9 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import { resolveColour } from "./zoneColour.js";
 
 setWorkerUrl(workerUrl);
-
-const resolveColour = (colour: string): string => {
-  const name = /^var\((--[\w-]+)\)$/.exec(colour)?.[1];
-  if (!name) return colour;
-  return (
-    getComputedStyle(document.documentElement).getPropertyValue(name).trim() ||
-    colour
-  );
-};
 
 const routeData = (colouring: RouteColouring, plainColour: string) => ({
   type: "FeatureCollection" as const,
@@ -28,7 +20,7 @@ const routeData = (colouring: RouteColouring, plainColour: string) => ({
       colour:
         s.zone === null
           ? plainColour
-          : resolveColour(ZONES[s.zone]?.colour ?? plainColour),
+          : resolveColour(ZONES[s.zone]?.colour ?? plainColour) || plainColour,
     },
     geometry: { type: "LineString" as const, coordinates: s.points },
   })),
