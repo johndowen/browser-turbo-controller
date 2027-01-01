@@ -140,12 +140,82 @@ const once = (run: () => PromiseLike<unknown>) => {
   };
 };
 
+const ensureColumns = async (
+  have: readonly Record<string, unknown>[],
+  needed: readonly string[],
+  create: () => PromiseLike<unknown>,
+  upgrade: () => PromiseLike<unknown>,
+) => {
+  const names = new Set(have.map((r) => String(r.column_name)));
+  if (names.size === 0) await create();
+  if (needed.some((c) => !names.has(c))) await upgrade();
+};
+
+const ensureWorkoutTable = async (sql: Sql) =>
+  ensureColumns(
+    await sql`select column_name from information_schema.columns
+      where table_name = 'rider_workout_records'`,
+    ["made_by", "made_by_name", "rider_changed"],
+    () => sql`create table if not exists rider_workout_records (
+    user_id text not null,
+    id text not null,
+    name text not null,
+    body text not null,
+    at double precision not null,
+    primary key (user_id, id)
+  )`,
+    () => sql`alter table rider_workout_records
+      add column if not exists made_by text,
+      add column if not exists made_by_name text,
+      add column if not exists rider_changed boolean not null default false`,
+  );
+
+const ensurePlanTable = async (sql: Sql) =>
+  ensureColumns(
+    await sql`select column_name from information_schema.columns
+      where table_name = 'rider_plan_records'`,
+    ["plan_name", "made_by", "made_by_name", "rider_changed"],
+    () => sql`create table if not exists rider_plan_records (
+    user_id text not null,
+    date text not null,
+    name text not null,
+    body text not null,
+    load double precision,
+    at double precision not null,
+    primary key (user_id, date)
+  )`,
+    () => sql`alter table rider_plan_records
+      add column if not exists plan_name text,
+      add column if not exists made_by text,
+      add column if not exists made_by_name text,
+      add column if not exists rider_changed boolean not null default false`,
+  );
+
+const ensureDailyTable = async (sql: Sql) =>
+  ensureColumns(
+    await sql`select column_name from information_schema.columns
+      where table_name = 'rider_ai_daily'`,
+    ["count"],
+    () => sql`create table if not exists rider_ai_daily (
+      user_id text not null,
+      day text not null,
+      kind text not null,
+      count integer not null,
+      primary key (user_id, day, kind)
+    )`,
+    async () => undefined,
+  );
+
 export const neonRideRecordsDb = (
   url: string,
+  sql: Sql = neon(url),
 ): RideRecordsDb & Required<Pick<RideRecordsDb, "listRange">> => {
-  const sql = neon(url);
-  const ready = once(
-    () => sql`create table if not exists rider_ride_records (
+  const upgradedSummary = once(async () =>
+    ensureColumns(
+      await sql`select column_name from information_schema.columns
+        where table_name = 'rider_ride_records'`,
+      ["seq", "summary"],
+      () => sql`create table if not exists rider_ride_records (
     user_id text not null,
     id text not null,
     started_at double precision not null,
@@ -156,19 +226,11 @@ export const neonRideRecordsDb = (
     version integer not null,
     deleted boolean not null default false,
     pointer text not null,
-    seq integer not null default 0,
     primary key (user_id, id)
   )`,
-  );
-  const upgraded = () =>
-    ready().then(
-      () =>
-        sql`alter table rider_ride_records add column if not exists seq integer not null default 0`,
-    );
-  const upgradedSummary = once(() =>
-    upgraded().then(
-      () =>
-        sql`alter table rider_ride_records add column if not exists summary jsonb`,
+      () => sql`alter table rider_ride_records
+        add column if not exists seq integer not null default 0,
+        add column if not exists summary jsonb`,
     ),
   );
   const toRow = (r: Record<string, unknown>) => ({
@@ -257,19 +319,7 @@ export const neonWorkoutRecordsDb = (
   url: string,
   sql: Sql = neon(url),
 ): WorkoutRecordsDb => {
-  const ready = once(async () => {
-    await sql`create table if not exists rider_workout_records (
-    user_id text not null,
-    id text not null,
-    name text not null,
-    body text not null,
-    at double precision not null,
-    primary key (user_id, id)
-  )`;
-    await sql`alter table rider_workout_records add column if not exists made_by text`;
-    await sql`alter table rider_workout_records add column if not exists made_by_name text`;
-    await sql`alter table rider_workout_records add column if not exists rider_changed boolean not null default false`;
-  });
+  const ready = once(() => ensureWorkoutTable(sql));
   return {
     async list(userId) {
       await ready();
@@ -309,19 +359,7 @@ export const neonAiWorkoutsDb = (
   url: string,
   sql: Sql = neon(url),
 ): AiWorkoutsDb => {
-  const ready = once(async () => {
-    await sql`create table if not exists rider_workout_records (
-    user_id text not null,
-    id text not null,
-    name text not null,
-    body text not null,
-    at double precision not null,
-    primary key (user_id, id)
-  )`;
-    await sql`alter table rider_workout_records add column if not exists made_by text`;
-    await sql`alter table rider_workout_records add column if not exists made_by_name text`;
-    await sql`alter table rider_workout_records add column if not exists rider_changed boolean not null default false`;
-  });
+  const ready = once(() => ensureWorkoutTable(sql));
   return {
     async add(userId, row) {
       await ready();
@@ -362,34 +400,7 @@ export const neonPlanRecordsDb = (
   url: string,
   sql: Sql = neon(url),
 ): PlanRecordsDb & PlanRestDb => {
-  const ready = once(async () => {
-    const have = await sql`
-      select column_name from information_schema.columns
-      where table_name = 'rider_plan_records'`;
-    const names = new Set(have.map((r) => String(r.column_name)));
-    if (names.size === 0) {
-      await sql`create table if not exists rider_plan_records (
-    user_id text not null,
-    date text not null,
-    name text not null,
-    body text not null,
-    load double precision,
-    at double precision not null,
-    primary key (user_id, date)
-  )`;
-    }
-    if (
-      ["plan_name", "made_by", "made_by_name", "rider_changed"].some(
-        (c) => !names.has(c),
-      )
-    ) {
-      await sql`alter table rider_plan_records
-        add column if not exists plan_name text,
-        add column if not exists made_by text,
-        add column if not exists made_by_name text,
-        add column if not exists rider_changed boolean not null default false`;
-    }
-  });
+  const ready = once(() => ensurePlanTable(sql));
   return {
     async list(userId) {
       await ready();
@@ -467,15 +478,7 @@ export const neonAiDailyDb = (
   url: string,
   sql: Sql = neon(url),
 ): McpDailyReads => {
-  const ready = once(async () => {
-    await sql`create table if not exists rider_ai_daily (
-      user_id text not null,
-      day text not null,
-      kind text not null,
-      count integer not null,
-      primary key (user_id, day, kind)
-    )`;
-  });
+  const ready = once(() => ensureDailyTable(sql));
   return {
     async takeReads(userId, day, count, limit) {
       await ready();
@@ -494,26 +497,8 @@ export const neonAiDailyDb = (
 
 export const neonAiPlansDb = (url: string, sql: Sql = neon(url)): AiPlansDb => {
   const ready = once(async () => {
-    await sql`create table if not exists rider_plan_records (
-    user_id text not null,
-    date text not null,
-    name text not null,
-    body text not null,
-    load double precision,
-    at double precision not null,
-    primary key (user_id, date)
-  )`;
-    await sql`alter table rider_plan_records add column if not exists plan_name text`;
-    await sql`alter table rider_plan_records add column if not exists made_by text`;
-    await sql`alter table rider_plan_records add column if not exists made_by_name text`;
-    await sql`alter table rider_plan_records add column if not exists rider_changed boolean not null default false`;
-    await sql`create table if not exists rider_ai_daily (
-      user_id text not null,
-      day text not null,
-      kind text not null,
-      count integer not null,
-      primary key (user_id, day, kind)
-    )`;
+    await ensurePlanTable(sql);
+    await ensureDailyTable(sql);
   });
   return {
     async takeChanges(userId, day, count, limit) {
@@ -720,8 +705,12 @@ export const neonRideResultsDb = (
   url: string,
   sql: Sql = neon(url),
 ): RideResultsDb & Required<Pick<RideResultsDb, "getResult">> => {
-  const ready = once(() =>
-    sql`create table if not exists rider_ride_results (
+  const ready = once(async () =>
+    ensureColumns(
+      await sql`select column_name from information_schema.columns
+        where table_name = 'rider_ride_results'`,
+      ["drift", "lines", "analysis"],
+      () => sql`create table if not exists rider_ride_results (
     user_id text not null,
     ride_id text not null,
     started_at double precision not null,
@@ -732,19 +721,12 @@ export const neonRideResultsDb = (
     power_bands jsonb not null,
     heart_rate_bands jsonb not null,
     primary key (user_id, ride_id)
-  )`
-      .then(
-        () =>
-          sql`alter table rider_ride_results add column if not exists drift jsonb`,
-      )
-      .then(
-        () =>
-          sql`alter table rider_ride_results add column if not exists lines jsonb`,
-      )
-      .then(
-        () =>
-          sql`alter table rider_ride_results add column if not exists analysis jsonb`,
-      ),
+  )`,
+      () => sql`alter table rider_ride_results
+        add column if not exists drift jsonb,
+        add column if not exists lines jsonb,
+        add column if not exists analysis jsonb`,
+    ),
   );
   const list = async (
     userId: string,
