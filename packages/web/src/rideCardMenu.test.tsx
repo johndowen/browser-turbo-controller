@@ -132,7 +132,7 @@ const refused = new Map([
   ["o1", { kind: "refused" as const, reason: "Bad Ride." }],
 ]);
 const planAhead =
-  '<section class="plan-calendar" aria-label="Plan ahead" hidden="">';
+  '<section class="plan-calendar" aria-label="Plan a Workout" hidden="">';
 
 it("2182-S1 the phone Calendar has no account button, week box, loose dot or dated name", () => {
   const out = phoneHtml([ride, outdoor], { syncStates: refused });

@@ -182,7 +182,8 @@ it("2378-S5 both Calendar screens know the failure and retry it", () => {
   const calendar = read("./CalendarView.tsx");
   const planning = read("./PlanningCalendar.tsx");
   expect(calendar).toContain("PLAN_NOT_REMOVED");
-  expect(planning).toContain("PLAN_NOT_REMOVED");
+  expect(planning).not.toContain("PLAN_NOT_REMOVED");
+  expect(planning).toContain("PLAN_NOT_SAVED");
   expect(planning.split(">Try again</Button>").length - 1).toBe(1);
 });
 

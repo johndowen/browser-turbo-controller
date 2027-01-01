@@ -495,6 +495,11 @@ export function CalendarView({
     .flatMap((w) => w.days)
     .some((d) => d.date === today && d.status !== "planned" && d.plan);
   const plannedDays = sourcePlans;
+  const riddenDays = new Set((rides ?? []).map((r) => localDay(r.startedAt)));
+  const firstFuturePlan = sourcePlans
+    .map((p) => p.date)
+    .filter((d) => d >= today && !riddenDays.has(d))
+    .sort()[0];
   const reach = accountLatest
     ? peakReach({
         from: accountLatest,
@@ -669,11 +674,6 @@ export function CalendarView({
             initialPickDate={planKey > 0 ? (planDate ?? today) : null}
             library={library}
             {...(accountWorkouts ? { accountWorkouts } : {})}
-            rides={rides ?? []}
-            start={start}
-            signedIn={accountFitness !== undefined}
-            accountDays={accountFitness?.days}
-            onRide={onRidePlan}
             onChange={() => setVersion((v) => v + 1)}
           />
           {rides?.length === 0 ? (
@@ -765,10 +765,6 @@ export function CalendarView({
                   weekPlan.plannedLoad > 0
                     ? weekPlan.projected
                     : undefined;
-                const firstFuturePlan = sourcePlans
-                  .map((p) => p.date)
-                  .filter((d) => d >= today)
-                  .sort()[0];
                 const accountProjected =
                   firstFuturePlan !== undefined &&
                   firstFuturePlan <= (w.days[6]?.date ?? w.weekStart)

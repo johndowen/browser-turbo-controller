@@ -1,6 +1,7 @@
 import { Library, memoryLibraryStore } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import { dayLabel } from "./format.js";
 import { PlanningCalendar } from "./PlanningCalendar.js";
 import { movePlanTo, planOnDate } from "./planning.js";
 
@@ -23,34 +24,6 @@ it("1143-S4 a saved Workout planned signed out can be planned, moved and removed
   expect(library.plans).toEqual([]);
 });
 
-it("1143-S5 Plan ahead starts collapsed and lists weeks latest first", async () => {
-  const library = await open();
-  const props = { library, onChange: noop, today: "2030-01-06" };
-  expect(renderToStaticMarkup(<PlanningCalendar {...props} />)).not.toContain(
-    "plan-week",
-  );
-  const html = renderToStaticMarkup(
-    <PlanningCalendar {...props} initialOpen />,
-  );
-  expect(html.indexOf("Plan a Workout on")).toBeGreaterThan(0);
-  expect(html.indexOf("Jan 20")).toBeLessThan(html.indexOf("Jan 7"));
-});
-
-it("1143-S6 a Planned Workout shows its card on the Calendar", async () => {
-  const library = await open();
-  await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
-  const html = renderToStaticMarkup(
-    <PlanningCalendar
-      library={library}
-      onChange={noop}
-      today="2030-01-06"
-      initialOpen
-    />,
-  );
-  expect(html).toContain("Steady");
-  expect(html).toContain("Remove");
-});
-
 it("1143-S7 the Workouts screen still lists Starter Workouts as cards", async () => {
   const { WorkoutsScreen } = await import("./WorkoutsScreen.js");
   const library = await open();
@@ -65,4 +38,27 @@ it("1143-S7 the Workouts screen still lists Starter Workouts as cards", async ()
   );
   expect(html).toContain("wk-grid");
   expect(html).toContain("Search Workouts by name");
+});
+
+it("2427-S1 Plan a Workout opens only its picker and no Plan ahead list", async () => {
+  const library = await open();
+  await library.planWorkout("2030-01-20", "Steady", "-60m 100%");
+  const props = { library, onChange: noop, today: "2030-01-06" };
+  expect(renderToStaticMarkup(<PlanningCalendar {...props} />)).toBe(
+    '<section class="plan-calendar" aria-label="Plan a Workout" hidden=""></section>',
+  );
+  const html = renderToStaticMarkup(
+    <PlanningCalendar {...props} initialPickDate="2030-01-08" />,
+  );
+  expect(html).toContain('aria-label="Choose a Workout"');
+  expect(html).toContain(`Plan ${dayLabel("2030-01-08")}`);
+  expect(html).toContain('type="date"');
+  for (const gone of [
+    "Plan ahead",
+    "plan-calendar__toggle",
+    "plan-week",
+    "plan-day",
+    "Steady",
+  ])
+    expect(html).not.toContain(gone);
 });

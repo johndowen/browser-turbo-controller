@@ -64,9 +64,6 @@ for (const [width, name] of [
       .getByRole("button", { name: "Plan a Workout", exact: true })
       .click();
     await expect(panel).not.toBeVisible();
-    await expect(page.locator(".plan-calendar__toggle")).toHaveAttribute(
-      "aria-expanded",
-      "true",
-    );
+    await expect(page.locator(".plan-calendar")).toBeVisible();
   });
 }

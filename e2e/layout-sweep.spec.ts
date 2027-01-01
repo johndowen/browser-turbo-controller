@@ -68,7 +68,7 @@ test("the Workout builder fits the width, with every control inside it", async (
   expect(await layoutFaults(page), "Workout builder").toEqual([]);
 });
 
-test("the New Workout start-point choice, Help and the Calendar with Plan ahead open fit the width", {
+test("the New Workout start-point choice, Help and the Calendar with the Workout picker open fit the width", {
   tag: "@webkit",
 }, async ({ page }) => {
   await completeSetup(page);
@@ -96,9 +96,7 @@ test("the New Workout start-point choice, Help and the Calendar with Plan ahead 
     .locator("details")
     .getByRole("button", { name: "Plan a Workout" })
     .click();
-  expect(await layoutFaults(page), "Calendar, Plan ahead open").toEqual([]);
-  await page.locator(".plan-add").first().click();
-  expect(await layoutFaults(page), "Calendar, day picker open").toEqual([]);
+  expect(await layoutFaults(page), "Calendar, Workout picker open").toEqual([]);
 
   await mainMenu(page).getByRole("button", { name: "Settings" }).click();
   await expect(page.getByRole("button", { name: /help/i })).toHaveCount(0);

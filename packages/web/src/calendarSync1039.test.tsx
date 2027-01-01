@@ -108,7 +108,7 @@ it("2163-S1 Sync, Plan a Workout and the view choice sit in one More actions men
   expect(sync).toBeGreaterThan(-1);
   expect(plan).toBeGreaterThan(sync);
   expect(view).toBeGreaterThan(plan);
-  expect(html).not.toContain('aria-label="Plan a Workout"');
+  expect(html.split('aria-label="Plan a Workout"').length).toBe(2);
   expect(html.split("calendar-sync-bar").length).toBe(
     header.split("calendar-sync-bar").length,
   );

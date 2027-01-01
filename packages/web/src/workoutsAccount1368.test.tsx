@@ -294,23 +294,8 @@ const mount = async (element: () => ReactElement) => {
     text: () => host.textContent,
     click: (label: string) => call(button(label), "onClick"),
     pick: (name: string) => call(card(name), "onClick"),
-    openPlanAhead: () =>
-      call(
-        host.find(
-          (n) =>
-            n.nodeName === "button" && n.textContent.startsWith("Plan ahead"),
-        ),
-        "onClick",
-      ),
     has: (label: string) => button(label) !== null,
     isDisabled: (label: string) => propsOf(button(label)).disabled === true,
-    clickFirstPlan: () =>
-      call(
-        host.find((n) =>
-          (n.attrs["aria-label"] ?? "").startsWith("Plan a Workout on"),
-        ),
-        "onClick",
-      ),
     setName: (value: string) =>
       call(field("input", "wk-name"), "onChange", {
         target: { value },
