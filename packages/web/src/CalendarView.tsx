@@ -419,13 +419,9 @@ export function CalendarView({
         },
   );
   const goal = readGoal();
-  const testDays = new Set(goal ? testWorkouts(goal).map((t) => t.date) : []);
-  const lastTestDay = goal
-    ? testWorkouts(goal)
-        .map((t) => t.date)
-        .sort()
-        .pop()
-    : undefined;
+  const testDates = goal ? testWorkouts(goal).map((t) => t.date) : [];
+  const testDays = new Set(testDates);
+  const lastTestDay = [...testDates].sort().pop();
   const { weeks, coming, projections } = trainingCalendar({
     rides: rides ?? [],
     plans: sourcePlans,
