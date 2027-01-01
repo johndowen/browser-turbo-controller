@@ -1,0 +1,14 @@
+{
+  "localStorage": { "fake-auth": { "email": "rider@example.com" } },
+  "plans": [
+    {
+      "date": "2026-06-16",
+      "name": "Sweet spot builder with a long name",
+      "text": "-1h 60%",
+      "load": 40,
+      "createdWith": "Claude",
+      "planName": "Build to spring"
+    }
+  ],
+  "steps": [{ "click": "Calendar" }, { "shot": "remove-plan-calendar" }]
+}

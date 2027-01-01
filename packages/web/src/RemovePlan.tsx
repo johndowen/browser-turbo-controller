@@ -1,7 +1,9 @@
 import { createContext, type ReactNode, useContext } from "react";
 import {
   fetchPlanRest,
+  KEEP_PLAN,
   PLAN_NOT_REMOVED,
+  REMOVE_PLAN,
   removePlanRest,
 } from "./accountPlans.js";
 import type { ConfirmLabels } from "./confirm.js";
@@ -39,7 +41,7 @@ export async function removeRestOfPlan(
     const { name, days } = await fetchPlanRest(deps.fetcher, token, date);
     const ok = await deps.ask(
       `Remove the rest of "${name}"? ${days} ${days === 1 ? "day" : "days"} will be removed. Days you've ridden, edited or moved stay.`,
-      { confirm: "Remove plan", cancel: "Keep plan" },
+      { confirm: REMOVE_PLAN, cancel: KEEP_PLAN },
     );
     if (!ok) return { ok: false, cancelled: true };
     await removePlanRest(deps.fetcher, token, date);
