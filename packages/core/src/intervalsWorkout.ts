@@ -20,34 +20,50 @@ function stepLine(step: WorkoutStep): string {
   return `- ${durationText(step.durationSeconds)} ${target}`;
 }
 
-export function intervalsWorkoutText(workout: Workout): string {
-  const steps = workout.steps;
-  const blocks: string[] = [];
+interface Block {
+  repeated: boolean;
+  text: string;
+}
+
+function blocksOf(steps: readonly WorkoutStep[]): Block[] {
+  const blocks: Block[] = [];
   let i = 0;
   while (i < steps.length) {
     const first = steps[i];
     if (!first) break;
     if (!first.repetition) {
-      blocks.push(stepLine(first));
+      blocks.push({ repeated: false, text: stepLine(first) });
       i += 1;
       continue;
     }
-    let n = 0;
-    while (steps[i + n]?.repetition?.index === 1) n += 1;
-    if (n === 0) n = 1;
-    const lines = steps.slice(i, i + n).map(stepLine);
-    blocks.push(`${first.repetition.count}x\n${lines.join("\n")}`);
-    i += n * first.repetition.count;
+    let length = 0;
+    while (steps[i + length]?.repetition?.index === 1) length += 1;
+    if (length === 0) length = 1;
+    const lines = steps.slice(i, i + length).map(stepLine);
+    blocks.push({
+      repeated: true,
+      text: `${first.repetition.count}x\n${lines.join("\n")}`,
+    });
+    i += length * first.repetition.count;
   }
-  const out: string[] = [];
+  return blocks;
+}
+
+export function intervalsWorkoutText(workout: Workout): string {
+  const paragraphs: string[] = [];
   let run: string[] = [];
-  for (const b of blocks) {
-    if (b.includes("x\n")) {
-      if (run.length) out.push(run.join("\n"));
-      run = [];
-      out.push(b);
-    } else run.push(b);
+  const flushRun = () => {
+    if (run.length > 0) paragraphs.push(run.join("\n"));
+    run = [];
+  };
+  for (const block of blocksOf(workout.steps)) {
+    if (block.repeated) {
+      flushRun();
+      paragraphs.push(block.text);
+    } else {
+      run.push(block.text);
+    }
   }
-  if (run.length) out.push(run.join("\n"));
-  return out.join("\n\n");
+  flushRun();
+  return paragraphs.join("\n\n");
 }
