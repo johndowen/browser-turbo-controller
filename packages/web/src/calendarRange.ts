@@ -253,6 +253,6 @@ export function calendarListRange(): readonly [string, string] {
   const now = Date.now();
   return [
     localDay(now - WHOLE_HISTORY_DAYS * DAY_MS),
-    localDay(now + 35 * DAY_MS),
+    localDay(now + WHOLE_HISTORY_DAYS * DAY_MS),
   ] as const;
 }

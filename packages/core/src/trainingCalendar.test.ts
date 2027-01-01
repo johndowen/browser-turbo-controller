@@ -258,3 +258,42 @@ describe("trainingCalendar forecast", () => {
     expect(tc.forecast.find((d) => d.date === today)).toEqual(tc.series.at(-1));
   });
 });
+
+describe("2404 coming weeks", () => {
+  it("2404-S1 coming holds every planned week after this one, latest first", () => {
+    const { coming, weeks } = trainingCalendar({ rides, plans, today });
+    expect(coming?.map((w) => w.weekStart)).toEqual([
+      "2026-11-23",
+      "2026-11-16",
+    ]);
+    for (const w of coming ?? []) {
+      expect(w.days).toHaveLength(7);
+      expect(w.rideCount).toBe(0);
+      expect(w.load).toBe(0);
+      expect(w.fitness).toBeNull();
+      expect(w.isProjected).toBe(true);
+    }
+    expect(coming?.[0]?.days[1]?.plan?.date).toBe("2026-11-24");
+    expect(weeks[0]?.weekStart).toBe("2026-11-09");
+  });
+
+  it("2404-S2 a far plan with no rides lists the weeks between; this week only lists none", () => {
+    const far = trainingCalendar({
+      rides: [],
+      plans: [plan("2026-11-30", 50)],
+      today,
+    });
+    expect(far.coming?.map((w) => w.weekStart)).toEqual([
+      "2026-11-30",
+      "2026-11-23",
+      "2026-11-16",
+    ]);
+    expect(far.weeks).toEqual([]);
+    const near = trainingCalendar({
+      rides: [],
+      plans: [plan("2026-11-12", 50)],
+      today,
+    });
+    expect(near.coming).toEqual([]);
+  });
+});

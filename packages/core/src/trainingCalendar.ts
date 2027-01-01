@@ -62,6 +62,7 @@ export interface TrainingCalendarInput {
 
 export interface TrainingCalendar {
   readonly weeks: readonly TrainingWeek[];
+  readonly coming: readonly TrainingWeek[];
   readonly projections: readonly TrainingProjection[];
   readonly horizon: readonly TrainingHorizonWeek[];
   readonly links: readonly TrainingDay[];
@@ -138,6 +139,34 @@ export function trainingCalendar(
       };
     });
 
+  const lastPlan = [...planByDate.keys()].sort().pop();
+  const thisMonday = mondayOf(today);
+  const coming: TrainingWeek[] = [];
+  if (lastPlan !== undefined)
+    for (
+      let monday = mondayOf(lastPlan);
+      monday > thisMonday;
+      monday = addDays(monday, -7)
+    ) {
+      const days = Array.from({ length: 7 }, (_, i) =>
+        dayOf(addDays(monday, i)),
+      );
+      const weekRides = days.flatMap((d) => d.rides);
+      coming.push({
+        weekStart: monday,
+        days,
+        rideCount: weekRides.length,
+        durationSeconds: weekRides.reduce((n, r) => n + r.durationSeconds, 0),
+        distanceMeters: weekRides.reduce(
+          (n, r) => n + (r.distanceMeters ?? 0),
+          0,
+        ),
+        load: weekRides.reduce((n, r) => n + (r.load ?? 0), 0),
+        isProjected: true,
+        fitness: null,
+      });
+    }
+
   const links = [...plans]
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((p) => dayOf(p.date));
@@ -148,6 +177,7 @@ export function trainingCalendar(
   if (dates.length === 0)
     return {
       weeks: [],
+      coming,
       projections: [],
       horizon: horizonOf([]),
       links,
@@ -243,6 +273,7 @@ export function trainingCalendar(
   }
   return {
     weeks,
+    coming,
     projections,
     horizon: horizonOf(projections),
     links,
