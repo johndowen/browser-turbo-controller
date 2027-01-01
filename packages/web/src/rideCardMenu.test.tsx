@@ -569,6 +569,7 @@ it("2426-S4 no row rule floats the menu panel or unclips the week", () => {
   const rows = css
     .split("}")
     .filter((r) => r.split("{")[0]?.includes(".calendar-row"));
+  expect(rows.length).toBeGreaterThan(0);
   for (const r of rows) {
     expect(r).not.toContain("position: absolute");
     expect(r).not.toContain("overflow: visible");
