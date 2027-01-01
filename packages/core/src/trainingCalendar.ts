@@ -58,6 +58,7 @@ export interface TrainingCalendarInput {
   readonly today: string;
   readonly start?: FitnessInput["start"];
   readonly horizonWeeks?: number;
+  readonly comingThrough?: string;
 }
 
 export interface TrainingCalendar {
@@ -92,7 +93,7 @@ const FORECAST_DAYS = 30;
 export function trainingCalendar(
   input: TrainingCalendarInput,
 ): TrainingCalendar {
-  const { rides, plans, today, start, horizonWeeks = 0 } = input;
+  const { rides, plans, today, start, horizonWeeks = 0, comingThrough } = input;
   const byDay = new Map<string, RideSummary[]>();
   for (const r of [...rides].sort((a, b) => a.startedAt - b.startedAt)) {
     const day = localDay(r.startedAt);
@@ -139,7 +140,12 @@ export function trainingCalendar(
       };
     });
 
-  const lastPlan = [...planByDate.keys()].sort().pop();
+  const lastPlan = [
+    ...planByDate.keys(),
+    ...(comingThrough ? [comingThrough] : []),
+  ]
+    .sort()
+    .pop();
   const thisMonday = mondayOf(today);
   const coming: TrainingWeek[] = [];
   if (lastPlan !== undefined)

@@ -2,6 +2,7 @@
 // biome-ignore-all lint/correctness/useExhaustiveDependencies: dependencies are intentionally limited; changing them alters behaviour, separate cleanup
 // biome-ignore-all lint/suspicious/noArrayIndexKey: lists are static or append-only, so index keys are stable; separate cleanup
 import {
+  estimatePlanLoad,
   type FileImport,
   type FitnessDay,
   fitnessStart,
@@ -43,12 +44,15 @@ import {
   rideWhen,
   weekRangeLabel,
 } from "./format.js";
-import { readGoal } from "./ftpGoal.js";
+import { readGoal, testWorkouts } from "./ftpGoal.js";
 import { GoalWeekLabel } from "./GoalWeekLabel.js";
 import { OutdoorRidePanel } from "./OutdoorRidePanel.js";
 import { type OpenedRide, openRide } from "./openAccountRide.js";
 import { PlannedWorkoutCard } from "./PlannedWorkoutCard.js";
-import { PlanningCalendar } from "./PlanningCalendar.js";
+import {
+  PlanningCalendar,
+  accountProjected as projectFromAccountDays,
+} from "./PlanningCalendar.js";
 import { placePeakRides } from "./placePeakRides.js";
 import { canPlanDay } from "./planning.js";
 import { NotRiddenCard, percentText, WeekPlanLoads } from "./planStatus.js";
@@ -398,24 +402,46 @@ export function CalendarView({
   }
   const today = todayProp ?? localDay(Date.now());
   const start = fitnessStart(startingForm);
+  const riderSettingsNow = riderSettings(library, {});
+  const sourcePlans = (
+    accountRange ? [...accountRange.plans] : library.plans
+  ).map((p) =>
+    ftp === null
+      ? p
+      : {
+          ...p,
+          load:
+            estimatePlanLoad(
+              p.text,
+              ftp,
+              riderSettingsNow.thresholdHeartRate ?? null,
+            ) ?? p.load,
+        },
+  );
+  const goal = readGoal();
+  const testDays = new Set(goal ? testWorkouts(goal).map((t) => t.date) : []);
+  const lastTestDay = goal
+    ? testWorkouts(goal)
+        .map((t) => t.date)
+        .sort()
+        .pop()
+    : undefined;
   const { weeks, coming, projections } = trainingCalendar({
     rides: rides ?? [],
-    plans: accountRange ? [...accountRange.plans] : library.plans,
+    plans: sourcePlans,
     today,
     start,
+    ...(lastTestDay ? { comingThrough: lastTestDay } : {}),
   });
   const projectionByWeek = new Map(projections.map((p) => [p.weekStart, p]));
   const accountLatest = accountFitness?.days
     ? latestOnOrBefore(accountFitness.days, today)
     : undefined;
-  const todayPlan =
-    (accountRange ? accountRange.plans : library.plans).find(
-      (p) => p.date === today,
-    ) ?? null;
+  const todayPlan = sourcePlans.find((p) => p.date === today) ?? null;
   const todayRidden = weeks
     .flatMap((w) => w.days)
     .some((d) => d.date === today && d.status !== "planned" && d.plan);
-  const plannedDays = accountRange ? accountRange.plans : library.plans;
+  const plannedDays = sourcePlans;
   const reach = accountLatest
     ? peakReach({
         from: accountLatest,
@@ -677,16 +703,21 @@ export function CalendarView({
                   weekPlan.plannedLoad > 0
                     ? weekPlan.projected
                     : undefined;
-                const firstFuturePlan = (
-                  accountRange ? accountRange.plans : library.plans
-                )
+                const firstFuturePlan = sourcePlans
                   .map((p) => p.date)
                   .filter((d) => d >= today)
                   .sort()[0];
                 const accountProjected =
                   firstFuturePlan !== undefined &&
                   firstFuturePlan <= (w.days[6]?.date ?? w.weekStart)
-                    ? account?.projected
+                    ? (account?.projected ??
+                      (accountFitness?.days && !accountRange?.weeks
+                        ? (projectFromAccountDays(
+                            accountFitness.days,
+                            plannedDays,
+                            w.weekStart,
+                          ) ?? undefined)
+                        : undefined))
                     : undefined;
                 const shownProjected = accountProjected ?? planProjected;
                 return (
@@ -720,6 +751,16 @@ export function CalendarView({
                           <WeekPlanLoads week={shownPlan} />
                         ) : null}
                         <GoalWeekLabel weekStart={w.weekStart} />
+                        {shownProjected && !pending ? (
+                          <span>
+                            <i className="plan-projected">
+                              {`Projected by ${projectedDayLabel(w.days[6]?.date ?? w.weekStart)} · `}
+                            </i>
+                            Fitness {oneDecimal(shownProjected.fitness)} ·
+                            Fatigue {oneDecimal(shownProjected.fatigue)} · Form{" "}
+                            {signed(shownProjected.form)}
+                          </span>
+                        ) : null}
                       </p>
                     ) : (
                       <header className="calendar-week-total">
@@ -756,7 +797,12 @@ export function CalendarView({
                     <div className="calendar-days">
                       {(narrow
                         ? w.days
-                            .filter((d) => d.date <= today || d.plan !== null)
+                            .filter(
+                              (d) =>
+                                d.date <= today ||
+                                d.plan !== null ||
+                                testDays.has(d.date),
+                            )
                             .reverse()
                         : w.days
                       ).map((d) => (

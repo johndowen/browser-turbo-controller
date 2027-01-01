@@ -14,7 +14,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CalendarView } from "./CalendarView.js";
 import { FitnessView } from "./FitnessView.js";
 import { setFtpGoal } from "./ftpGoal.js";
-import { PlanningCalendar } from "./PlanningCalendar.js";
 import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 class FakeNode {
@@ -333,30 +332,20 @@ describe("1328 the FTP target card offers a ridden test", () => {
   });
 });
 
-const calendarsAt = (today: string) =>
+const calendarsAt = (today: string, narrow = false) =>
   renderToStaticMarkup(
-    <>
-      <CalendarView
-        waiting={waitingRidesFrom(memoryRideFileStore())}
-        commands={rideCommandsFrom(memoryRideFileStore())}
-        library={lib}
-        refreshKey={0}
-        startingForm={null}
-        onOpenSettings={() => undefined}
-        onStartRide={() => undefined}
-        today={today}
-        narrow={false}
-        initialRides={[]}
-      />
-      <PlanningCalendar
-        library={lib}
-        today={today}
-        initialOpen
-        onRide={() => undefined}
-        rides={[]}
-        onChange={() => undefined}
-      />
-    </>,
+    <CalendarView
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
+      library={lib}
+      refreshKey={0}
+      startingForm={null}
+      onOpenSettings={() => undefined}
+      onStartRide={() => undefined}
+      today={today}
+      narrow={narrow}
+      initialRides={[]}
+    />,
   );
 const marks = (html: string) => html.split("FTP test</span>").length - 1;
 
@@ -530,5 +519,24 @@ describe("1626 the Fitness tab fetches bests once", () => {
     await settle();
     expect([rideBestsCalls, accountBestsCalls]).toEqual([1, 1]);
     await act(async () => root.unmount());
+  });
+});
+
+describe("2411 the Calendar's coming weeks show the FTP test day", () => {
+  it("2411-S2 coming weeks show the one test day at either width", () => {
+    setGoal();
+    for (const narrow of [false, true]) {
+      const html = calendarsAt("2027-01-11", narrow);
+      expect(
+        [...html.matchAll(/data-week-start="([^"]+)"/g)].map((m) => m[1]),
+      ).toEqual(["2027-02-01", "2027-01-25", "2027-01-18"]);
+      expect(marks(html)).toBe(1);
+      const day = html.indexOf('data-date="2027-02-07"');
+      const next = html.indexOf("data-date=", day + 1);
+      const at = html.indexOf("FTP test</span>");
+      expect(day).toBeGreaterThan(-1);
+      expect(at).toBeGreaterThan(day);
+      expect(next === -1 || at < next).toBe(true);
+    }
   });
 });
