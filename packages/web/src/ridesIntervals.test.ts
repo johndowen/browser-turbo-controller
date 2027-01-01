@@ -220,3 +220,74 @@ it("978-S3 a Ride already brought in from intervals.icu appears once after synci
   expect(await i.sync.rides.ids()).toHaveLength(1);
   expect(api.puts).toHaveLength(1);
 });
+
+it("2388-S3 a new instance skips an activity the account already holds", async () => {
+  const api = recordsApi();
+  const start = Date.UTC(2026, 10, 1, 8) + 86_400_000;
+  await api.fetcher("/api/records-rides", {
+    method: "PUT",
+    body: JSON.stringify({
+      id: "seeded",
+      startedAt: start,
+      durationSeconds: 600,
+      load: 10,
+      source: "indoor",
+      name: "Other device",
+      lines: [],
+    }),
+  });
+  const i = instance(api);
+  const r = await syncWith(i, [1, 2]);
+  expect(r.ok).toBe(true);
+  if (!r.ok) return;
+  expect(r.activities.map((a) => a.status)).toEqual(["recorded", "imported"]);
+  await vi.advanceTimersByTimeAsync(10);
+  expect(api.puts).toHaveLength(2);
+  expect(api.puts[0]).toBe("seeded");
+  expect(api.puts[1]).not.toBe("seeded");
+});
+
+it("2388-S5 with accounts off the account is not asked", async () => {
+  const api = recordsApi();
+  const start = Date.UTC(2026, 10, 1, 8) + 86_400_000;
+  await api.fetcher("/api/records-rides", {
+    method: "PUT",
+    body: JSON.stringify({
+      id: "seeded",
+      startedAt: start,
+      durationSeconds: 600,
+      load: 10,
+      source: "indoor",
+      name: "Other device",
+      lines: [],
+    }),
+  });
+  const asked = await syncWith(instance(api), [1]);
+  expect(asked.ok && asked.activities.map((a) => a.status)).toEqual([
+    "recorded",
+  ]);
+  const urls: string[] = [];
+  const store = memoryRideFileStore();
+  const sync = startRidesSync({
+    store,
+    device: memoryDeviceStore<RideUpload>(),
+    load: async () => auth,
+    fetcher: async (url, init) => {
+      urls.push(String(url));
+      return api.fetcher(url, init);
+    },
+    onApplied: () => {},
+    enabled: () => false,
+    signInWaitMs: () => 1000,
+    timeoutMs: 10_000,
+  });
+  const r = await ridesSync.syncIntervalsThroughRides(
+    RANGE,
+    CREDS,
+    sourceOf([1]),
+    THRESHOLDS,
+    sync.rides,
+  );
+  expect(r.ok && r.activities.map((a) => a.status)).toEqual(["imported"]);
+  expect(urls.filter((u) => u === "/api/records-rides")).toEqual([]);
+});

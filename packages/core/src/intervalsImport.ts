@@ -136,6 +136,7 @@ export async function syncIntervalsIcu(
     readonly concurrency?: number;
     readonly onProgress?: (progress: SyncProgress) => void;
     readonly isDeleted?: (id: string) => boolean | Promise<boolean>;
+    readonly accountRides?: () => Promise<readonly { startedAt: number }[]>;
   } = {},
 ): Promise<SyncResult> {
   if (!credentials) {
@@ -147,6 +148,19 @@ export async function syncIntervalsIcu(
     };
   }
   const cancel = options.cancel ?? { cancelled: false };
+  let onAccount: readonly { startedAt: number }[] = [];
+  if (options.accountRides) {
+    try {
+      onAccount = await options.accountRides();
+    } catch {
+      return {
+        ok: false,
+        reason: "network",
+        message:
+          "Could not read the Rides on your account, so nothing was brought in. Check your connection and try again.",
+      };
+    }
+  }
   let listed: SourceResult<readonly RemoteActivity[]>;
   try {
     listed = await source.list(range, credentials);
@@ -165,7 +179,10 @@ export async function syncIntervalsIcu(
   }
 
   const known = await listRides(store);
-  const existing = known.map((r) => r.startedAt);
+  const existing = [
+    ...known.map((r) => r.startedAt),
+    ...onAccount.map((r) => r.startedAt),
+  ];
   const synced: { id: string; startedAt: number }[] = [];
   for (const id of (await store.ids()).filter(isOutdoorRideId)) {
     const ride = readOutdoorRide(await store.read(id));
