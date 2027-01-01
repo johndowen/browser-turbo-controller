@@ -7,11 +7,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { askConfirm } from "./confirm.js";
 import { dayLabel } from "./format.js";
-import {
-  type PlanOutcome,
-  type PlanSource,
-  planOnDate,
-} from "./planning.js";
+import { type PlanOutcome, type PlanSource, planOnDate } from "./planning.js";
 import "./planning.css";
 import { PLAN_NOT_SAVED } from "./accountPlans.js";
 import { useRiderSettings } from "./accountSettings.js";

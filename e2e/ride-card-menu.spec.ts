@@ -250,7 +250,10 @@ test("2182-S3 the phone Calendar is calm, edge to edge, labels above numbers", a
     .click();
   await page.getByRole("button", { name: "Plan a Workout" }).click();
   await expect(page.locator(".plan-calendar")).toBeVisible();
-  await page.locator(".plan-calendar__toggle").click();
+  await page
+    .locator(".plan-calendar")
+    .getByRole("button", { name: "Cancel" })
+    .click();
   await expect(page.locator(".plan-calendar")).toBeHidden();
   expect(
     await page.evaluate(

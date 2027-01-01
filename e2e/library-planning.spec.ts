@@ -87,15 +87,8 @@ test("a saved Workout can be planned, moved and removed on Calendar", async ({
   await mainMenu(page)
     .getByRole("button", { name: "Calendar", exact: true })
     .click();
-  await page
-    .locator('header.screen-header summary[aria-label="More actions"]')
-    .click();
-  await page
-    .locator("details")
-    .getByRole("button", { name: "Plan a Workout" })
-    .click();
   const day = page
-    .locator(".plan-day")
+    .locator(".calendar-day")
     .filter({ has: page.getByText("Planned hour", { exact: true }) });
   await day.locator("summary").click();
   await day.getByRole("button", { name: "Move to another day" }).click();
@@ -107,13 +100,6 @@ test("a saved Workout can be planned, moved and removed on Calendar", async ({
   await page.reload();
   await mainMenu(page)
     .getByRole("button", { name: "Calendar", exact: true })
-    .click();
-  await page
-    .locator('header.screen-header summary[aria-label="More actions"]')
-    .click();
-  await page
-    .locator("details")
-    .getByRole("button", { name: "Plan a Workout" })
     .click();
   await day.locator("summary").click();
   await day.getByRole("button", { name: "Move to another day" }).click();

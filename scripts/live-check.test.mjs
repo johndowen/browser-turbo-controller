@@ -211,7 +211,7 @@ describe("1834", () => {
       sweep,
       [
         "every main screen fits the width, with every control inside it",
-        "the New Workout start-point choice, Help and the Calendar with Plan ahead open fit the width",
+        "the New Workout start-point choice, Help and the Calendar with the Workout picker open fit the width",
         "1354-S2 the sign-in screen offers one primary action, fits the width and cannot be dismissed into the app",
         "1354-S2 the sign-in screen says the sign-in service is unreachable and offers to try again",
         "Account, signed in, and its delete dialog open, deleting and failed, fit the width",

@@ -184,6 +184,8 @@ beforeEach(() => {
       return new Promise<Response>(() => undefined);
     if (String(url).includes("records-plans"))
       return new Response(JSON.stringify({ plans }));
+    if (String(url).includes("/api/calendar"))
+      return new Response(JSON.stringify({ rides: [], plans }));
     return new Response(JSON.stringify({ rides: [] }));
   });
 });
@@ -240,23 +242,7 @@ const mount = async (library: Library, seeded: boolean) => {
     await settle();
   };
   await render(library);
-  const openPlanAhead = async () => {
-    const key = (n: FakeNode) =>
-      Object.keys(n).find((k) => k.startsWith("__reactProps$"));
-    const b = host.find(
-      (n) => n.nodeName === "button" && n.textContent.startsWith("Plan ahead"),
-    );
-    const k = b && key(b);
-    const props: unknown = k && b ? Reflect.get(b, k) : {};
-    const click =
-      props instanceof Object ? Reflect.get(props, "onClick") : null;
-    if (typeof click !== "function") throw new Error("no Plan ahead button");
-    await act(async () => {
-      click();
-    });
-    await settle();
-  };
-  return { text: () => host.textContent, render, openPlanAhead, client };
+  return { text: () => host.textContent, render, client };
 };
 
 const STEADY = {
@@ -270,7 +256,6 @@ const MISSING = "Your FTP is not set";
 it("1437-S1 with the account FTP 276 a Plan stored without a Load shows Load 100", async () => {
   plans = [STEADY];
   const m = await mount(await account(276), false);
-  await m.openPlanAhead();
   expect(m.text()).toContain("Load 100");
   expect(m.text()).not.toContain(MISSING);
   expect(m.text()).not.toContain("Load: set your FTP");
@@ -279,18 +264,15 @@ it("1437-S1 with the account FTP 276 a Plan stored without a Load shows Load 100
 it("1437-S2 with no FTP the message shows and the card says to set it", async () => {
   plans = [STEADY];
   const m = await mount(await account(null), false);
-  await m.openPlanAhead();
   expect(m.text()).toContain(
     "Your FTP is not set, so Planned Workouts have no Load and no percent achieved yet",
   );
   expect(m.text()).toContain("Load: set your FTP");
-  expect(m.text()).toContain("Planned Load");
 });
 
 it("1437-S3 changing the account FTP from 276 to 280 changes the Load shown", async () => {
   plans = [{ date: "2026-12-22", name: "Watts", text: "-60m 250w", load: 99 }];
   const m = await mount(await account(276), false);
-  await m.openPlanAhead();
   expect(m.text()).toContain("Load 82");
   expect(m.text()).not.toContain("Load 99");
   await m.render(await account(280));
@@ -306,7 +288,6 @@ it("1437-S4 the FTP fetched from /api/records-settings reaches the Calendar's Pl
   const m = await mount(await account(null), false);
   const fetched = await fetchSettings(m.client);
   await m.render(libraryWithAccount(await stored(), fetched));
-  await m.openPlanAhead();
   expect(m.text()).toContain("Load 100");
   expect(m.text()).not.toContain(MISSING);
   expect(m.text()).not.toContain("Load: set your FTP");
@@ -324,10 +305,9 @@ const deviceTempo = async () => {
   return libraryWithAccount(lib, { ftp: 276 });
 };
 
-it("1963-S1 while the account's plans load Plan ahead shows no device plan", async () => {
+it("1963-S1 while the account's plans load the Calendar shows no device plan", async () => {
   plansPending = true;
   const m = await mount(await deviceTempo(), false);
-  await m.openPlanAhead();
   expect(m.text()).toContain("Loading your Planned Workouts…");
   expect(m.text()).not.toContain("Device Tempo");
 });
@@ -335,7 +315,6 @@ it("1963-S1 while the account's plans load Plan ahead shows no device plan", asy
 it("1963-S2 offline with no kept answer no plan shows, then the kept answer does", async () => {
   onlineManager.setOnline(false);
   const m = await mount(await deviceTempo(), false);
-  await m.openPlanAhead();
   expect(m.text()).toContain("Your Planned Workouts show once you are online.");
   expect(m.text()).not.toContain("Device Tempo");
   m.client.setQueryData(["plans"], [{ ...STEADY, name: "Account Ramp" }]);

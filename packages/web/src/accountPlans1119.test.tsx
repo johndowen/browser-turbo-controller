@@ -1,9 +1,11 @@
 import "fake-indexeddb/auto";
 import { onlineManager } from "@tanstack/react-query";
-import { Library, memoryLibraryStore } from "@turbo/core";
+import { Library, memoryLibraryStore, memoryRideFileStore } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it } from "vitest";
-import { PlanningCalendar } from "./PlanningCalendar.js";
+import { CalendarView } from "./CalendarView.js";
+
+import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const mod = await import("./accountPlans.js");
 
@@ -30,11 +32,16 @@ it("1119-S1 the planning screen shows the account's Plans, not the device's", as
     async () => undefined,
   );
   const html = renderToStaticMarkup(
-    <PlanningCalendar
-      initialOpen
+    <CalendarView
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       library={view ?? lib}
-      onChange={noop}
+      refreshKey={0}
+      startingForm={null}
+      onOpenSettings={noop}
+      onStartRide={noop}
       today="2030-01-07"
+      initialRides={[]}
     />,
   );
   expect(html).toContain("Account Ramp");
@@ -95,12 +102,16 @@ it("1119-S4 offline with this week's Plans cached, today's Plan shows and can be
     async () => undefined,
   );
   const html = renderToStaticMarkup(
-    <PlanningCalendar
-      initialOpen
+    <CalendarView
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
       library={view ?? lib}
-      onChange={noop}
-      onRide={noop}
+      refreshKey={0}
+      startingForm={null}
+      onOpenSettings={noop}
+      onStartRide={noop}
       today="2030-01-07"
+      initialRides={[]}
     />,
   );
   expect(html).toContain("Sweet Spot");

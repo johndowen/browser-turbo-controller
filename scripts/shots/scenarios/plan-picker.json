@@ -7,7 +7,6 @@
       }
     },
     { "click": "Plan a Workout" },
-    { "click": { "css": ".plan-add" } },
     { "shot": "plan-picker" },
     { "click": "Mine" },
     { "shot": "plan-picker-mine" }

@@ -12,7 +12,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { CalendarView } from "./CalendarView.js";
 import { accountForecastDays, FitnessView } from "./FitnessView.js";
-import { PlanningCalendar } from "./PlanningCalendar.js";
 import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const library = await Library.open(memoryLibraryStore(), () => "id");
@@ -149,64 +148,6 @@ it("1203-S8 signed in and offline, the Fitness screen shows the offline note", (
   expect(f).toContain("Offline, showing data from 09:30");
 });
 
-async function planning(
-  plans: { date: string; name: string; load: number }[],
-  accountDays: FitnessDay[] | undefined,
-  signedIn = true,
-) {
-  const opened = await Library.open(memoryLibraryStore(), () => "id");
-  const planned: Library = Object.create(opened, {
-    plans: { value: plans.map((p) => ({ ...p, text: "x" })) },
-  });
-  return text(
-    renderToStaticMarkup(
-      <PlanningCalendar
-        library={planned}
-        onChange={() => undefined}
-        today={TODAY}
-        initialOpen
-        rides={[ride("a", 8)]}
-        signedIn={signedIn}
-        accountDays={accountDays}
-      />,
-    ),
-  );
-}
-
-it("1203-S9 signed in, the Planning calendar shows projected figures from the account's latest day, Planned Workouts still show", async () => {
-  const plan = { date: "2026-12-16", name: "Later Plan", load: 80 };
-  const t = await planning([plan], answer);
-  expect(t).toContain("Later Plan");
-  expect(t).toContain("Planned Load 80");
-  expect(await planning([plan], undefined, false)).toContain("Projected");
-  expect(await planning([plan], undefined)).not.toContain("Projected");
-  expect(await planning([plan], [])).not.toContain("Projected");
-});
-
-it("1362-S1 signed in, each coming week's projection continues from the account's latest day and plans", async () => {
-  const t = await planning(
-    [{ date: "2026-12-16", name: "Later Plan", load: 80 }],
-    answer,
-  );
-  expect(t).toContain("Projected Fitness 43.9 · Fatigue 17.7 · Form +24.6");
-  expect(t).toContain("Projected Fitness 37.2 · Fatigue 6.5 · Form +30.6");
-  expect(t).toContain("Projected Fitness 31.5 · Fatigue 2.4 · Form +29.5");
-});
-
-it("1362-S2 (changed by 1515-S1) signed in with no plans, coming weeks show no Projected figure", async () => {
-  const t = await planning([], answer);
-  expect(t).not.toContain("Projected");
-});
-
-it("1362-S3 signed out, the coming week with the plan shows a Projected figure worked out on the device", async () => {
-  const t = await planning(
-    [{ date: "2026-12-16", name: "Later Plan", load: 80 }],
-    undefined,
-    false,
-  );
-  expect(t).toContain("Projected");
-});
-
 it("1362-S4 signed in before the account answer, the Calendar shows the Ride and no figures", () => {
   const html = renderToStaticMarkup(
     <CalendarView
@@ -315,20 +256,6 @@ it("1361-S2 signed in with no plans, next month shows decay and the today marks"
   const got = openNextMonth([]);
   expect(got.labels).toContain("next month");
   expect(got.marks).toBe(2);
-});
-
-it("1515-S1 no Planned Workout from today onwards, no week shows Projected", async () => {
-  for (const plans of [
-    [],
-    [
-      { date: "2026-12-07", name: "Earlier Plan", load: 80 },
-      { date: "2026-12-08", name: "Today Plan", load: 80 },
-    ],
-  ]) {
-    const t = await planning(plans, answer);
-    expect(t).not.toContain("Projected");
-    expect(t).toContain("Planned Load 0");
-  }
 });
 
 describe("1515-S2 1515-S3 the week header's Projected needs a Planned Workout from today", () => {
@@ -441,12 +368,12 @@ describe("1824-S3 the Calendar says when the Planned Workouts fall short of the 
       { kind: "peak", name: "Summer peak", date: "2027-01-03", ...extra },
     ],
   });
-  it("1824-S3 behind shows one line after Plan ahead, and on course shows none", () => {
+  it("1824-S3 behind shows one line after the Plan a Workout section, and on course shows none", () => {
     const h = html(peak({ targetFitness: 60 }));
     const line =
       '<p class="calendar-peak-reach">Behind for Summer peak: your Planned Workouts reach Fitness 31.5 of 60 by Sun, Jan 3.</p>';
     expect(h.split(line).length).toBe(2);
-    expect(h.indexOf("Plan ahead")).toBeLessThan(h.indexOf(line));
+    expect(h.indexOf("Plan a Workout")).toBeLessThan(h.indexOf(line));
     expect(h.indexOf(line)).toBeLessThan(
       h.indexOf('class="calendar-week-total"'),
     );

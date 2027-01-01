@@ -284,23 +284,8 @@ const mount = async (element: () => ReactElement) => {
     text: () => host.textContent,
     click: (label: string) => call(button(label), "onClick"),
     pick: (name: string) => call(card(name), "onClick"),
-    openPlanAhead: () =>
-      call(
-        host.find(
-          (n) =>
-            n.nodeName === "button" && n.textContent.startsWith("Plan ahead"),
-        ),
-        "onClick",
-      ),
     has: (label: string) => button(label) !== null,
     isDisabled: (label: string) => propsOf(button(label)).disabled === true,
-    clickFirstPlan: () =>
-      call(
-        host.find((n) =>
-          (n.attrs["aria-label"] ?? "").startsWith("Plan a Workout on"),
-        ),
-        "onClick",
-      ),
     setName: (value: string) =>
       call(field("input", "wk-name"), "onChange", {
         target: { value },
@@ -423,8 +408,7 @@ it("1196-S4 the Calendar's picker lists the account's Workouts and plans the one
       today="2026-12-10"
     />
   ));
-  await m.openPlanAhead();
-  await m.clickFirstPlan();
+  await m.click("Plan a Workout");
   await m.click("Mine");
   expect(m.text()).toContain("Hill Repeats");
   expect(m.text()).not.toContain("No Workouts match");
@@ -498,8 +482,7 @@ it("1196-S10 the picker shows Starter Workouts and the device's at once while th
       today="2026-12-10"
     />
   ));
-  await m.openPlanAhead();
-  await m.clickFirstPlan();
+  await m.click("Plan a Workout");
   expect(m.text()).not.toContain("Local One");
   expect(m.text()).toContain("Recovery Spin");
   const workoutUrls = urls.filter((u) => u.includes("workouts"));
