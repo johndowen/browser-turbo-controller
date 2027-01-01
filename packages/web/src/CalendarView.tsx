@@ -10,6 +10,7 @@ import {
   isOutdoorRideId,
   type Library,
   localDay,
+  mainZone,
   type PlannedWorkout,
   peakRides,
   type RideBests,
@@ -29,7 +30,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { riderSettings } from "./accountSettings.js";
+import { riderSettings, useRiderSettings } from "./accountSettings.js";
 import { CalendarSync, calendarSyncState } from "./CalendarSync.js";
 import { CardRouteMap, RouteShape } from "./CardRouteMap.js";
 import { EmptyCalendar } from "./calendarGuide.js";
@@ -880,171 +881,185 @@ export function CalendarView({
                             )
                             .reverse()
                         : w.days
-                      ).map((d) => (
-                        <div
-                          className={dayClassName(d, today, narrow)}
-                          data-date={d.date}
-                          key={d.date}
-                        >
-                          {narrow && d.rides.length > 0 ? null : (
-                            <div className="calendar-day-head">
-                              <div className="calendar-day-name">
-                                {dayLabel(d.date)}
-                              </div>
-                              <DayMenu
-                                label={dayLabel(d.date)}
-                                date={d.date}
-                                canPlan={canPlanDay(d, today)}
-                                canSync={d.date <= today}
-                                planned={
-                                  d.status === "planned" && d.plan
-                                    ? {
-                                        plan: d.plan,
-                                        today,
-                                        onMoved: (m: string) =>
-                                          notePlanChange(d.date, m),
-                                        onRemoved: (m: string) =>
-                                          notePlanChange(d.date, m),
-                                        onFailed: (m, again) => {
-                                          failedPlanDate.current = d.date;
-                                          setError(m);
-                                          setRetryPlan(
-                                            again ? () => again : null,
-                                          );
-                                        },
-                                        onChange: () =>
-                                          setVersion((v) => v + 1),
-                                      }
-                                    : undefined
-                                }
-                                onOpenConnections={onOpenConnections}
-                                onPlan={() => {
-                                  setPlanDate(d.date);
-                                  setPlanNote(null);
-                                  setPlanKey((k) => k + 1);
-                                }}
-                                commands={commands}
+                      ).map((d) => {
+                        const rowPlan =
+                          narrow && d.status === "planned" && d.date > today
+                            ? d.plan
+                            : null;
+                        const dayMenu = (createdWith?: string | null) => (
+                          <DayMenu
+                            createdWith={createdWith}
+                            label={dayLabel(d.date)}
+                            date={d.date}
+                            canPlan={canPlanDay(d, today)}
+                            canSync={d.date <= today}
+                            planned={
+                              d.status === "planned" && d.plan
+                                ? {
+                                    plan: d.plan,
+                                    today,
+                                    onMoved: (m: string) =>
+                                      notePlanChange(d.date, m),
+                                    onRemoved: (m: string) =>
+                                      notePlanChange(d.date, m),
+                                    onFailed: (m, again) => {
+                                      failedPlanDate.current = d.date;
+                                      setError(m);
+                                      setRetryPlan(again ? () => again : null);
+                                    },
+                                    onChange: () => setVersion((v) => v + 1),
+                                  }
+                                : undefined
+                            }
+                            onOpenConnections={onOpenConnections}
+                            onPlan={() => {
+                              setPlanDate(d.date);
+                              setPlanNote(null);
+                              setPlanKey((k) => k + 1);
+                            }}
+                            commands={commands}
+                            library={library}
+                            onImported={() => setVersion((v) => v + 1)}
+                            onResult={(r) =>
+                              setImportResults((m) => new Map(m).set(d.date, r))
+                            }
+                            onError={(m) => setError(m)}
+                          />
+                        );
+                        return (
+                          <div
+                            className={dayClassName(d, today, narrow)}
+                            data-date={d.date}
+                            key={d.date}
+                          >
+                            {rowPlan ? (
+                              <PlanRow
                                 library={library}
-                                onImported={() => setVersion((v) => v + 1)}
-                                onResult={(r) =>
-                                  setImportResults((m) =>
-                                    new Map(m).set(d.date, r),
-                                  )
-                                }
-                                onError={(m) => setError(m)}
+                                plan={rowPlan}
+                                date={d.date}
+                                menu={dayMenu(d.plan?.createdWith)}
                               />
-                            </div>
-                          )}
-                          {importResults.get(d.date) ? (
-                            <ImportResults
-                              label={dayLabel(d.date)}
-                              result={importResults.get(d.date) ?? []}
-                            />
-                          ) : null}
-                          <FtpTestMark date={d.date} />
-                          {d.status === "not ridden" ? (
-                            <NotRiddenCard name={d.plan?.name ?? ""} />
-                          ) : null}
-                          {d.status === "planned" &&
-                          d.plan &&
-                          !(narrow && d.date === today) ? (
-                            <PlannedWorkoutCard
-                              library={library}
-                              plan={d.plan}
-                              date={d.date}
-                              today={today}
-                              onRide={onRidePlan}
-                              onMoved={() => clearPlanFailure(d.date)}
-                              onRemoved={() => clearPlanFailure(d.date)}
-                              onFailed={(m, again) => {
-                                failedPlanDate.current = d.date;
-                                setError(m);
-                                setRetryPlan(again ? () => again : null);
-                              }}
-                              onChange={() => setVersion((v) => v + 1)}
-                            />
-                          ) : null}
-                          {(narrow
-                            ? [...d.rides].sort(
-                                (a, b) => b.startedAt - a.startedAt,
-                              )
-                            : d.rides
-                          ).map((r) => {
-                            const { actions, message } = actionsFor(
-                              r,
-                              () => void show(r.id),
-                              () => void remove(r),
-                              canRetry &&
-                                syncStates?.get(r.id)?.kind === "refused"
-                                ? () => void retryRideThroughRides(r.id)
-                                : undefined,
-                            );
-                            return (
-                              <RideMenu
-                                key={r.id}
-                                ride={r}
-                                open={menuRide === r.id}
-                                onOpenChange={(o) =>
-                                  setMenuRide(o ? r.id : null)
-                                }
-                                actions={actions.filter(
-                                  (a) => a.key !== "open",
-                                )}
-                                message={message}
-                                card={() =>
-                                  narrow ? (
-                                    <Card
-                                      className="calendar-phone-ride"
-                                      onSelect={() => void show(r.id)}
-                                    >
-                                      <span className="ride-card-when">
-                                        {`${rideWhen(r.startedAt)}${phoneStateWords(r.id)}`}
-                                      </span>
-                                      <span className="ride-card-title">
-                                        <b>{cardRideName(r.name)}</b>
-                                        {percentText(d) ? (
-                                          <span className="calendar-achieved">
-                                            {percentText(d)}
-                                          </span>
-                                        ) : null}
-                                        {r.id === justFinishedId ? (
-                                          <span data-just-finished>
-                                            <Chip>Just finished</Chip>
-                                          </span>
-                                        ) : null}
-                                      </span>
-                                      <RideGraph ride={r} phone />
-                                      <RideNumbers ride={r} />
-                                    </Card>
-                                  ) : (
-                                    <Card
-                                      className="calendar-desk-ride"
-                                      onSelect={() => void show(r.id)}
-                                    >
-                                      <span className="ride-card-title">
-                                        <b>{r.name}</b>
-                                        {percentText(d) ? (
-                                          <span className="calendar-achieved">
-                                            {percentText(d)}
-                                          </span>
-                                        ) : null}
-                                        {r.id === justFinishedId ? (
-                                          <span data-just-finished>
-                                            <Chip>Just finished</Chip>
-                                          </span>
-                                        ) : null}
-                                        {syncDot(r.id)}
-                                      </span>
-                                      <RideGraph ride={r} />
-                                      <RideNumbers ride={r} />
-                                    </Card>
-                                  )
-                                }
+                            ) : null}
+                            {(narrow && d.rides.length > 0) ||
+                            rowPlan ? null : (
+                              <div className="calendar-day-head">
+                                <div className="calendar-day-name">
+                                  {dayLabel(d.date)}
+                                </div>
+                                {dayMenu()}
+                              </div>
+                            )}
+                            {importResults.get(d.date) ? (
+                              <ImportResults
+                                label={dayLabel(d.date)}
+                                result={importResults.get(d.date) ?? []}
                               />
-                            );
-                          })}
-                        </div>
-                      ))}
+                            ) : null}
+                            <FtpTestMark date={d.date} />
+                            {d.status === "not ridden" ? (
+                              <NotRiddenCard name={d.plan?.name ?? ""} />
+                            ) : null}
+                            {d.status === "planned" &&
+                            d.plan &&
+                            !(narrow && d.date >= today) ? (
+                              <PlannedWorkoutCard
+                                library={library}
+                                plan={d.plan}
+                                date={d.date}
+                                today={today}
+                                onRide={onRidePlan}
+                                onMoved={() => clearPlanFailure(d.date)}
+                                onRemoved={() => clearPlanFailure(d.date)}
+                                onFailed={(m, again) => {
+                                  failedPlanDate.current = d.date;
+                                  setError(m);
+                                  setRetryPlan(again ? () => again : null);
+                                }}
+                                onChange={() => setVersion((v) => v + 1)}
+                              />
+                            ) : null}
+                            {(narrow
+                              ? [...d.rides].sort(
+                                  (a, b) => b.startedAt - a.startedAt,
+                                )
+                              : d.rides
+                            ).map((r) => {
+                              const { actions, message } = actionsFor(
+                                r,
+                                () => void show(r.id),
+                                () => void remove(r),
+                                canRetry &&
+                                  syncStates?.get(r.id)?.kind === "refused"
+                                  ? () => void retryRideThroughRides(r.id)
+                                  : undefined,
+                              );
+                              return (
+                                <RideMenu
+                                  key={r.id}
+                                  ride={r}
+                                  open={menuRide === r.id}
+                                  onOpenChange={(o) =>
+                                    setMenuRide(o ? r.id : null)
+                                  }
+                                  actions={actions.filter(
+                                    (a) => a.key !== "open",
+                                  )}
+                                  message={message}
+                                  card={() =>
+                                    narrow ? (
+                                      <Card
+                                        className="calendar-phone-ride"
+                                        onSelect={() => void show(r.id)}
+                                      >
+                                        <span className="ride-card-when">
+                                          {`${rideWhen(r.startedAt)}${phoneStateWords(r.id)}`}
+                                        </span>
+                                        <span className="ride-card-title">
+                                          <b>{cardRideName(r.name)}</b>
+                                          {percentText(d) ? (
+                                            <span className="calendar-achieved">
+                                              {percentText(d)}
+                                            </span>
+                                          ) : null}
+                                          {r.id === justFinishedId ? (
+                                            <span data-just-finished>
+                                              <Chip>Just finished</Chip>
+                                            </span>
+                                          ) : null}
+                                        </span>
+                                        <RideGraph ride={r} phone />
+                                        <RideNumbers ride={r} />
+                                      </Card>
+                                    ) : (
+                                      <Card
+                                        className="calendar-desk-ride"
+                                        onSelect={() => void show(r.id)}
+                                      >
+                                        <span className="ride-card-title">
+                                          <b>{r.name}</b>
+                                          {percentText(d) ? (
+                                            <span className="calendar-achieved">
+                                              {percentText(d)}
+                                            </span>
+                                          ) : null}
+                                          {r.id === justFinishedId ? (
+                                            <span data-just-finished>
+                                              <Chip>Just finished</Chip>
+                                            </span>
+                                          ) : null}
+                                          {syncDot(r.id)}
+                                        </span>
+                                        <RideGraph ride={r} />
+                                        <RideNumbers ride={r} />
+                                      </Card>
+                                    )
+                                  }
+                                />
+                              );
+                            })}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 );
@@ -1204,4 +1219,57 @@ function projectedDayLabel(date: string): string {
       timeZone: "UTC",
     })
     .replace(",", "");
+}
+
+function PlanRow({
+  library,
+  plan,
+  date,
+  menu,
+}: {
+  library: Library;
+  plan: PlannedWorkout;
+  date: string;
+  menu: ReactNode;
+}) {
+  const rider = useRiderSettings(library);
+  const seconds = planDuration(plan, rider.thresholdHeartRate);
+  const zone = mainZone(plan.text, null, rider.thresholdHeartRate);
+  const facts = [
+    seconds === null ? "–" : formatDuration(seconds),
+    plan.load === null ? "Load: set your FTP" : `Load ${Math.round(plan.load)}`,
+    ...(zone ? [zone.name] : []),
+  ].join(" · ");
+  const at = new Date(`${date}T00:00:00Z`);
+  const short = at.toLocaleDateString(undefined, {
+    weekday: "short",
+    timeZone: "UTC",
+  });
+  const full = at.toLocaleDateString(undefined, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+  return (
+    <div className="calendar-row" data-zone={zone?.id}>
+      <span className="calendar-row__date" aria-hidden="true">
+        <span className="calendar-row__weekday">{short}</span>
+        <span className="calendar-row__number">{Number(date.slice(8))}</span>
+      </span>
+      <span
+        className={
+          zone
+            ? "calendar-row__bar"
+            : "calendar-row__bar calendar-row__bar--plain"
+        }
+      />
+      <span className="calendar-row__main">
+        <span className="visually-hidden">{full}</span>
+        <b>{plan.name}</b>
+        <span className="calendar-row__facts">{facts}</span>
+      </span>
+      {menu}
+    </div>
+  );
 }
