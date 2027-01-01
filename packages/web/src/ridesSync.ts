@@ -515,20 +515,21 @@ export function startRidesSync(
       }
     return found;
   };
+  const listAccountRides = async () => {
+    if (!(options.enabled ?? accountEnabled)()) return [];
+    const client = await (options.load ?? loadAuth)();
+    const token = await client.token();
+    if (!client.user() || !token) return [];
+    return withTimeout(
+      httpRecordsClient(token, options.fetcher).list(),
+      options.timeoutMs ?? 30_000,
+    );
+  };
   intervals = (range, credentials, source, thresholds, _store, sync) =>
     syncIntervalsIcu(range, credentials, source, thresholds, screens, {
       ...sync,
       isDeleted: (id) => rides.isDeleted(id),
-      accountRides: async () => {
-        if (!(options.enabled ?? accountEnabled)()) return [];
-        const client = await (options.load ?? loadAuth)();
-        const token = await client.token();
-        if (!client.user() || !token) return [];
-        return withTimeout(
-          httpRecordsClient(token, options.fetcher).list(),
-          options.timeoutMs ?? 30_000,
-        );
-      },
+      accountRides: listAccountRides,
     });
   importer = (found, thresholds) =>
     importFitFilesOnce(
@@ -542,16 +543,7 @@ export function startRidesSync(
         if (line === null) return "held";
         return current.addRoute(wire, line);
       },
-      async () => {
-        if (!(options.enabled ?? accountEnabled)()) return [];
-        const client = await (options.load ?? loadAuth)();
-        const token = await client.token();
-        if (!client.user() || !token) return [];
-        return withTimeout(
-          httpRecordsClient(token, options.fetcher).list(),
-          options.timeoutMs ?? 30_000,
-        );
-      },
+      listAccountRides,
     );
   return {
     trigger,
