@@ -4,7 +4,9 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { createSimulation, RideScreen } from "./RideScreen.js";
 import { fresh } from "./testDevices.js";
-import { WHATS_NEW } from "./whatsNew.js";
+import { WHATS_NEW as ALL_WHATS_NEW } from "./whatsNew.js";
+
+const WHATS_NEW = ALL_WHATS_NEW.slice(1);
 
 class Node_ {
   childNodes: Node_[] = [];
@@ -425,7 +427,7 @@ describe("2395 the screen says btc is reconnecting", () => {
     m.sim.turbo.setPedalling(true);
     await m.advance(1000);
     expect(m.ride.state.phase).toBe("riding");
-    expect(WHATS_NEW[5]).toEqual({
+    expect(WHATS_NEW[4]).toEqual({
       id: "turbo-drop-carries-on",
       date: "2027-01-01",
       kind: "fix",
