@@ -1,11 +1,14 @@
-import type { FileImport, Library, PlannedWorkout } from "@turbo/core";
+import type { FileImport, Library } from "@turbo/core";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRiderSettings } from "./accountSettings.js";
 import { Button } from "./components.js";
 import { importResultText } from "./dayImportFit.js";
 import { askFtpFirst, type DaySyncLine, syncDay } from "./daySync.js";
-import { PlanMenuItems } from "./PlannedWorkoutCard.js";
+import {
+  PlanMenuItems,
+  type PlanMenuItemsProps,
+} from "./PlannedWorkoutCard.js";
 import { NoFtpDialog } from "./SyncIntervals.js";
 import { useDismiss } from "./useDismiss.js";
 import type { RideCommands } from "./waitingRides.js";
@@ -79,14 +82,7 @@ export function DayMenu({
   onOpenConnections,
   planned,
 }: {
-  planned?:
-    | (Omit<
-        Parameters<typeof PlanMenuItems>[0],
-        "library" | "date" | "plan"
-      > & {
-        plan: PlannedWorkout;
-      })
-    | undefined;
+  planned?: Omit<PlanMenuItemsProps, "library" | "date"> | undefined;
   label: string;
   date: string;
   canPlan: boolean;

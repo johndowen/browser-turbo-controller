@@ -73,18 +73,20 @@ function usePlanActions(
   return { move, remove, removePlan };
 }
 
+export type PlanMenuItemsProps = PlanHandlers & {
+  library: Library;
+  plan: PlannedWorkout;
+  date: string;
+  today: string;
+};
+
 export function PlanMenuItems({
   library,
   plan,
   date,
   today,
   ...handlers
-}: PlanHandlers & {
-  library: Library;
-  plan: PlannedWorkout;
-  date: string;
-  today: string;
-}) {
+}: PlanMenuItemsProps) {
   const { move, remove, removePlan } = usePlanActions(library, date, handlers);
   const [moving, setMoving] = useState(false);
   return (
