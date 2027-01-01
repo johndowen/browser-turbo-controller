@@ -392,3 +392,32 @@ it("2198-S3 importing through the Rides module asks the account about a Ride it 
   expect(await sync.rides.ids()).toEqual([]);
   expect(posts).toEqual([`/api/records-rides?route=${wire6}`]);
 });
+
+it("2391-S3 a FIT file already on the account from another device is Already in the app", async () => {
+  const api = recordsApi();
+  const upload: RideUpload = {
+    id: "other-1",
+    startedAt: Date.UTC(2026, 10, 1, 8),
+    durationSeconds: 600,
+    load: null,
+    source: "power",
+    name: "Other device",
+    lines: [],
+  };
+  await api.fetcher("/api/records-rides", {
+    method: "PUT",
+    body: JSON.stringify(upload),
+  });
+  const i = instance(api);
+  const results = await importFitThroughRides(
+    [{ name: "a.fit", bytes: fit(1, 600) }],
+    THRESHOLDS,
+    i.sync.rides,
+  );
+  expect(results).toEqual([
+    { name: "a.fit", status: "recorded", message: "Already in the app" },
+  ]);
+  expect(await i.sync.rides.ids()).toEqual([]);
+  await vi.advanceTimersByTimeAsync(10);
+  expect(api.puts).toEqual(["other-1"]);
+});

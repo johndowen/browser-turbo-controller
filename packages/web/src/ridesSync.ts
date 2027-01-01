@@ -539,6 +539,13 @@ export function startRidesSync(
         if (line === null) return "held";
         return current.addRoute(wire, line);
       },
+      async () => {
+        if (!(options.enabled ?? accountEnabled)()) return [];
+        const client = await (options.load ?? loadAuth)();
+        const token = await client.token();
+        if (!client.user() || !token) return [];
+        return httpRecordsClient(token, options.fetcher).list();
+      },
     );
   return {
     trigger,
