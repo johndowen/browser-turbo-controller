@@ -17,7 +17,7 @@ export const WHATS_NEW: readonly WhatsNewItem[] = [
     date: "2027-01-01",
     kind: "feature",
     title: "Planned days read at a glance",
-    text: "Each coming planned day has a bar in its zone colour and names its zone, and on a phone it is one row with its date beside it.",
+    text: "Each coming planned day has a bar in its zone colour and names its zone.",
   },
   {
     id: "calendar-ride-today-only",
