@@ -249,6 +249,23 @@ it("2388-S3 a new instance skips an activity the account already holds", async (
 
 it("2388-S5 with accounts off the account is not asked", async () => {
   const api = recordsApi();
+  const start = Date.UTC(2026, 10, 1, 8) + 86_400_000;
+  await api.fetcher("/api/records-rides", {
+    method: "PUT",
+    body: JSON.stringify({
+      id: "seeded",
+      startedAt: start,
+      durationSeconds: 600,
+      load: 10,
+      source: "indoor",
+      name: "Other device",
+      lines: [],
+    }),
+  });
+  const asked = await syncWith(instance(api), [1]);
+  expect(asked.ok && asked.activities.map((a) => a.status)).toEqual([
+    "recorded",
+  ]);
   const urls: string[] = [];
   const store = memoryRideFileStore();
   const sync = startRidesSync({
