@@ -593,15 +593,37 @@ html:has(.calendar-weeks) {
   --zone: var(--color-zone-7);
 }
 
-.calendar-week--coming .calendar-days {
+.calendar-week--phone .calendar-days:has(> :not(.calendar-day-empty)) {
   background: var(--color-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-md);
   margin-inline: var(--space-2);
   overflow: hidden;
 }
-.calendar-day:first-child .calendar-row {
+.calendar-day:nth-child(1 of :not(.calendar-day-empty)) .calendar-row {
   border-top: 0;
+}
+.calendar-row--day {
+  align-items: start;
+}
+.calendar-row--day > .calendar-row__date {
+  grid-column: 1;
+  grid-row: 1;
+}
+.calendar-row--day > .calendar-row__main {
+  grid-column: 3;
+  grid-row: 1;
+  gap: var(--space-phone-gap);
+}
+.calendar-row--day > .day-menu {
+  grid-column: 4;
+  grid-row: 1;
+}
+.calendar-row--day .ride-menu-host {
+  margin-bottom: 0;
+}
+.calendar-row--day .calendar-phone-ride {
+  padding: 0;
 }
 .calendar-row__weekday {
   font-size: var(--text-sm);
@@ -610,6 +632,15 @@ html:has(.calendar-weeks) {
 .calendar-row__number {
   font-size: var(--text-day-number);
   font-weight: 700;
+}
+.calendar-row__date--today .calendar-row__number {
+  display: grid;
+  place-items: center;
+  min-width: 2em;
+  min-height: 2em;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 .calendar-row__facts {
   font-size: var(--text-row-facts);

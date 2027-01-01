@@ -770,7 +770,7 @@ it("2430-S3 the css sets the coming-week card and row rules", () => {
   expect(tokens).toContain("--text-day-number: 1.375rem");
   expect(tokens).toContain("--text-row-facts: 0.875rem");
   const want: Record<string, string[]> = {
-    ".calendar-week--coming .calendar-days": [
+    ".calendar-week--phone .calendar-days:has(> :not(.calendar-day-empty))": [
       "background: var(--color-card)",
       "border: 1px solid var(--color-border)",
       "border-radius: var(--radius-md)",
@@ -780,7 +780,9 @@ it("2430-S3 the css sets the coming-week card and row rules", () => {
       "border-top: 1px solid var(--color-border-subtle)",
       "grid-template-columns: 3rem 5px minmax(0, 1fr) auto",
     ],
-    ".calendar-day:first-child .calendar-row": ["border-top: 0"],
+    ".calendar-day:nth-child(1 of :not(.calendar-day-empty)) .calendar-row": [
+      "border-top: 0",
+    ],
     ".calendar-row__weekday": [
       "font-size: var(--text-sm)",
       "color: var(--color-muted)",

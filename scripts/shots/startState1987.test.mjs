@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { startState } from "./startState.mjs";
 
@@ -113,4 +113,38 @@ test("2171-S1 the fixture's saved Ride carries a cadence list as long as its pow
   assert.equal(chart.power.length, 1800);
   assert.ok(Array.isArray(chart.cadence));
   assert.equal(chart.cadence.length, chart.power.length);
+});
+
+test("2434-S4 the calendar-days scenario seeds plans and more Rides", () => {
+  const file = new URL("./scenarios/calendar-days.json", import.meta.url);
+  assert.ok(existsSync(file));
+  const s = JSON.parse(readFileSync(file, "utf8"));
+  const dates = s.plans.map((p) => p.date).sort();
+  assert.equal(s.plans.length, 28);
+  assert.equal(dates[0], "2026-06-02");
+  assert.equal(dates[dates.length - 1], "2026-07-19");
+  assert.ok(s.plans.some((p) => p.name.length >= 60));
+  const state = startState(s);
+  const rows = state.api.calendar.rides;
+  assert.equal(rows.length, 8);
+  assert.deepEqual(
+    rows.slice(1),
+    s.rides.map((r) => ({
+      id: r.id,
+      startedAt: r.summary.startedAt,
+      durationSeconds: r.summary.durationSeconds,
+      load: r.summary.load,
+      name: r.summary.name,
+      summary: r.summary,
+    })),
+  );
+  assert.equal(state.api.records.rides.rides.length, 8);
+  assert.equal(
+    rows.filter(
+      (r) => new Date(r.startedAt).toISOString().slice(0, 10) === "2026-06-04",
+    ).length,
+    2,
+  );
+  assert.deepEqual(s.steps, [{ click: "Calendar" }, { shot: "calendar-days" }]);
+  assert.equal(startState({}).api.calendar.rides.length, 1);
 });

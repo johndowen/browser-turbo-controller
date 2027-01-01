@@ -811,37 +811,79 @@ export function CalendarView({
                         )}
                       />
                     ) : narrow ? (
-                      <p className="calendar-week-line">
-                        <b>
-                          {weekRangeLabel(
-                            w.weekStart,
-                            w.days[6]?.date ?? w.weekStart,
-                          )}
-                        </b>
-                        <span>{formatDuration(shownDuration)}</span>
-                        <span>
-                          {shownRideCount > 0 && shownDistance === 0
-                            ? "–"
-                            : km(shownDistance)}
-                        </span>
-                        {pending ? null : (
-                          <span>Load {Math.round(shownLoad)}</span>
-                        )}
-                        {!pending && shownPlan && shownPlan.plannedLoad > 0 ? (
-                          <WeekPlanLoads week={shownPlan} />
-                        ) : null}
-                        <GoalWeekLabel weekStart={w.weekStart} />
-                        {shownProjected && !pending ? (
-                          <span>
-                            <i className="plan-projected">
-                              {`Projected by ${projectedDayLabel(w.days[6]?.date ?? w.weekStart)} · `}
-                            </i>
-                            Fitness {oneDecimal(shownProjected.fitness)} ·
-                            Fatigue {oneDecimal(shownProjected.fatigue)} · Form{" "}
-                            {signed(shownProjected.form)}
+                      (w.days[6]?.date ?? w.weekStart) < today ? (
+                        <p className="calendar-week-line">
+                          <b>
+                            {comingWeekLabel(
+                              w.weekStart,
+                              w.days[6]?.date ?? w.weekStart,
+                              today,
+                            )}
+                          </b>
+                          <span className="calendar-week-line__figures">
+                            {[
+                              formatDuration(shownDuration),
+                              shownRideCount > 0 && shownDistance === 0
+                                ? "–"
+                                : km(shownDistance),
+                              ...(pending
+                                ? []
+                                : [`Load ${Math.round(shownLoad)}`]),
+                              ...(!pending &&
+                              shownPlan &&
+                              shownPlan.plannedLoad > 0
+                                ? [
+                                    `Planned Load ${Math.round(shownPlan.plannedLoad)}`,
+                                    `Ridden Load ${Math.round(shownPlan.riddenLoad)}`,
+                                  ]
+                                : []),
+                              ...(shownProjected && !pending
+                                ? [
+                                    `Projected by ${projectedDayLabel(w.days[6]?.date ?? w.weekStart)}`,
+                                    `Fitness ${oneDecimal(shownProjected.fitness)}`,
+                                    `Fatigue ${oneDecimal(shownProjected.fatigue)}`,
+                                    `Form ${signed(shownProjected.form)}`,
+                                  ]
+                                : []),
+                            ].join(" · ")}
                           </span>
-                        ) : null}
-                      </p>
+                          <GoalWeekLabel weekStart={w.weekStart} />
+                        </p>
+                      ) : (
+                        <p className="calendar-week-line">
+                          <b>
+                            {weekRangeLabel(
+                              w.weekStart,
+                              w.days[6]?.date ?? w.weekStart,
+                            )}
+                          </b>
+                          <span>{formatDuration(shownDuration)}</span>
+                          <span>
+                            {shownRideCount > 0 && shownDistance === 0
+                              ? "–"
+                              : km(shownDistance)}
+                          </span>
+                          {pending ? null : (
+                            <span>Load {Math.round(shownLoad)}</span>
+                          )}
+                          {!pending &&
+                          shownPlan &&
+                          shownPlan.plannedLoad > 0 ? (
+                            <WeekPlanLoads week={shownPlan} />
+                          ) : null}
+                          <GoalWeekLabel weekStart={w.weekStart} />
+                          {shownProjected && !pending ? (
+                            <span>
+                              <i className="plan-projected">
+                                {`Projected by ${projectedDayLabel(w.days[6]?.date ?? w.weekStart)} · `}
+                              </i>
+                              Fitness {oneDecimal(shownProjected.fitness)} ·
+                              Fatigue {oneDecimal(shownProjected.fatigue)} ·
+                              Form {signed(shownProjected.form)}
+                            </span>
+                          ) : null}
+                        </p>
+                      )
                     ) : (
                       <header className="calendar-week-total">
                         <b>{weekRangeLabel(w.weekStart, w.days[6]!.date)}</b>
@@ -930,29 +972,8 @@ export function CalendarView({
                             onError={(m) => setError(m)}
                           />
                         );
-                        return (
-                          <div
-                            className={dayClassName(d, today, narrow)}
-                            data-date={d.date}
-                            key={d.date}
-                          >
-                            {rowPlan ? (
-                              <PlanRow
-                                library={library}
-                                plan={rowPlan}
-                                date={d.date}
-                                menu={dayMenu(d.plan?.createdWith)}
-                              />
-                            ) : null}
-                            {(narrow && d.rides.length > 0) ||
-                            rowPlan ? null : (
-                              <div className="calendar-day-head">
-                                <div className="calendar-day-name">
-                                  {dayLabel(d.date)}
-                                </div>
-                                {dayMenu()}
-                              </div>
-                            )}
+                        const content = (
+                          <>
                             {importResults.get(d.date) ? (
                               <ImportResults
                                 label={dayLabel(d.date)}
@@ -1061,6 +1082,50 @@ export function CalendarView({
                                 />
                               );
                             })}
+                          </>
+                        );
+                        return (
+                          <div
+                            className={dayClassName(d, today, narrow)}
+                            data-date={d.date}
+                            key={d.date}
+                          >
+                            {rowPlan ? (
+                              <PlanRow
+                                library={library}
+                                plan={rowPlan}
+                                date={d.date}
+                                menu={dayMenu(d.plan?.createdWith)}
+                              />
+                            ) : null}
+                            {narrow && !rowPlan ? (
+                              <div className="calendar-row calendar-row--day">
+                                <DateColumn
+                                  date={d.date}
+                                  today={d.date === today}
+                                />
+                                {d.rides.length > 0 ? null : dayMenu()}
+                                <div className="calendar-row__main">
+                                  <span className="visually-hidden">
+                                    {fullDate(d.date)}
+                                    {d.date === today ? ", today" : ""}
+                                  </span>
+                                  {content}
+                                </div>
+                              </div>
+                            ) : rowPlan ? (
+                              content
+                            ) : (
+                              <>
+                                <div className="calendar-day-head">
+                                  <div className="calendar-day-name">
+                                    {dayLabel(d.date)}
+                                  </div>
+                                  {dayMenu()}
+                                </div>
+                                {content}
+                              </>
+                            )}
                           </div>
                         );
                       })}
@@ -1236,6 +1301,35 @@ function projectedDayLabel(date: string): string {
     .replace(",", "");
 }
 
+function fullDate(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+}
+
+function DateColumn({ date, today }: { date: string; today: boolean }) {
+  const short = new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+    weekday: "short",
+    timeZone: "UTC",
+  });
+  return (
+    <span
+      className={
+        today
+          ? "calendar-row__date calendar-row__date--today"
+          : "calendar-row__date"
+      }
+      aria-hidden="true"
+    >
+      <span className="calendar-row__weekday">{short}</span>
+      <span className="calendar-row__number">{Number(date.slice(8))}</span>
+    </span>
+  );
+}
+
 function PlanRow({
   library,
   plan,
@@ -1255,23 +1349,10 @@ function PlanRow({
     plan.load === null ? "Load: set your FTP" : `Load ${Math.round(plan.load)}`,
     ...(zone ? [zone.name] : []),
   ].join(" · ");
-  const at = new Date(`${date}T00:00:00Z`);
-  const short = at.toLocaleDateString(undefined, {
-    weekday: "short",
-    timeZone: "UTC",
-  });
-  const full = at.toLocaleDateString(undefined, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  });
+  const full = fullDate(date);
   return (
     <div className="calendar-row" data-zone={zone?.id}>
-      <span className="calendar-row__date" aria-hidden="true">
-        <span className="calendar-row__weekday">{short}</span>
-        <span className="calendar-row__number">{Number(date.slice(8))}</span>
-      </span>
+      <DateColumn date={date} today={false} />
       <span
         className={
           zone

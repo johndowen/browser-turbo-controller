@@ -425,7 +425,7 @@ describe("2395 the screen says btc is reconnecting", () => {
     m.sim.turbo.setPedalling(true);
     await m.advance(1000);
     expect(m.ride.state.phase).toBe("riding");
-    expect(WHATS_NEW[5]).toEqual({
+    expect(WHATS_NEW[6]).toEqual({
       id: "turbo-drop-carries-on",
       date: "2027-01-01",
       kind: "fix",

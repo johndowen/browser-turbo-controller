@@ -9,9 +9,16 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "b6c1450b17d43bb18c17ad4e330ae91a485a4c02457e24455601b958458aeb4f";
+  "f9357cd1dd3ce8fd7241cb7976f9ac9e41b286f5853cf3d7aad400e9110e2d14";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "calendar-dated-days",
+    date: "2027-01-01",
+    kind: "feature",
+    title: "Every day has its date beside it",
+    text: "On a phone, every day has its date beside it, and today stands out.",
+  },
   {
     id: "zone-colours-per-mode",
     date: "2027-01-01",
