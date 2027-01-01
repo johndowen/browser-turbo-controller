@@ -284,6 +284,7 @@ export function CalendarView({
     if (menuRef.current) menuRef.current.open = false;
   };
   const [planKey, setPlanKey] = useState(0);
+  const [planNote, setPlanNote] = useState<string | null>(null);
   const [planDate, setPlanDate] = useState<string | null>(null);
 
   const account = useContext(AccountContext);
@@ -569,6 +570,7 @@ export function CalendarView({
                   onClick={() => {
                     setMode("weeks");
                     setPlanDate(null);
+                    setPlanNote(null);
                     setPlanKey((k) => k + 1);
                     closeMenu();
                   }}
@@ -648,6 +650,14 @@ export function CalendarView({
           (error === PLAN_NOT_SAVED || error === PLAN_NOT_REMOVED) ? (
             <Button onClick={retryPlan}>Try again</Button>
           ) : null}
+          {planNote ? <p role="status">{planNote}</p> : null}
+          {library.plans.some((p) => p.load === null) ? (
+            <p className="plan-muted" role="note">
+              Your FTP is not set, so Planned Workouts have no Load and no
+              percent achieved yet. Set your FTP in Settings to see them.{" "}
+              <Button onClick={onOpenSettings}>Set FTP in Settings</Button>
+            </p>
+          ) : null}
           <PlanningCalendar
             key={planKey}
             today={today}
@@ -659,7 +669,6 @@ export function CalendarView({
             signedIn={accountFitness !== undefined}
             accountDays={accountFitness?.days}
             onRide={onRidePlan}
-            onOpenSettings={onOpenSettings}
             onChange={() => setVersion((v) => v + 1)}
           />
           {rides?.length === 0 ? (
@@ -667,6 +676,7 @@ export function CalendarView({
               onRide={onStartRide}
               onPlan={() => {
                 setPlanDate(null);
+                setPlanNote(null);
                 setPlanKey((k) => k + 1);
               }}
             />
@@ -706,8 +716,14 @@ export function CalendarView({
                     date={today}
                     today={today}
                     onRide={onRidePlan}
-                    onMoved={() => clearPlanFailure(today)}
-                    onRemoved={() => clearPlanFailure(today)}
+                    onMoved={(m) => {
+                      clearPlanFailure(today);
+                      setPlanNote(m);
+                    }}
+                    onRemoved={(m) => {
+                      clearPlanFailure(today);
+                      setPlanNote(m);
+                    }}
                     onFailed={(m, again) => {
                       failedPlanDate.current = today;
                       setError(m);
@@ -887,9 +903,14 @@ export function CalendarView({
                                     ? {
                                         plan: d.plan,
                                         today,
-                                        onMoved: () => clearPlanFailure(d.date),
-                                        onRemoved: () =>
-                                          clearPlanFailure(d.date),
+                                        onMoved: (m: string) => {
+                                          clearPlanFailure(d.date);
+                                          setPlanNote(m);
+                                        },
+                                        onRemoved: (m: string) => {
+                                          clearPlanFailure(d.date);
+                                          setPlanNote(m);
+                                        },
                                         onFailed: (m, again) => {
                                           failedPlanDate.current = d.date;
                                           setError(m);
@@ -905,6 +926,7 @@ export function CalendarView({
                                 onOpenConnections={onOpenConnections}
                                 onPlan={() => {
                                   setPlanDate(d.date);
+                                  setPlanNote(null);
                                   setPlanKey((k) => k + 1);
                                 }}
                                 commands={commands}

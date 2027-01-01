@@ -73,7 +73,6 @@ export function PlanningCalendar({
   signedIn = false,
   accountDays,
   onRide,
-  onOpenSettings,
   accountWorkouts = [],
 }: {
   accountWorkouts?: readonly StoredWorkout[];
@@ -88,7 +87,6 @@ export function PlanningCalendar({
   signedIn?: boolean;
   accountDays?: readonly FitnessDay[] | undefined;
   onRide?: ((plan: PlannedWorkout) => void) | undefined;
-  onOpenSettings?: (() => void) | undefined;
 }) {
   const rider = useRiderSettings(library);
   const [pickDate, setPickDate] = useState<string | null>(initialPickDate);
@@ -135,15 +133,6 @@ export function PlanningCalendar({
       {retry && (message === PLAN_NOT_SAVED || message === PLAN_NOT_REMOVED) ? (
         <Button onClick={retry}>Try again</Button>
       ) : null}
-      {library.plans.some((p) => p.load === null) ? (
-        <p className="plan-muted" role="note">
-          Your FTP is not set, so Planned Workouts have no Load and no percent
-          achieved yet. Set your FTP in Settings to see them.{" "}
-          {onOpenSettings ? (
-            <Button onClick={onOpenSettings}>Set FTP in Settings</Button>
-          ) : null}
-        </p>
-      ) : null}
       {pickDate ? (
         <Card
           as="section"
@@ -153,6 +142,18 @@ export function PlanningCalendar({
           <p>
             <b>Plan {dayLabel(pickDate)}</b>
           </p>
+          <label className="plan-move">
+            Day
+            <input
+              type="date"
+              min={today}
+              value={pickDate}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v !== "" && v >= today) setPickDate(v);
+              }}
+            />
+          </label>
           <WorkoutPicker
             library={library}
             ftp={rider.ftp ?? null}

@@ -318,6 +318,18 @@ const mount = async (element: ReactElement) => {
           target: { value },
         },
       ),
+    dateValue: () => {
+      const n = host.find(
+        (x) => x.nodeName === "input" && propsOf(x).type === "date",
+      );
+      return n ? propsOf(n).value : null;
+    },
+    setDate: (value: string) =>
+      call(
+        host.find((n) => n.nodeName === "input" && propsOf(n).type === "date"),
+        "onChange",
+        { target: { value } },
+      ),
     submit: () =>
       call(
         host.find((n) => n.nodeName === "form"),
@@ -559,3 +571,57 @@ it("2004-S3 a second press clears the reason and a success clears all", async ()
   expect(m.attr("Try again", "disabled")).toBeNull();
   expect(run.calls()).toBe(2);
 });
+
+const dayMount = async (narrow: boolean, planned: boolean) => {
+  installDom();
+  const lib = await Library.open(memoryLibraryStore(), () => "id");
+  await lib.setFtp(250);
+  if (planned) await lib.planWorkout("2026-11-03", "Steady", "-60m 100%");
+  const rideStore = memoryRideFileStore();
+  const m = await mount(
+    <CalendarView
+      waiting={waitingRidesFrom(rideStore)}
+      commands={rideCommandsFrom(rideStore)}
+      library={lib}
+      initialRides={[]}
+      refreshKey={0}
+      startingForm={null}
+      onOpenSettings={() => undefined}
+      onStartRide={() => undefined}
+      today={TODAY}
+      narrow={narrow}
+    />,
+  );
+  return { m, lib };
+};
+
+for (const narrow of [true, false]) {
+  it(`2423-S1 the picker's Day field plans any coming day (narrow ${narrow})`, async () => {
+    const { m, lib } = await dayMount(narrow, false);
+    await m.click("Plan a Workout");
+    expect(m.dateValue()).toBe("2026-11-01");
+    expect(m.text()).toContain("Plan Sun, Nov 1");
+    await m.setDate("2026-10-30");
+    expect(m.dateValue()).toBe("2026-11-01");
+    expect(m.text()).toContain("Plan Sun, Nov 1");
+    expect(m.text()).not.toContain("Plan Fri, Oct 30");
+    await m.setDate("2026-11-18");
+    expect(m.dateValue()).toBe("2026-11-18");
+    expect(m.text()).toContain("Plan Wed, Nov 18");
+    await m.clickCard("Recovery Spin");
+    expect(lib.plans.map((p) => p.date)).toEqual(["2026-11-18"]);
+    expect(m.text()).toContain("Planned for Wed, Nov 18");
+  });
+
+  it(`2423-S3 the Calendar says Moved and Removed (narrow ${narrow})`, async () => {
+    const { m, lib } = await dayMount(narrow, true);
+    await m.click("Move to another day");
+    await m.setDate("2026-11-05");
+    expect(lib.plans.map((p) => p.date)).toEqual(["2026-11-05"]);
+    expect(m.text()).toContain("Moved to Thu, Nov 5");
+    await m.click("Remove");
+    expect(lib.plans).toEqual([]);
+    expect(m.text()).toContain("Removed the Planned Workout for Thu, Nov 5");
+    expect(m.text()).not.toContain("Moved to");
+  });
+}
