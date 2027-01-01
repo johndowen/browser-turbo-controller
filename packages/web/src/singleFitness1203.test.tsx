@@ -1,10 +1,12 @@
 import {
   type FitnessDay,
+  fitnessStart,
   Library,
   memoryLibraryStore,
   memoryRideFileStore,
   type RideSummary,
   type SeasonPlan,
+  trainingCalendar,
 } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -687,5 +689,76 @@ it("2419-S3 a coming week's heading drops planned and predicted", () => {
     expect(mine).toContain(
       "Projected by Sun 13 Dec · Fitness 61.3 · Fatigue 22.4 · Form +38.9",
     );
+  }
+});
+
+const fitnessOf = (html: string) =>
+  heading(html, "2026-12-14").match(/Fitness (\d+\.\d)/)?.[1];
+
+it("2421-S1 a coming week's Fitness uses the Loads saved with the Workouts", async () => {
+  const lib = await Library.open(memoryLibraryStore(), () => "id");
+  await lib.setFtp(276);
+  const expected = accountForecastDays(answer, [later], "2026-12-08")
+    .find((d) => d.date === "2026-12-20")
+    ?.fitness.toFixed(1);
+  expect(expected).toBe("43.9");
+  for (const narrow of [false, true]) {
+    const html = calendarMarkup({
+      library: lib,
+      narrow,
+      accountRange: { rides: [ride("a", 8)], plans: [later], weeks },
+    });
+    expect(fitnessOf(html)).toBe(expected);
+  }
+});
+
+it("2421-S2 signed out, a coming week's Fitness is what the Fitness screen works out", async () => {
+  const lib = await Library.open(memoryLibraryStore(), () => "id");
+  await lib.setFtp(250);
+  await lib.planWorkout("2026-12-16", "Watts", "-60m 250w");
+  await lib.setFtp(276);
+  const expected = trainingCalendar({
+    rides: [],
+    plans: lib.plans,
+    today: "2026-12-08",
+    start: fitnessStart({ fitness: 70, fatigue: 70, asOf: "2026-11-01" }),
+  })
+    .forecast.find((d) => d.date === "2026-12-20")
+    ?.fitness.toFixed(1);
+  expect(expected).toBe("23.4");
+  for (const narrow of [false, true]) {
+    const html = calendarMarkup({
+      library: lib,
+      narrow,
+      accountFitness: undefined,
+      accountRange: undefined,
+      initialRides: [],
+    });
+    const h = heading(html, "2026-12-14");
+    for (const w of ["Projected by", "Fatigue", "Form"])
+      expect(h).not.toContain(w);
+    expect(fitnessOf(html)).toBe(expected);
+  }
+});
+
+it("2421-S3 a Workout saved without a Load shows no Fitness", async () => {
+  const lib = await Library.open(memoryLibraryStore(), () => "id");
+  await lib.setFtp(276);
+  for (const narrow of [false, true]) {
+    const html = calendarMarkup({
+      library: lib,
+      narrow,
+      accountRange: {
+        rides: [ride("a", 8)],
+        plans: [
+          later,
+          { date: "2026-12-15", name: "Steady", text: "-60m 100%", load: null },
+        ],
+        weeks,
+      },
+    });
+    const h = heading(html, "2026-12-14");
+    expect(h).toContain("Load 136");
+    expect(h).not.toContain("Fitness");
   }
 });
