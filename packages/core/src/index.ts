@@ -134,6 +134,7 @@ export {
   syncIntervalsIcu,
   syncRangeFor,
 } from "./intervalsImport.js";
+export { intervalsWorkoutText } from "./intervalsWorkout.js";
 export { type LapTableRow, lapPosition, lapTable } from "./lapTable.js";
 export {
   type BuilderMode,
