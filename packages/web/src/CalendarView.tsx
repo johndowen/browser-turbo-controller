@@ -431,12 +431,20 @@ export function CalendarView({
     start,
     ...(lastTestDay ? { comingThrough: lastTestDay } : {}),
   });
+  const savedPlans = accountRange ? accountRange.plans : library.plans;
+  const savedProjections = trainingCalendar({
+    rides: rides ?? [],
+    plans: savedPlans,
+    today,
+    start,
+    ...(lastTestDay ? { comingThrough: lastTestDay } : {}),
+  }).projections;
   const comingFitness = new Map<string, number>();
   if (accountFitness?.days && accountFitness.days.length > 0 && coming.length) {
     const sundays = coming.map((w) => w.days[6]?.date ?? w.weekStart);
     const forecast = accountForecastDays(
       accountFitness.days,
-      sourcePlans,
+      savedPlans,
       today,
       [...sundays].sort().pop() ?? today,
     );
@@ -769,21 +777,21 @@ export function CalendarView({
                               p.load === null &&
                               p.date >= today &&
                               p.date <= (w.days[6]?.date ?? w.weekStart),
+                          ) ||
+                          savedPlans.some(
+                            (p) =>
+                              p.load === null &&
+                              p.date >= today &&
+                              p.date <= (w.days[6]?.date ?? w.weekStart),
                           )
                             ? undefined
-                            : comingFitness.get(w.days[6]?.date ?? "")
-                        }
-                        fallback={
-                          planProjected ? (
-                            <span>
-                              <i className="plan-projected">
-                                {`Projected by ${projectedDayLabel(w.days[6]?.date ?? w.weekStart)} · `}
-                              </i>
-                              Fitness {oneDecimal(planProjected.fitness)} ·
-                              Fatigue {oneDecimal(planProjected.fatigue)} · Form{" "}
-                              {signed(planProjected.form)}
-                            </span>
-                          ) : null
+                            : accountFitness
+                              ? comingFitness.get(w.days[6]?.date ?? "")
+                              : planProjected
+                                ? savedProjections.find(
+                                    (p) => p.weekStart === w.weekStart,
+                                  )?.projected?.fitness
+                                : undefined
                         }
                       />
                     ) : narrow ? (
@@ -1087,14 +1095,12 @@ function ComingHeading({
   seconds,
   load,
   fitness,
-  fallback,
 }: {
   narrow: boolean;
   label: string;
   seconds: number;
   load: number;
   fitness: number | undefined;
-  fallback: ReactNode;
 }) {
   const parts = (
     <>
@@ -1103,7 +1109,6 @@ function ComingHeading({
       {fitness !== undefined ? (
         <span>Fitness {oneDecimal(fitness)}</span>
       ) : null}
-      {fallback}
     </>
   );
   return narrow ? (
