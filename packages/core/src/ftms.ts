@@ -81,6 +81,7 @@ export async function connectFtmsTurbo(
   const { wait } = options;
   const retryDelayMs = options.retryDelayMs ?? 2000;
   const maxAttempts = options.maxReconnectAttempts ?? Number.POSITIVE_INFINITY;
+  const attemptTimeoutMs = options.attemptTimeoutMs ?? 15000;
   const listeners = new Set<(connected: boolean) => void>();
   let connected = true;
   let closed = false;
@@ -117,7 +118,6 @@ export async function connectFtmsTurbo(
     });
 
   let generation = 0;
-  const attemptTimeoutMs = options.attemptTimeoutMs ?? 15000;
 
   const reconnect = async (mine: number) => {
     for (let attempt = 0; attempt < maxAttempts; attempt++) {
