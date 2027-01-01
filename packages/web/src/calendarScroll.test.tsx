@@ -126,3 +126,48 @@ describe("2406-S1 coming weeks draw above this week", () => {
     expect(html).not.toContain("Back to this week");
   });
 });
+
+describe("2408 this week stays in place", async () => {
+  const { readFileSync } = await import("node:fs");
+  const mod = await import("./calendarWindow.js").catch(() => undefined);
+  it("2408-S1 Back to this week shows far either way", () => {
+    const f = mod?.farFromThisWeek;
+    expect([
+      f?.(-601, false),
+      f?.(-600, true),
+      f?.(0, true),
+      f?.(601, true),
+      f?.(900, false),
+    ]).toEqual([true, false, false, true, false]);
+  });
+  it("2408-S2 keptScrollY keeps this week in place", () => {
+    const k = mod?.keptScrollY;
+    expect([
+      k?.(2400, -300, 2100, 2640),
+      k?.(0, 180, 0, 2100),
+      k?.(800, 450, 2100, 2640),
+      k?.(2100, 0, 2100, 2100),
+    ]).toEqual([2940, 2100, 800, 2100]);
+  });
+  it("2408-S3 the Calendar css stops anchoring and pull to refresh", () => {
+    const css = readFileSync(
+      new URL("./calendar.css", import.meta.url),
+      "utf8",
+    );
+    expect(css.match(/\.calendar-weeks\s*\{[^}]*\}/)?.[0]).toContain(
+      "overflow-anchor: none;",
+    );
+    expect(
+      css.match(/html:has\(\.calendar-weeks\)\s*\{[^}]*\}/)?.[0],
+    ).toContain("overscroll-behavior-y: contain;");
+  });
+  it("2190-S3 (kept by 2408-S4) swipe back, Back and Calendar menu close a Ride and keep the Calendar's place", () => {
+    const spec = readFileSync(
+      new URL("../../../e2e/ride-card-menu.spec.ts", import.meta.url),
+      "utf8",
+    );
+    expect(spec).toContain(
+      "2190-S3 swipe back, Back and Calendar close a Ride",
+    );
+  });
+});
