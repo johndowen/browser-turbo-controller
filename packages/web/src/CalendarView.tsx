@@ -286,6 +286,10 @@ export function CalendarView({
   const [planKey, setPlanKey] = useState(0);
   const [planNote, setPlanNote] = useState<string | null>(null);
   const [planDate, setPlanDate] = useState<string | null>(null);
+  const notePlanChange = (date: string, message: string) => {
+    clearPlanFailure(date);
+    setPlanNote(message);
+  };
 
   const account = useContext(AccountContext);
   const statuses = useSyncExternalStore(
@@ -716,14 +720,8 @@ export function CalendarView({
                     date={today}
                     today={today}
                     onRide={onRidePlan}
-                    onMoved={(m) => {
-                      clearPlanFailure(today);
-                      setPlanNote(m);
-                    }}
-                    onRemoved={(m) => {
-                      clearPlanFailure(today);
-                      setPlanNote(m);
-                    }}
+                    onMoved={(m) => notePlanChange(today, m)}
+                    onRemoved={(m) => notePlanChange(today, m)}
                     onFailed={(m, again) => {
                       failedPlanDate.current = today;
                       setError(m);
@@ -903,14 +901,10 @@ export function CalendarView({
                                     ? {
                                         plan: d.plan,
                                         today,
-                                        onMoved: (m: string) => {
-                                          clearPlanFailure(d.date);
-                                          setPlanNote(m);
-                                        },
-                                        onRemoved: (m: string) => {
-                                          clearPlanFailure(d.date);
-                                          setPlanNote(m);
-                                        },
+                                        onMoved: (m: string) =>
+                                          notePlanChange(d.date, m),
+                                        onRemoved: (m: string) =>
+                                          notePlanChange(d.date, m),
                                         onFailed: (m, again) => {
                                           failedPlanDate.current = d.date;
                                           setError(m);
