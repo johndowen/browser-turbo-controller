@@ -613,7 +613,7 @@ it("2406-S3 the newest item names the coming weeks", async () => {
     date: "2027-01-01",
     kind: "feature",
     title: "See your coming weeks on the Calendar",
-    text: "Swipe down on the Calendar to see every coming week you have planned, right up to the last one.",
+    text: "Swipe down on the Calendar to see every week you have planned.",
   });
 });
 
@@ -624,7 +624,7 @@ it("2419-S4 the newest item says Ride is on today's Workout only", async () => {
     date: "2027-01-01",
     kind: "feature",
     title: "Ride is on today's Workout only",
-    text: "Only today's planned Workout has a Ride button, and each coming week's heading shows just its dates, time, Load and Fitness.",
+    text: "Only today's Workout has a Ride button.",
   });
 });
 
@@ -635,7 +635,7 @@ it("2417-S2 the item naming what each coming week will do is kept", async () => 
     date: "2027-01-01",
     kind: "feature",
     title: "What each coming week will do",
-    text: "Each coming week on the Calendar shows its planned time, its Load and the Fitness you will have at its end if you ride every Workout.",
+    text: "Each coming week shows its planned time, Load and the Fitness you will reach.",
   });
 });
 

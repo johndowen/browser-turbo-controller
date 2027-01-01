@@ -296,6 +296,6 @@ it("2413-S3 What's new starts with the shorter planned days item", () => {
     date: "2027-01-01",
     kind: "feature",
     title: "Shorter planned days",
-    text: "A planned day now shows only its Ride button; move it to another day or remove it from the day's ⋯ menu.",
+    text: "Move or remove a planned day from its ⋯ menu.",
   });
 });
