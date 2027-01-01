@@ -100,3 +100,29 @@ describe("Calendar scrolls back through older weeks", () => {
     expect(render([{ weekStart: "a", rides: 2 }])).toContain("2 Rides");
   });
 });
+
+describe("2406-S1 coming weeks draw above this week", () => {
+  it("2406-S1 coming weeks, then the current slot, then the weeks, with no Back to this week", () => {
+    const html = renderToStaticMarkup(
+      <WeeksScroller
+        weeks={weeks(300)}
+        coming={[{ weekStart: "c1" }, { weekStart: "c0" }]}
+        current={<p className="now">now</p>}
+        renderWeek={(w) => <div key={w.weekStart}>{w.weekStart}</div>}
+      />,
+    );
+    expect(html.match(/[cw]\d+/g)).toEqual([
+      "c1",
+      "c0",
+      "w0",
+      "w1",
+      "w2",
+      "w3",
+      "w4",
+      "w5",
+    ]);
+    expect(html.indexOf('class="now"')).toBeGreaterThan(html.indexOf("c0"));
+    expect(html.indexOf('class="now"')).toBeLessThan(html.indexOf("w0"));
+    expect(html).not.toContain("Back to this week");
+  });
+});

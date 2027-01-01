@@ -368,7 +368,9 @@ describe("1515-S2 1515-S3 the week header's Projected needs a Planned Workout fr
         />,
       );
       const header = text(
-        html.match(/<header class="calendar-week-total">.*?<\/header>/)?.[0] ??
+        html
+          .slice(html.indexOf('data-week-start="2026-12-07"'))
+          .match(/<header class="calendar-week-total">.*?<\/header>/)?.[0] ??
           "",
       );
       expect(header).toContain("Fitness 56.2 Fatigue 65.0 Form -8.8 Ramp +5.7");

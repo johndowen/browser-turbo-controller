@@ -398,7 +398,7 @@ export function CalendarView({
   }
   const today = todayProp ?? localDay(Date.now());
   const start = fitnessStart(startingForm);
-  const { weeks, projections } = trainingCalendar({
+  const { weeks, coming, projections } = trainingCalendar({
     rides: rides ?? [],
     plans: accountRange ? [...accountRange.plans] : library.plans,
     today,
@@ -616,24 +616,6 @@ export function CalendarView({
             />
           ) : null}
           {peakLine}
-          {narrow && todayPlan && !todayRidden ? (
-            <PlannedWorkoutCard
-              featured
-              library={library}
-              plan={todayPlan}
-              date={today}
-              today={today}
-              onRide={onRidePlan}
-              onMoved={() => clearPlanFailure(today)}
-              onRemoved={() => clearPlanFailure(today)}
-              onFailed={(m, again) => {
-                failedPlanDate.current = today;
-                setError(m);
-                setRetryPlan(again ? () => again : null);
-              }}
-              onChange={() => setVersion((v) => v + 1)}
-            />
-          ) : null}
           {(rides === null && !error) || accountList === "loading" ? (
             listLoading
           ) : accountList === "failed" ? (
@@ -641,6 +623,27 @@ export function CalendarView({
           ) : (
             <WeeksScroller
               weeks={weeks}
+              coming={coming}
+              current={
+                narrow && todayPlan && !todayRidden ? (
+                  <PlannedWorkoutCard
+                    featured
+                    library={library}
+                    plan={todayPlan}
+                    date={today}
+                    today={today}
+                    onRide={onRidePlan}
+                    onMoved={() => clearPlanFailure(today)}
+                    onRemoved={() => clearPlanFailure(today)}
+                    onFailed={(m, again) => {
+                      failedPlanDate.current = today;
+                      setError(m);
+                      setRetryPlan(again ? () => again : null);
+                    }}
+                    onChange={() => setVersion((v) => v + 1)}
+                  />
+                ) : null
+              }
               initialShown={weeksShown.current}
               onShownChange={rememberWeeksShown}
               renderWeek={(w) => {
@@ -693,6 +696,7 @@ export function CalendarView({
                         ? "calendar-week calendar-week--phone"
                         : "calendar-week"
                     }
+                    data-week-start={w.weekStart}
                     key={w.weekStart}
                   >
                     {narrow ? (

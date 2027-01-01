@@ -1,4 +1,10 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   atStartOfHistory,
   FAR_BACK_PX,
@@ -15,11 +21,15 @@ function endNote(atStart: boolean, loading: boolean): string {
 
 export function WeeksScroller<T extends { weekStart: string }>({
   weeks,
+  coming = [],
+  current,
   renderWeek,
   initialShown = WEEK_CHUNK,
   onShownChange,
 }: {
   weeks: readonly T[];
+  coming?: readonly T[] | undefined;
+  current?: ReactNode;
   renderWeek: (week: T) => ReactNode;
   initialShown?: number | undefined;
   onShownChange?: ((shown: number) => void) | undefined;
@@ -31,6 +41,12 @@ export function WeeksScroller<T extends { weekStart: string }>({
   const [loading, setLoading] = useState(false);
   const [farBack, setFarBack] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  const anchor = useRef<HTMLDivElement>(null);
+  const hasComing = coming.length > 0;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: opens on this week once, when coming weeks exist
+  useLayoutEffect(() => {
+    if (hasComing) anchor.current?.scrollIntoView?.({ block: "start" });
+  }, []);
   const total = weeks.length;
   const atStart = atStartOfHistory(shown, total);
 
@@ -62,6 +78,9 @@ export function WeeksScroller<T extends { weekStart: string }>({
 
   return (
     <div className="calendar-weeks">
+      {coming.map((w) => renderWeek(w))}
+      <div ref={anchor} className="calendar-weeks__anchor" />
+      {current}
       {weeks.slice(0, shown).map((w) => renderWeek(w))}
       <div ref={end} className="calendar-weeks__end">
         <p className="calendar-weeks__note" role="status">
@@ -71,7 +90,12 @@ export function WeeksScroller<T extends { weekStart: string }>({
       {farBack ? (
         <Button
           className="calendar-weeks__current"
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          onClick={() =>
+            anchor.current?.scrollIntoView?.({
+              block: "start",
+              behavior: "smooth",
+            })
+          }
         >
           Back to this week
         </Button>
