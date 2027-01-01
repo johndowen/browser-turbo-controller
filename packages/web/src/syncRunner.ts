@@ -22,7 +22,7 @@ const SIGN_IN_CHECKS = 3;
 const defaultSignInWait = (attempt: number) =>
   Math.min(1000 * 2 ** attempt, 15_000);
 
-const withTimeout = <T>(work: Promise<T>, ms: number): Promise<T> =>
+export const withTimeout = <T>(work: Promise<T>, ms: number): Promise<T> =>
   new Promise((resolve, reject) => {
     const t = setTimeout(() => {
       const e = new Error("timeout");

@@ -421,3 +421,29 @@ it("2391-S3 a FIT file already on the account from another device is Already in 
   await vi.advanceTimersByTimeAsync(10);
   expect(api.puts).toEqual(["other-1"]);
 });
+
+it("2397-S1 a FIT import gives up when the account does not answer the list of Rides in time", async () => {
+  const api = recordsApi();
+  const hung: typeof fetch = (input, init) => {
+    const url = typeof input === "string" ? input : String(input);
+    return (init?.method ?? "GET") === "GET" && url === "/api/records-rides"
+      ? new Promise<Response>(() => {})
+      : api.fetcher(input, init);
+  };
+  const i = instance({ ...api, fetcher: hung });
+  const started = importFitThroughRides(
+    [{ name: "a.fit", bytes: fit(1, 600) }],
+    THRESHOLDS,
+    i.sync.rides,
+  );
+  await vi.advanceTimersByTimeAsync(10_000);
+  expect(await Promise.race([started, Promise.resolve("pending")])).toEqual([
+    {
+      name: "a.fit",
+      status: "failed",
+      message:
+        "Could not read the Rides on your account, so nothing was brought in. Check your connection and try again.",
+    },
+  ]);
+  expect(await i.sync.rides.ids()).toEqual([]);
+});
