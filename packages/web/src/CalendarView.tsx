@@ -817,6 +817,26 @@ export function CalendarView({
                                 date={d.date}
                                 canPlan={canPlanDay(d, today)}
                                 canSync={d.date <= today}
+                                planned={
+                                  d.status === "planned" && d.plan
+                                    ? {
+                                        plan: d.plan,
+                                        today,
+                                        onMoved: () => clearPlanFailure(d.date),
+                                        onRemoved: () =>
+                                          clearPlanFailure(d.date),
+                                        onFailed: (m, again) => {
+                                          failedPlanDate.current = d.date;
+                                          setError(m);
+                                          setRetryPlan(
+                                            again ? () => again : null,
+                                          );
+                                        },
+                                        onChange: () =>
+                                          setVersion((v) => v + 1),
+                                      }
+                                    : undefined
+                                }
                                 onOpenConnections={onOpenConnections}
                                 onPlan={() => {
                                   setPlanDate(d.date);
