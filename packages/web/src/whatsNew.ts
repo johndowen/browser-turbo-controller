@@ -9,9 +9,16 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "78d30837c0d32a7ccbb101bb08bc8cd29ac7900b6030ea5baf03a04cb757c0ae";
+  "586616e262f1c2f6bd189c9d5d901155c518b96dab58060c0bc2c5406d6648ca";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "calendar-week-predictions",
+    date: "2027-01-01",
+    kind: "feature",
+    title: "What each coming week will do",
+    text: "Each coming week on the Calendar shows its planned time, its Load and the Fitness you will have at its end if you ride every Workout.",
+  },
   {
     id: "calendar-short-planned-days",
     date: "2027-01-01",
