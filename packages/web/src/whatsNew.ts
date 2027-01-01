@@ -9,9 +9,16 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "6be5384203534deaa0f33a93d7e1ec922938c5926ee5b63658c61b4f75f7b15b";
+  "852f503fb01e3d9ad6eb3b0f729ec83572610bf3c3a22ac40e1ee8afc687b6c5";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "calendar-coming-weeks",
+    date: "2027-01-01",
+    kind: "feature",
+    title: "See your coming weeks on the Calendar",
+    text: "Swipe down on the Calendar to see every coming week you have planned, right up to the last one.",
+  },
   {
     id: "turbo-drop-carries-on",
     date: "2027-01-01",

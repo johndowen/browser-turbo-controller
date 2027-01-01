@@ -102,3 +102,48 @@ it("1006-S5 while Rides are loading the Calendar and Fitness show a loading stat
   expect(fitness).toContain("Loading");
   expect(fitness).not.toContain("No Fitness history yet");
 });
+
+const comingPlans = [
+  { date: "2030-01-15", name: "Next", text: "-30m 60%", load: 30 },
+  { date: "2030-02-06", name: "Later", text: "-30m 60%", load: 30 },
+];
+const comingCalendar = (narrow: boolean, plans = comingPlans) =>
+  renderToStaticMarkup(
+    <CalendarView
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
+      library={library}
+      refreshKey={0}
+      startingForm={null}
+      onOpenSettings={() => undefined}
+      onStartRide={() => undefined}
+      today={today}
+      narrow={narrow}
+      initialRides={[ride(8)]}
+      accountRange={{ rides: [ride(8)], plans }}
+    />,
+  );
+
+it("2406-S2 coming weeks draw latest first above this week, and today's card sits between", () => {
+  const html = comingCalendar(false);
+  const starts = [...html.matchAll(/data-week-start="([^"]+)"/g)].map(
+    (m) => m[1],
+  );
+  expect(starts.slice(0, 5)).toEqual([
+    "2030-02-04",
+    "2030-01-28",
+    "2030-01-21",
+    "2030-01-14",
+    "2030-01-07",
+  ]);
+  const before = html.slice(0, html.indexOf('data-week-start="2030-01-07"'));
+  expect(before.match(/class="calendar-week-total"/g)).toHaveLength(4);
+  expect(html.indexOf("Later")).toBeLessThan(html.indexOf("Next"));
+  const phone = comingCalendar(true, [
+    ...comingPlans,
+    { date: "2030-01-12", name: "Today", text: "-30m 60%", load: 30 },
+  ]);
+  const card = phone.indexOf('aria-label="Today&#x27;s workout"');
+  expect(card).toBeGreaterThan(phone.indexOf('data-week-start="2030-01-14"'));
+  expect(card).toBeLessThan(phone.indexOf('data-week-start="2030-01-07"'));
+});
