@@ -950,7 +950,7 @@ export function CalendarView({
                                 <div className="calendar-day-name">
                                   {dayLabel(d.date)}
                                 </div>
-                                {dayMenu()}
+                                {dayMenu(d.plan?.createdWith)}
                               </div>
                             )}
                             {importResults.get(d.date) ? (
@@ -966,21 +966,23 @@ export function CalendarView({
                             {d.status === "planned" &&
                             d.plan &&
                             !(narrow && d.date >= today) ? (
-                              <PlannedWorkoutCard
-                                library={library}
-                                plan={d.plan}
-                                date={d.date}
-                                today={today}
-                                onRide={onRidePlan}
-                                onMoved={() => clearPlanFailure(d.date)}
-                                onRemoved={() => clearPlanFailure(d.date)}
-                                onFailed={(m, again) => {
-                                  failedPlanDate.current = d.date;
-                                  setError(m);
-                                  setRetryPlan(again ? () => again : null);
-                                }}
-                                onChange={() => setVersion((v) => v + 1)}
-                              />
+                              <PlanZone library={library} plan={d.plan}>
+                                <PlannedWorkoutCard
+                                  library={library}
+                                  plan={d.plan}
+                                  date={d.date}
+                                  today={today}
+                                  onRide={onRidePlan}
+                                  onMoved={() => clearPlanFailure(d.date)}
+                                  onRemoved={() => clearPlanFailure(d.date)}
+                                  onFailed={(m, again) => {
+                                    failedPlanDate.current = d.date;
+                                    setError(m);
+                                    setRetryPlan(again ? () => again : null);
+                                  }}
+                                  onChange={() => setVersion((v) => v + 1)}
+                                />
+                              </PlanZone>
                             ) : null}
                             {(narrow
                               ? [...d.rides].sort(
@@ -1236,6 +1238,30 @@ function projectedDayLabel(date: string): string {
     .replace(",", "");
 }
 
+const zoneRef = (colour: string | undefined) => (el: HTMLElement | null) => {
+  if (!el) return;
+  if (colour) el.style.setProperty("--zone", colour);
+  else el.style.removeProperty("--zone");
+};
+
+function PlanZone({
+  library,
+  plan,
+  children,
+}: {
+  library: Library;
+  plan: PlannedWorkout;
+  children: ReactNode;
+}) {
+  const rider = useRiderSettings(library);
+  const zone = mainZone(plan.text, null, rider.thresholdHeartRate);
+  return (
+    <div className="plan-zone" ref={zoneRef(zone?.colour)}>
+      {children}
+    </div>
+  );
+}
+
 function PlanRow({
   library,
   plan,
@@ -1267,7 +1293,7 @@ function PlanRow({
     timeZone: "UTC",
   });
   return (
-    <div className="calendar-row" data-zone={zone?.id}>
+    <div className="calendar-row">
       <span className="calendar-row__date" aria-hidden="true">
         <span className="calendar-row__weekday">{short}</span>
         <span className="calendar-row__number">{Number(date.slice(8))}</span>
@@ -1278,6 +1304,7 @@ function PlanRow({
             ? "calendar-row__bar"
             : "calendar-row__bar calendar-row__bar--plain"
         }
+        ref={zoneRef(zone?.colour)}
       />
       <span className="calendar-row__main">
         <span className="visually-hidden">{full}</span>

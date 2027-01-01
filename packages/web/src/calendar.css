@@ -566,27 +566,6 @@ html:has(.calendar-weeks) {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.calendar-row[data-zone="Z1"] {
-  --zone: #3d8685;
-}
-.calendar-row[data-zone="Z2"] {
-  --zone: #388b42;
-}
-.calendar-row[data-zone="Z3"] {
-  --zone: #9a7514;
-}
-.calendar-row[data-zone="Z4"] {
-  --zone: #bc641a;
-}
-.calendar-row[data-zone="Z5"] {
-  --zone: #d14f4f;
-}
-.calendar-row[data-zone="Z6"] {
-  --zone: #9b61c9;
-}
-.calendar-row[data-zone="Z7"] {
-  --zone: #d63d8f;
-}
 
 .calendar-week--coming .calendar-days {
   background: var(--color-card);
@@ -616,4 +595,14 @@ html:has(.calendar-weeks) {
 .calendar-week-line__figures {
   margin-inline-start: auto;
   color: var(--color-muted);
+}
+
+.plan-zone-bar {
+  display: block;
+  height: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--zone, var(--color-track));
+}
+.plan-zone-bar--plain {
+  background: var(--color-track);
 }

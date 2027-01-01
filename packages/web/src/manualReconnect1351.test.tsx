@@ -4,7 +4,9 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { createSimulation, RideScreen } from "./RideScreen.js";
 import { fresh } from "./testDevices.js";
-import { WHATS_NEW } from "./whatsNew.js";
+import { WHATS_NEW as ALL_WHATS_NEW } from "./whatsNew.js";
+
+const WHATS_NEW = ALL_WHATS_NEW.slice(1);
 
 class Node_ {
   childNodes: Node_[] = [];
