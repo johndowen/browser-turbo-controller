@@ -450,6 +450,21 @@ export function CalendarView({
     );
     for (const d of forecast) comingFitness.set(d.date, d.fitness);
   }
+  const comingWeekFitness = (
+    w: { weekStart: string; days: readonly { date: string }[] },
+    hasProjection: boolean,
+  ): number | undefined => {
+    const sunday = w.days[6]?.date ?? w.weekStart;
+    const loadUnknown = (p: { load: number | null; date: string }) =>
+      p.load === null && p.date >= today && p.date <= sunday;
+    if (sourcePlans.some(loadUnknown) || savedPlans.some(loadUnknown)) {
+      return undefined;
+    }
+    if (accountFitness) return comingFitness.get(w.days[6]?.date ?? "");
+    if (!hasProjection) return undefined;
+    return savedProjections.find((p) => p.weekStart === w.weekStart)?.projected
+      ?.fitness;
+  };
   const comingSeconds = (w: {
     days: readonly { plan: PlannedWorkout | null }[];
   }) =>
@@ -771,28 +786,10 @@ export function CalendarView({
                         )}
                         seconds={comingSeconds(w)}
                         load={shownPlan ? shownPlan.plannedLoad : 0}
-                        fitness={
-                          sourcePlans.some(
-                            (p) =>
-                              p.load === null &&
-                              p.date >= today &&
-                              p.date <= (w.days[6]?.date ?? w.weekStart),
-                          ) ||
-                          savedPlans.some(
-                            (p) =>
-                              p.load === null &&
-                              p.date >= today &&
-                              p.date <= (w.days[6]?.date ?? w.weekStart),
-                          )
-                            ? undefined
-                            : accountFitness
-                              ? comingFitness.get(w.days[6]?.date ?? "")
-                              : planProjected
-                                ? savedProjections.find(
-                                    (p) => p.weekStart === w.weekStart,
-                                  )?.projected?.fitness
-                                : undefined
-                        }
+                        fitness={comingWeekFitness(
+                          w,
+                          planProjected !== undefined,
+                        )}
                       />
                     ) : narrow ? (
                       <p className="calendar-week-line">
