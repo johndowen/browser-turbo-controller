@@ -19,8 +19,7 @@ const recording = (
   },
 });
 const U = "postgres://none";
-type AnySql = Sql;
-const stores = (sql: AnySql) => ({
+const stores = (sql: Sql) => ({
   rec: db?.neonRideRecordsDb(U, sql),
   res: db?.neonRideResultsDb(U, sql),
   wo: db?.neonWorkoutRecordsDb(U, sql),
