@@ -2,6 +2,7 @@ import type { FileImport, Library } from "@turbo/core";
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useRiderSettings } from "./accountSettings.js";
+import { CreatedWith } from "./CreatedWith.js";
 import { Button } from "./components.js";
 import { importResultText } from "./dayImportFit.js";
 import { askFtpFirst, type DaySyncLine, syncDay } from "./daySync.js";
@@ -81,7 +82,9 @@ export function DayMenu({
   canSync = false,
   onOpenConnections,
   planned,
+  createdWith,
 }: {
+  createdWith?: string | null | undefined;
   planned?: Omit<PlanMenuItemsProps, "library" | "date"> | undefined;
   label: string;
   date: string;
@@ -170,6 +173,7 @@ export function DayMenu({
     >
       <summary aria-label={`Menu for ${label}`}>⋯</summary>
       <div className="day-menu__panel">
+        <CreatedWith name={createdWith} />
         {canPlan ? (
           <Button
             compact

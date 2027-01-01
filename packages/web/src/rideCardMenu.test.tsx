@@ -3,6 +3,7 @@ import {
   Library,
   memoryLibraryStore,
   memoryRideFileStore,
+  type PlannedWorkout,
   type RideSummary,
 } from "@turbo/core";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -458,5 +459,118 @@ it("2419-S2 a planned card after today has no Ride button, today's has one", () 
       );
       expect(out.split('aria-label="Ride Easy"').length - 1).toBe(count);
     }
+  }
+});
+
+const rowDay = (plan: Partial<PlannedWorkout>, narrow: boolean) => {
+  const out = renderToStaticMarkup(
+    <CalendarView
+      waiting={waitingRidesFrom(memoryRideFileStore())}
+      commands={rideCommandsFrom(memoryRideFileStore())}
+      library={library}
+      refreshKey={0}
+      startingForm={null}
+      onOpenSettings={() => undefined}
+      onStartRide={() => undefined}
+      narrow={narrow}
+      today="2030-01-12"
+      initialRides={[ride]}
+      onRidePlan={() => undefined}
+      accountRange={{
+        rides: [ride],
+        plans: [
+          {
+            date: "2030-01-14",
+            name: "Easy",
+            text: "-1h 60%",
+            load: 40,
+            ...plan,
+          },
+        ],
+      }}
+    />,
+  );
+  const from = out.indexOf('data-date="2030-01-14"');
+  const rest = out.slice(from + 1);
+  const next = rest.indexOf("data-date=");
+  return { out, day: out.slice(from, next < 0 ? undefined : from + 1 + next) };
+};
+
+it("2426-S1 a coming planned day is one row on a phone", () => {
+  const at = new Date("2030-01-14T00:00:00Z");
+  const short = at.toLocaleDateString(undefined, {
+    weekday: "short",
+    timeZone: "UTC",
+  });
+  const full = at.toLocaleDateString(undefined, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+  const { day } = rowDay(
+    { text: "-1h 60%", createdWith: "Claude", planName: "Block" },
+    true,
+  );
+  expect(day.split('class="calendar-row"').length - 1).toBe(1);
+  const order = [
+    `<span class="calendar-row__date" aria-hidden="true"><span class="calendar-row__weekday">${short}</span><span class="calendar-row__number">14</span></span>`,
+    '<span class="calendar-row__bar"',
+    `<span class="visually-hidden">${full}</span>`,
+    "<b>Easy</b>",
+    '<span class="calendar-row__facts">1h00m · Load 36 · Endurance</span>',
+    `<summary aria-label="Menu for ${dayLabel("2030-01-14")}">⋯</summary>`,
+    '<span class="created-with" title="Created with Claude">Created with Claude</span>',
+    ">Move to another day</button>",
+  ].map((s) => day.indexOf(s));
+  expect(order.every((n) => n >= 0)).toBe(true);
+  expect([...order].sort((a, b) => a - b)).toEqual(order);
+  for (const no of ["card--compact", "calendar-day-head", "calendar-day-name"])
+    expect(day).not.toContain(no);
+  expect(day.split("Created with Claude").length - 1).toBe(2);
+  const wide = rowDay({ text: "-1h 60%", createdWith: "Claude" }, false).out;
+  expect(wide).not.toContain("calendar-row");
+  for (const d of wide.split("<details").slice(1))
+    expect(d.slice(0, d.indexOf("</details>"))).not.toContain("created-with");
+});
+
+it("2426-S2 a plan that does not parse has a plain bar and dashes", () => {
+  const { day } = rowDay({ text: "not a workout" }, true);
+  expect(day).toContain(
+    '<span class="calendar-row__bar calendar-row__bar--plain"></span>',
+  );
+  expect(day).toContain('<span class="calendar-row__facts">– · Load 40</span>');
+  expect(day).not.toContain("created-with");
+});
+
+const rule = (css: string, sel: string) =>
+  css.split("}").find((r) => r.trim().startsWith(`${sel} {`)) ?? "";
+
+it("2426-S3 the calendar css sets the row rules and a 44px menu button", () => {
+  const css = readFileSync(new URL("./calendar.css", import.meta.url), "utf8");
+  const summary = rule(css, ".day-menu > summary");
+  expect(summary).toContain("min-width: 44px");
+  expect(summary).toContain("min-height: 44px");
+  expect(summary).not.toContain("40px");
+  expect(rule(css, ".calendar-row")).toContain("display: grid");
+  expect(rule(css, ".calendar-row")).toContain(
+    "border-top: 1px solid var(--color-track)",
+  );
+  expect(rule(css, ".calendar-row__bar")).toContain("background: var(--zone)");
+  expect(rule(css, ".calendar-row__bar--plain")).toContain(
+    "background: var(--color-track)",
+  );
+  expect(rule(css, ".calendar-row__main")).toContain("min-width: 0");
+  expect(rule(css, ".calendar-row__main")).toContain("overflow-wrap: anywhere");
+});
+
+it("2426-S4 no row rule floats the menu panel or unclips the week", () => {
+  const css = readFileSync(new URL("./calendar.css", import.meta.url), "utf8");
+  const rows = css
+    .split("}")
+    .filter((r) => r.split("{")[0]?.includes(".calendar-row"));
+  for (const r of rows) {
+    expect(r).not.toContain("position: absolute");
+    expect(r).not.toContain("overflow: visible");
   }
 });

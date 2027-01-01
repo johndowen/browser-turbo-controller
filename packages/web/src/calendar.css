@@ -136,8 +136,8 @@
 .day-menu > summary {
   cursor: pointer;
   list-style: none;
-  min-width: 40px;
-  min-height: 40px;
+  min-width: 44px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -535,4 +535,53 @@
 }
 html:has(.calendar-weeks) {
   overscroll-behavior-y: contain;
+}
+
+.calendar-row {
+  display: grid;
+  grid-template-columns: 3rem 4px minmax(0, 1fr) auto;
+  gap: var(--space-2);
+  align-items: center;
+  border-top: 1px solid var(--color-track);
+  padding: var(--space-2) 0;
+}
+.calendar-row__date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.calendar-row__bar {
+  align-self: stretch;
+  border-radius: var(--radius-sm);
+  background: var(--zone);
+}
+.calendar-row__bar--plain {
+  background: var(--color-track);
+}
+.calendar-row__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.calendar-row[data-zone="Z1"] {
+  --zone: #3d8685;
+}
+.calendar-row[data-zone="Z2"] {
+  --zone: #388b42;
+}
+.calendar-row[data-zone="Z3"] {
+  --zone: #9a7514;
+}
+.calendar-row[data-zone="Z4"] {
+  --zone: #bc641a;
+}
+.calendar-row[data-zone="Z5"] {
+  --zone: #d14f4f;
+}
+.calendar-row[data-zone="Z6"] {
+  --zone: #9b61c9;
+}
+.calendar-row[data-zone="Z7"] {
+  --zone: #d63d8f;
 }
