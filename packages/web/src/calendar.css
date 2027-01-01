@@ -539,3 +539,10 @@
     background: var(--color-highlight);
   }
 }
+
+.calendar-weeks {
+  overflow-anchor: none;
+}
+html:has(.calendar-weeks) {
+  overscroll-behavior-y: contain;
+}

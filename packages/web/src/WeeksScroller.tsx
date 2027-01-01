@@ -7,7 +7,8 @@ import {
 } from "react";
 import {
   atStartOfHistory,
-  FAR_BACK_PX,
+  farFromThisWeek,
+  keptScrollY,
   nextWeekCount,
   WEEK_CHUNK,
 } from "./calendarWindow.js";
@@ -43,10 +44,23 @@ export function WeeksScroller<T extends { weekStart: string }>({
   const end = useRef<HTMLDivElement>(null);
   const anchor = useRef<HTMLDivElement>(null);
   const hasComing = coming.length > 0;
+  const comingHeight = useRef(0);
   // biome-ignore lint/correctness/useExhaustiveDependencies: opens on this week once, when coming weeks exist
   useLayoutEffect(() => {
     if (hasComing) anchor.current?.scrollIntoView?.({ block: "start" });
   }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the coming weeks change, to keep this week in place
+  useLayoutEffect(() => {
+    const node = anchor.current;
+    if (!node) return;
+    const after = node.offsetTop;
+    const before = comingHeight.current;
+    comingHeight.current = after;
+    if (before === after || typeof window.scrollTo !== "function") return;
+    const top = node.getBoundingClientRect?.().top ?? 0;
+    const y = keptScrollY(window.scrollY, top, before, after);
+    if (y !== window.scrollY) window.scrollTo(0, y);
+  }, [coming]);
   const total = weeks.length;
   const atStart = atStartOfHistory(shown, total);
 
@@ -70,11 +84,17 @@ export function WeeksScroller<T extends { weekStart: string }>({
   }, [atStart, total, shown]);
 
   useEffect(() => {
-    const onScroll = () => setFarBack(window.scrollY > FAR_BACK_PX);
+    const onScroll = () =>
+      setFarBack(
+        farFromThisWeek(
+          anchor.current?.getBoundingClientRect?.().top ?? 0,
+          hasComing,
+        ),
+      );
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [hasComing]);
 
   return (
     <div className="calendar-weeks">
