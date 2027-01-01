@@ -54,7 +54,7 @@ describe("Calendar planning", () => {
 });
 
 describe("Calendar with no FTP", () => {
-  it("explains the missing Load, offers Settings, and still shows the weekly summary", async () => {
+  it("explains the missing Load on its cards and still shows the weekly summary", async () => {
     const library = await Library.open(memoryLibraryStore(), () => "id");
     await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
     const html = renderToStaticMarkup(
@@ -62,12 +62,9 @@ describe("Calendar with no FTP", () => {
         initialOpen
         library={library}
         onChange={noop}
-        onOpenSettings={noop}
         today="2030-01-06"
       />,
     );
-    expect(html).toContain("Your FTP is not set");
-    expect(html).toContain("Set FTP in Settings");
     expect(html).toContain("Load: set your FTP");
     expect(html).toContain("Planned Load");
     expect(html).not.toContain("NaN");
@@ -324,4 +321,43 @@ describe("Planning, replacing, moving and removing on the Calendar", () => {
     expect(day).not.toContain("Steady");
     expect(day).toContain("plan-add");
   });
+});
+
+it("2423-S2 the Calendar shows the FTP note once while a plan has no Load", async () => {
+  const library = await Library.open(memoryLibraryStore(), () => "id");
+  await library.planWorkout("2030-01-10", "Steady", "-60m 100%");
+  const note =
+    '<p class="plan-muted" role="note">Your FTP is not set, so Planned Workouts have no Load and no percent achieved yet. Set your FTP in Settings to see them. <button type="button" class="btn">Set FTP in Settings</button></p>';
+  const view = (narrow: boolean) =>
+    renderToStaticMarkup(
+      <CalendarView
+        waiting={waitingRidesFrom(memoryRideFileStore())}
+        commands={rideCommandsFrom(memoryRideFileStore())}
+        library={library}
+        refreshKey={0}
+        startingForm={null}
+        onOpenSettings={noop}
+        onStartRide={noop}
+        today="2030-01-06"
+        initialRides={[]}
+        narrow={narrow}
+      />,
+    );
+  for (const narrow of [false, true])
+    expect(view(narrow).split(note)).toHaveLength(2);
+  const list = renderToStaticMarkup(
+    <PlanningCalendar
+      initialOpen
+      library={library}
+      onChange={noop}
+      today="2030-01-06"
+    />,
+  );
+  expect(list).not.toContain("Your FTP is not set");
+  expect(list).toContain("Load: set your FTP");
+  await library.setFtp(200);
+  for (const narrow of [false, true]) {
+    expect(view(narrow)).not.toContain("Your FTP is not set");
+    expect(view(narrow)).not.toContain("Set FTP in Settings");
+  }
 });
