@@ -779,6 +779,7 @@ export function CalendarView({
                         : undefined))
                     : undefined;
                 const shownProjected = accountProjected ?? planProjected;
+                const weekEnd = w.days[6]?.date ?? w.weekStart;
                 return (
                   <div
                     className={weekClassName(
@@ -811,15 +812,9 @@ export function CalendarView({
                         )}
                       />
                     ) : narrow ? (
-                      (w.days[6]?.date ?? w.weekStart) < today ? (
+                      weekEnd < today ? (
                         <p className="calendar-week-line">
-                          <b>
-                            {comingWeekLabel(
-                              w.weekStart,
-                              w.days[6]?.date ?? w.weekStart,
-                              today,
-                            )}
-                          </b>
+                          <b>{comingWeekLabel(w.weekStart, weekEnd, today)}</b>
                           <span className="calendar-week-line__figures">
                             {[
                               formatDuration(shownDuration),
@@ -839,7 +834,7 @@ export function CalendarView({
                                 : []),
                               ...(shownProjected && !pending
                                 ? [
-                                    `Projected by ${projectedDayLabel(w.days[6]?.date ?? w.weekStart)}`,
+                                    `Projected by ${projectedDayLabel(weekEnd)}`,
                                     `Fitness ${oneDecimal(shownProjected.fitness)}`,
                                     `Fatigue ${oneDecimal(shownProjected.fatigue)}`,
                                     `Form ${signed(shownProjected.form)}`,
