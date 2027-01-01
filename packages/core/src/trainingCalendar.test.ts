@@ -166,7 +166,8 @@ describe("trainingCalendar cases", () => {
       plans: [plan("2026-11-12", 50)],
       today,
     });
-    expect(onlyPlans.weeks).toEqual([]);
+    expect(onlyPlans.weeks.map((w) => w.weekStart)).toEqual(["2026-11-09"]);
+    expect(onlyPlans.weeks[0]?.days[3]?.plan?.load).toBe(50);
     expect(onlyPlans.projections.map((w) => w.plannedLoad)).toEqual([50]);
   });
 

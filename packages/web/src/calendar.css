@@ -49,7 +49,7 @@
 }
 @media (max-width: 800px) {
   .calendar-days {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .calendar-day {
     border-left: 0;

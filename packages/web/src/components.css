@@ -486,3 +486,11 @@
   font-size: var(--text-sm);
   color: var(--color-muted, inherit);
 }
+
+.card--compact {
+  min-width: 0;
+}
+.card--compact .btn--compact {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

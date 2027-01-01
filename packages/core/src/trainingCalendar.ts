@@ -199,18 +199,8 @@ export function trainingCalendar(
   }
 
   const newestRide = rideDates[rideDates.length - 1];
-  if (newestRide === undefined)
-    return {
-      weeks: [],
-      projections,
-      horizon: horizonOf(projections),
-      links,
-      series,
-      projectedSeries,
-      forecast,
-    };
-  const newest = [mondayOf(newestRide), mondayOf(today)].reduce((a, b) =>
-    a.localeCompare(b) >= 0 ? a : b,
+  const newest = [mondayOf(newestRide ?? today), mondayOf(today)].reduce(
+    (a, b) => (a.localeCompare(b) >= 0 ? a : b),
   );
   const rideFinal = earlierDay(addDays(newest, 6), today);
   const calSeries = new Map(
