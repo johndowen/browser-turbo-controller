@@ -781,13 +781,10 @@ export function CalendarView({
                 const shownProjected = accountProjected ?? planProjected;
                 return (
                   <div
-                    className={
-                      narrow
-                        ? comingStarts.has(w.weekStart)
-                          ? "calendar-week calendar-week--phone calendar-week--coming"
-                          : "calendar-week calendar-week--phone"
-                        : "calendar-week"
-                    }
+                    className={weekClassName(
+                      narrow,
+                      comingStarts.has(w.weekStart),
+                    )}
                     data-week-start={w.weekStart}
                     key={w.weekStart}
                   >
@@ -1122,6 +1119,12 @@ function accountClosing(
     form: end.form,
     ramp: before ? end.fitness - before.fitness : Number.NaN,
   };
+}
+
+function weekClassName(narrow: boolean, coming: boolean): string {
+  if (!narrow) return "calendar-week";
+  if (coming) return "calendar-week calendar-week--phone calendar-week--coming";
+  return "calendar-week calendar-week--phone";
 }
 
 function ComingHeading({
