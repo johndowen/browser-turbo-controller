@@ -3,11 +3,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { handleCalendarRange } from "./calendarRange.js";
-import {
-  neonPlanRecordsDb,
-  neonRideSettingsDb,
-  neonSettingRecordsDb,
-} from "./db.js";
+import * as planDb from "./db.js";
+import { neonRideSettingsDb, neonSettingRecordsDb } from "./db.js";
 import { sendPlanChange } from "./intervalsCalendar.js";
 import { handleMcp } from "./mcp.js";
 import { planAddTools, planEditTools } from "./mcpPlanAdd.js";
@@ -834,7 +831,7 @@ test("2476-S4 both plans answers carry the result of the send", async () => {
       for (let i = 1; i < strings.length; i++) text += `$${i}${strings[i]}`;
       return (await pg.query<Record<string, unknown>>(text, values)).rows;
     };
-    const db = neonPlanRecordsDb("postgres://none", sql);
+    const db = planDb.neonPlanRecordsDb("postgres://none", sql);
     const laters: Promise<unknown>[] = [];
     const deps = {
       auth: { verify: async () => ({ userId: "u1" }) },
