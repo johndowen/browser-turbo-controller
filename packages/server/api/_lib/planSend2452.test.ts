@@ -304,7 +304,6 @@ const setup = (
     addMade?: string[];
     fetchImpl?: () => Promise<Response>;
     noCrypto?: boolean;
-    markSent?: (...a: unknown[]) => Promise<void>;
   } = {},
 ) => {
   const calls: { url: string; init: RequestInit }[] = [];
@@ -375,7 +374,6 @@ const setup = (
     later: (p: Promise<unknown>) => {
       laters.push(p);
     },
-    ...(opts.markSent ? { plans: { markSent: opts.markSent } } : {}),
   };
   const tools = [
     ...planAddTools(
@@ -780,7 +778,7 @@ test("2476-S2 sendPlanChange marks the days it sent with whether intervals.icu t
   assert.deepEqual([a.marks, b.marks, c.marks], [[], [], []]);
 
   const marks: Mark[] = [];
-  const w = setup({
+  const w = setupMarked({
     markSent: async (...m: unknown[]) => {
       marks.push(m);
     },
@@ -928,3 +926,126 @@ test("2476-S4 both plans answers carry the result of the send", async () => {
     assert.ok(!JSON.stringify([get, cal]).includes(SECRET));
   }
 });
+const setupMarked = (
+  opts: {
+    settings?: () => Promise<Record<string, { value: unknown; at: number }>>;
+    ridden?: boolean;
+    made?: boolean;
+    addMade?: string[];
+    fetchImpl?: () => Promise<Response>;
+    noCrypto?: boolean;
+    markSent?: (...a: unknown[]) => Promise<void>;
+  } = {},
+) => {
+  const calls: { url: string; init: RequestInit }[] = [];
+  const laters: Promise<unknown>[] = [];
+  const made = opts.made ?? true;
+  const plans = {
+    takeChanges: async () => true,
+    addMade: async (_u: string, rows: { date: string }[]) =>
+      opts.addMade ?? rows.map((r) => r.date),
+    changeMade: async () => made,
+    removeMade: async () => made,
+  };
+  const existing = {
+    list: async () => [
+      {
+        date: "2027-01-04",
+        name: "Today",
+        text: "-40m 70%",
+        load: null,
+        at: 1,
+      },
+      {
+        date: "2027-01-05",
+        name: "Easy",
+        text: "Easy\n-1h 60%",
+        load: null,
+        at: 1,
+      },
+    ],
+  };
+  const workouts = {
+    list: async () => [
+      { id: "w1", name: "Tempo", text: "Tempo\n-20m 85%", at: 1 },
+    ],
+  };
+  const rides = {
+    listRange: async () =>
+      opts.ridden
+        ? [
+            {
+              id: "r",
+              startedAt: Date.parse("2027-01-04T07:00:00Z"),
+              durationSeconds: 1,
+              load: null,
+              source: "x",
+              name: "r",
+              version: 1,
+              deleted: false,
+              pointer: "p",
+            },
+          ]
+        : [],
+  };
+  const tool = {
+    allSettings: async () => ({
+      aiToolsAdd: st(true),
+      ftp: st(200),
+      thresholdHeartRate: st(175),
+    }),
+  };
+  const intervals = {
+    crypto: opts.noCrypto ? undefined : crypto,
+    settings: { allSettings: opts.settings ?? (async () => ON) },
+    fetch: async (url: unknown, init?: RequestInit) => {
+      calls.push({ url: String(url), init: init ?? {} });
+      return opts.fetchImpl ? opts.fetchImpl() : Response.json([]);
+    },
+    later: (p: Promise<unknown>) => {
+      laters.push(p);
+    },
+    ...(opts.markSent ? { plans: { markSent: opts.markSent } } : {}),
+  };
+  const tools = [
+    ...planAddTools(
+      plans,
+      existing,
+      workouts,
+      rides,
+      tool,
+      { get: async () => ({ name: "AI", removed: false }) },
+      () => TNOW,
+      intervals,
+    ),
+    ...planEditTools(
+      plans,
+      existing,
+      workouts,
+      rides,
+      tool,
+      () => TNOW,
+      intervals,
+    ),
+  ];
+  const run = async (name: string, args: Record<string, unknown>) => {
+    const r = await handleMcp(
+      new Request("https://btc.example/api/mcp", {
+        method: "POST",
+        headers: { authorization: "Bearer t" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name, arguments: args },
+        }),
+      }),
+      { verify: async () => ({ userId: "u1", clientId: "c1" }), tools },
+    );
+    const j: unknown = await r.json();
+    const result =
+      typeof j === "object" && j !== null && "result" in j ? j.result : null;
+    return { out: sc(result), text: JSON.stringify(result) };
+  };
+  return { calls, laters, run };
+};
