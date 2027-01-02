@@ -532,10 +532,6 @@ it("2426-S1 a coming planned day is one row on a phone", () => {
   for (const no of ["card--compact", "calendar-day-head", "calendar-day-name"])
     expect(day).not.toContain(no);
   expect(day.split("Created with Claude").length - 1).toBe(2);
-  const wide = rowDay({ text: "-1h 60%", createdWith: "Claude" }, false).out;
-  expect(wide).not.toContain("calendar-row");
-  for (const d of wide.split("<details").slice(1))
-    expect(d.slice(0, d.indexOf("</details>"))).not.toContain("created-with");
 });
 
 it("2426-S2 a plan that does not parse has a plain bar and dashes", () => {
@@ -754,5 +750,50 @@ it("2458-S3 a phone card shows only its time, with the state words after it", ()
   );
   expect(out).not.toContain(
     `<span class="ride-card-when">${dayLabel("2030-01-10")}`,
+  );
+});
+
+it("2460-S1 a computer's coming planned day has a zone bar and Created with in its menu", () => {
+  const { day } = rowDay({ text: "-1h 60%", createdWith: "Claude" }, false);
+  const order = [
+    `<summary aria-label="Menu for ${dayLabel("2030-01-14")}">⋯</summary>`,
+    '<span class="created-with" title="Created with Claude">Created with Claude</span>',
+    ">Move to another day</button>",
+    "</details>",
+    '<div class="card card--compact"><span class="plan-zone-bar" data-zone="Z2"></span><b>Easy</b><span>1h00m · Load 36 · Endurance</span></div>',
+  ].map((x) => day.indexOf(x));
+  expect(order.every((n) => n >= 0)).toBe(true);
+  expect([...order].sort((a, b) => a - b)).toEqual(order);
+  expect(day.split("Created with Claude").length - 1).toBe(2);
+  expect(day.lastIndexOf("Created with Claude")).toBeLessThan(
+    day.indexOf("</details>"),
+  );
+  expect(day).not.toContain("calendar-row");
+  const plain = rowDay({ text: "not a workout" }, false).day;
+  expect(plain).toContain(
+    '<div class="card card--compact"><span class="plan-zone-bar plan-zone-bar--plain"></span><b>Easy</b><span>– · Load 40</span></div>',
+  );
+  expect(plain).not.toContain("created-with");
+});
+
+it("2460-S3 the calendar css colours the plan zone bar", () => {
+  const css = readFileSync(
+    new URL("./calendar.css", import.meta.url),
+    "utf8",
+  ).replace(/\s/g, "");
+  for (const id of ["Z1", "Z2", "Z3", "SS", "Z4", "Z5", "Z6", "Z7"])
+    expect(css).toContain(
+      `.plan-zone-bar[data-zone="${id}"],.calendar-row[data-zone="${id}"]{`,
+    );
+  const body = (sel: string) => {
+    const at = css.indexOf(sel);
+    return at < 0 ? "" : css.slice(at, css.indexOf("}", at));
+  };
+  expect(body(".plan-zone-bar{")).toContain("background:var(--zone);");
+  expect(body(".plan-zone-bar{")).toContain(
+    "box-shadow:inset0001pxvar(--zone-edge,transparent);",
+  );
+  expect(body(".plan-zone-bar--plain{")).toContain(
+    "background:var(--color-track);",
   );
 });

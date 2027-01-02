@@ -9,9 +9,16 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "7d38b541015f113b1cc0d469cf383aa18622f037b315ea4bc816b2d0bdc2e876";
+  "02b781f58dc26195c11c1b6c4c98b41e7c6b5dcda0b104fcab0d8fc5e1b277d7";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "calendar-zone-days",
+    date: "2027-01-02",
+    kind: "feature",
+    title: "Zone colours on a computer's Calendar",
+    text: "On a computer, each coming planned day has a bar in its zone colour and names its zone.",
+  },
   {
     id: "intervals-calendar",
     date: "2027-01-02",

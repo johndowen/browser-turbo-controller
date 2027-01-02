@@ -1129,7 +1129,11 @@ export function CalendarView({
                                   <div className="calendar-day-name">
                                     {dayLabel(d.date)}
                                   </div>
-                                  {dayMenu()}
+                                  {dayMenu(
+                                    d.status === "planned"
+                                      ? d.plan?.createdWith
+                                      : undefined,
+                                  )}
                                 </div>
                                 {content}
                               </>

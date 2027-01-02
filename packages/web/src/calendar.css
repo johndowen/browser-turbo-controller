@@ -567,30 +567,48 @@ html:has(.calendar-weeks) {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.plan-zone-bar[data-zone="Z1"],
 .calendar-row[data-zone="Z1"] {
   --zone: var(--color-zone-1);
 }
+.plan-zone-bar[data-zone="Z2"],
 .calendar-row[data-zone="Z2"] {
   --zone: var(--color-zone-2);
 }
+.plan-zone-bar[data-zone="Z3"],
 .calendar-row[data-zone="Z3"] {
   --zone: var(--color-zone-3);
 }
+.plan-zone-bar[data-zone="SS"],
 .calendar-row[data-zone="SS"] {
   --zone: var(--color-zone-ss);
 }
+.plan-zone-bar[data-zone="Z4"],
 .calendar-row[data-zone="Z4"] {
   --zone: var(--color-zone-4);
   --zone-edge: var(--color-zone-4-edge);
 }
+.plan-zone-bar[data-zone="Z5"],
 .calendar-row[data-zone="Z5"] {
   --zone: var(--color-zone-5);
 }
+.plan-zone-bar[data-zone="Z6"],
 .calendar-row[data-zone="Z6"] {
   --zone: var(--color-zone-6);
 }
+.plan-zone-bar[data-zone="Z7"],
 .calendar-row[data-zone="Z7"] {
   --zone: var(--color-zone-7);
+}
+.plan-zone-bar {
+  display: block;
+  height: 5px;
+  border-radius: var(--radius-sm);
+  background: var(--zone);
+  box-shadow: inset 0 0 0 1px var(--zone-edge, transparent);
+}
+.plan-zone-bar--plain {
+  background: var(--color-track);
 }
 
 .calendar-week--phone .calendar-days:has(> :not(.calendar-day-empty)) {
