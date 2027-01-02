@@ -102,7 +102,6 @@ describe("1285 today's ride suggestions", () => {
     const onRide = vi.fn();
     const tree = TodaySuggestions({
       today,
-      plans: library.plans,
       rides: past,
       library,
       startingForm: steadyForm,

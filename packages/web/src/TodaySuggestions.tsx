@@ -2,6 +2,7 @@ import {
   dailyLoads,
   fitnessSeries,
   fitnessStart,
+  heldPlanReason,
   type Library,
   localDay,
   phaseGoal,
@@ -54,7 +55,6 @@ export function TodaySuggestions({
   seasonPlan,
   weakZone,
   accountWorkouts,
-  plans: shownPlans,
   onRide,
 }: {
   today: string;
@@ -65,12 +65,9 @@ export function TodaySuggestions({
   seasonPlan?: SeasonPlan | null | undefined;
   weakZone?: string | undefined;
   accountWorkouts?: readonly StoredWorkout[] | undefined;
-  plans?: Library["plans"] | undefined;
   onRide: ((plan: { name: string; text: string }) => void) | undefined;
 }) {
   if (rides.some((r) => localDay(r.startedAt) === today)) return null;
-  const plans = shownPlans ?? library.plans;
-  if (plans.some((p) => p.date === today)) return null;
   const ftp = riderSettings(library, {}).ftp;
   if (ftp === null)
     return (
@@ -88,7 +85,7 @@ export function TodaySuggestions({
     today,
     ftp,
     form,
-    plans,
+    plans: library.plans,
     rides: rides.map(toSuggestionRide),
     library: accountWorkouts ?? library.workouts,
     outline: readGoal()?.outline ?? null,
@@ -96,7 +93,11 @@ export function TodaySuggestions({
     ...(weakZone ? { weakZone } : {}),
   };
   const suggestions = suggestRides(input);
-  if (suggestions.length === 0) return null;
+  const held = heldPlanReason(input);
+  const plan = library.plans.find((p) => p.date === today);
+  const heldLine =
+    held !== null && plan ? `${plan.name}, planned for today. ${held}` : null;
+  if (suggestions.length === 0 && heldLine === null) return null;
   return (
     <section className="today-suggestions" aria-label="Suggestions for today">
       <h2>Suggested for today</h2>
@@ -114,6 +115,9 @@ export function TodaySuggestions({
             </li>
           ))}
         </ul>
+      )}
+      {heldLine !== null && (
+        <p className="today-suggestions-held">{heldLine}</p>
       )}
     </section>
   );
