@@ -37,7 +37,7 @@ export async function handleIntervalsCalendar(
     auth: Auth;
     crypto: TokenCrypto | undefined;
     settings: Pick<SettingsDb, "allSettings">;
-    plans: Pick<PlanRecordsDb, "list">;
+    plans: Pick<PlanRecordsDb, "list" | "markSent">;
     rides: RideRecordsDb;
     fetch: typeof fetch;
   },
@@ -119,6 +119,18 @@ export async function handleIntervalsCalendar(
       },
     ];
   });
+  const eventDates = events.map((e) => e.start_date_local.slice(0, 10)).sort();
+  const mark = async (ok: boolean) => {
+    if (eventDates.length === 0 || !deps.plans.markSent) return;
+    try {
+      await deps.plans.markSent(identity.userId, eventDates, {
+        ok,
+        at: request.now,
+      });
+    } catch {
+      return;
+    }
+  };
   try {
     const res = await deps.fetch(
       `https://intervals.icu/api/v1/athlete/${encodeURIComponent(athleteId)}/events/bulk?upsert=true`,
@@ -131,6 +143,7 @@ export async function handleIntervalsCalendar(
         body: JSON.stringify(events),
       },
     );
+    await mark(res.ok);
     if (!res.ok)
       return {
         status: 502,
@@ -138,6 +151,7 @@ export async function handleIntervalsCalendar(
       };
     return { status: 200, body: { sent: events.length } };
   } catch {
+    await mark(false);
     return {
       status: 502,
       body: { error: "intervals.icu could not be reached." },
@@ -157,6 +171,7 @@ export async function sendPlanChange(
     fetch: typeof fetch;
     now: number;
     userId?: string;
+    plans?: Pick<PlanRecordsDb, "markSent">;
   },
   change: PlanChange,
 ): Promise<void> {
@@ -190,14 +205,23 @@ export async function sendPlanChange(
         },
       ];
     });
-    if (events.length > 0)
-      await deps
+    if (events.length > 0) {
+      const ok = await deps
         .fetch(`${base}?upsert=true`, {
           method: "POST",
           headers,
           body: JSON.stringify(events),
         })
-        .catch(() => undefined);
+        .then((res) => res.ok)
+        .catch(() => false);
+      const markSent = deps.plans?.markSent;
+      if (markSent)
+        await markSent(
+          deps.userId ?? "",
+          events.map((e) => e.start_date_local.slice(0, 10)),
+          { ok, at: deps.now },
+        ).catch(() => undefined);
+    }
     if (remove.length > 0)
       await deps
         .fetch(`${base}-delete`, {

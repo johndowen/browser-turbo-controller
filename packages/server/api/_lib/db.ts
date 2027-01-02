@@ -174,7 +174,7 @@ const ensurePlanTable = async (sql: Sql) =>
   ensureColumns(
     await sql`select column_name from information_schema.columns
       where table_name = 'rider_plan_records'`,
-    ["plan_name", "made_by", "made_by_name", "rider_changed"],
+    ["plan_name", "made_by", "made_by_name", "rider_changed", "sent"],
     () => sql`create table if not exists rider_plan_records (
     user_id text not null,
     date text not null,
@@ -182,13 +182,15 @@ const ensurePlanTable = async (sql: Sql) =>
     body text not null,
     load double precision,
     at double precision not null,
+    sent jsonb,
     primary key (user_id, date)
   )`,
     () => sql`alter table rider_plan_records
       add column if not exists plan_name text,
       add column if not exists made_by text,
       add column if not exists made_by_name text,
-      add column if not exists rider_changed boolean not null default false`,
+      add column if not exists rider_changed boolean not null default false,
+      add column if not exists sent jsonb`,
   );
 
 const ensureDailyTable = async (sql: Sql) =>
@@ -396,6 +398,26 @@ export const neonAiWorkoutsDb = (
   };
 };
 
+const readSent = (v: unknown): { ok: boolean; at: number } | null => {
+  const o: unknown = typeof v === "string" ? JSON.parse(v) : v;
+  if (typeof o !== "object" || o === null) return null;
+  const ok: unknown = Reflect.get(o, "ok");
+  const at: unknown = Reflect.get(o, "at");
+  return typeof ok === "boolean" && typeof at === "number" ? { ok, at } : null;
+};
+
+const writeSent = async (
+  sql: Sql,
+  userId: string,
+  dates: readonly string[],
+  sent: { readonly ok: boolean; readonly at: number },
+) => {
+  await sql`
+    update rider_plan_records
+    set sent = ${JSON.stringify({ ok: sent.ok, at: sent.at })}::jsonb
+    where user_id = ${userId} and date = any(${dates}::text[])`;
+};
+
 export const neonPlanRecordsDb = (
   url: string,
   sql: Sql = neon(url),
@@ -409,7 +431,8 @@ export const neonPlanRecordsDb = (
           case when made_by is not null and not rider_changed
             then coalesce(made_by_name, '') end as created_with,
           case when made_by is not null and not rider_changed
-            then plan_name end as plan_name
+            then plan_name end as plan_name,
+          sent
         from rider_plan_records
         where user_id = ${userId}`;
       return rows.map((r) => ({
@@ -420,7 +443,13 @@ export const neonPlanRecordsDb = (
         at: Number(r.at),
         createdWith: r.created_with == null ? null : String(r.created_with),
         planName: r.plan_name == null ? null : String(r.plan_name),
+        sent: readSent(r.sent),
       }));
+    },
+    async markSent(userId, dates, sent) {
+      if (dates.length === 0) return;
+      await ready();
+      await writeSent(sql, userId, dates, sent);
     },
     async put(userId, row) {
       await ready();
@@ -430,7 +459,7 @@ export const neonPlanRecordsDb = (
         on conflict (user_id, date) do update set
           name = excluded.name, body = excluded.body,
           load = excluded.load, at = excluded.at,
-          rider_changed = true`;
+          rider_changed = true, sent = null`;
     },
     async remove(userId, date) {
       await ready();
@@ -532,12 +561,17 @@ export const neonAiPlansDb = (url: string, sql: Sql = neon(url)): AiPlansDb => {
         returning date`;
       return saved.map((r) => String(r.date));
     },
+    async markSent(userId, dates, sent) {
+      if (dates.length === 0) return;
+      await ready();
+      await writeSent(sql, userId, dates, sent);
+    },
     async changeMade(userId, clientId, date, row) {
       await ready();
       const rows = await sql`
         update rider_plan_records
         set date = ${row.date}, name = ${row.name}, body = ${row.text},
-          load = ${row.load}, at = ${row.at}
+          load = ${row.load}, at = ${row.at}, sent = null
         where user_id = ${userId} and date = ${date}
           and made_by = ${clientId} and rider_changed = false
           and (${row.date} = ${date} or not exists (

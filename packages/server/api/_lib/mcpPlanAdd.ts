@@ -28,6 +28,11 @@ export interface AiPlansDb {
     limit: number,
   ): Promise<boolean>;
   addMade(userId: string, rows: AiPlanRow[]): Promise<string[]>;
+  markSent?(
+    userId: string,
+    dates: readonly string[],
+    sent: { readonly ok: boolean; readonly at: number },
+  ): Promise<void>;
   changeMade(
     userId: string,
     clientId: string,
@@ -48,6 +53,7 @@ export interface IntervalsSend {
   settings?: Pick<SettingsDb, "allSettings">;
   fetch: typeof fetch;
   later: (p: Promise<unknown>) => void;
+  plans?: Pick<PlanRecordsDb, "markSent">;
 }
 
 const sendToIntervals = (
@@ -65,6 +71,7 @@ const sendToIntervals = (
         fetch: intervals.fetch,
         now: at,
         userId,
+        plans: intervals.plans,
       },
       change,
     ),

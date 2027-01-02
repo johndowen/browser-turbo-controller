@@ -111,10 +111,10 @@ test("2387-S3 an older records table gets one alter that adds its two columns", 
   assert.equal(alters[0]?.split("add column if not exists").length, 3);
 });
 
-test("2387-S4 db.ts holds four alters, twelve added columns and five look-ups", () => {
+test("2387-S4 db.ts holds four alters, thirteen added columns and five look-ups", () => {
   const src = readFileSync(new URL("./db.ts", import.meta.url), "utf8");
   const n = (t: string) => src.split(t).length - 1;
   assert.equal(n("alter table"), 4);
-  assert.equal(n("add column if not exists"), 12);
+  assert.equal(n("add column if not exists"), 13);
   assert.equal(n("information_schema.columns"), 5);
 });
