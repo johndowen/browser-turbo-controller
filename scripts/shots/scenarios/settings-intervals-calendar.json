@@ -1,0 +1,8 @@
+{
+  "localStorage": { "fake-auth": { "email": "rider@example.com" } },
+  "steps": [
+    { "click": "Settings" },
+    { "click": { "css": "summary:has(h3:text-is('Connections'))" } },
+    { "shot": "settings-intervals-calendar" }
+  ]
+}
