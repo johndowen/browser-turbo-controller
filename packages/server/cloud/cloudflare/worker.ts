@@ -26,6 +26,7 @@ import {
   neonWorkoutRecordsDb,
 } from "../../api/_lib/db.js";
 import { readMeter, useMeter } from "../../api/_lib/dbMeter.js";
+import { handleIntervalsCalendar } from "../../api/_lib/intervalsCalendar.js";
 import { handleMcp } from "../../api/_lib/mcp.js";
 import { balanceTools } from "../../api/_lib/mcpBalance.js";
 import { coachingTools } from "../../api/_lib/mcpCoaching.js";
@@ -400,6 +401,26 @@ const routes: Record<
           now: Date.now(),
         },
         { auth: clerkAuth(secretKey), db: neonWorkoutRecordsDb(databaseUrl) },
+      );
+      return json(status, body);
+    }),
+  "/api/intervals-calendar": (request, env, secretKey, databaseUrl) =>
+    withReadBytes(request, async () => {
+      const { status, body } = await handleIntervalsCalendar(
+        {
+          method: request.method,
+          authorization: authorization(request),
+          query: { tz: param(request, "tz") },
+          now: Date.now(),
+        },
+        {
+          auth: clerkAuth(secretKey),
+          crypto: env.TOKEN_KEYS ? tokenCrypto(env.TOKEN_KEYS) : undefined,
+          settings: neonSettingsDb(databaseUrl),
+          plans: neonPlanRecordsDb(databaseUrl),
+          rides: neonRideRecordsDb(databaseUrl),
+          fetch: (input, init) => fetch(input, init),
+        },
       );
       return json(status, body);
     }),

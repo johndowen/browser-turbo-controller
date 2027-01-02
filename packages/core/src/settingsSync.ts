@@ -10,6 +10,7 @@ export const SYNCED_SETTINGS = [
   "genre",
   "coach",
   "intervals",
+  "intervalsCalendar",
   "spotifyTokens",
   "appleMusicToken",
   "spotifySources",
@@ -24,6 +25,7 @@ export const SYNCED_SETTINGS = [
 
 export const SECRET_SETTINGS = [
   "intervals",
+  "intervalsCalendar",
   "spotifyTokens",
   "appleMusicToken",
 ] as const;
