@@ -8,8 +8,10 @@ import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CalendarView } from "./CalendarView.js";
+import type { CalendarRange } from "./calendarRange.js";
 import { TodaySuggestions } from "./TodaySuggestions.js";
 import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
+import { WHATS_NEW } from "./whatsNew.js";
 
 const today = "2030-01-16";
 const WORKOUTS: [string, string][] = [
@@ -49,6 +51,7 @@ const calendar = (
   library: Library,
   rides: RideSummary[],
   onRidePlan: (p: { name: string; text: string }) => void = () => undefined,
+  extra: { narrow?: boolean; accountRange?: CalendarRange } = {},
 ) =>
   renderToStaticMarkup(
     <CalendarView
@@ -60,9 +63,10 @@ const calendar = (
       onOpenSettings={() => undefined}
       onStartRide={() => undefined}
       onRidePlan={onRidePlan}
-      narrow={false}
+      narrow={extra.narrow ?? false}
       today={today}
       initialRides={rides}
+      accountRange={extra.accountRange}
     />,
   );
 
@@ -98,6 +102,7 @@ describe("1285 today's ride suggestions", () => {
     const onRide = vi.fn();
     const tree = TodaySuggestions({
       today,
+      plans: library.plans,
       rides: past,
       library,
       startingForm: steadyForm,
@@ -189,4 +194,64 @@ it("1986-S3 old device Workouts and plans in the store are not shown", async () 
   const html = calendar(library, past);
   expect(html).not.toContain("Old Steady");
   expect(html).not.toContain("Old Plan");
+});
+
+describe("2471 no suggestions on a planned day", () => {
+  const plan = {
+    date: today,
+    name: "Easy 75m",
+    text: "-75m 60%",
+    load: 40,
+    createdWith: "Claude",
+  };
+  const gone = [
+    "Suggested for today",
+    "today-suggestions",
+    "Suggestions for today",
+    "planned for today",
+  ];
+
+  it("2471-S1 an account plan for today hides the suggestions, moved to tomorrow they return", async () => {
+    const library = await openLibrary(250);
+    for (const narrow of [false, true]) {
+      const html = calendar(library, past, undefined, {
+        narrow,
+        accountRange: { rides: past, plans: [plan] } satisfies CalendarRange,
+      });
+      expect(html).toContain("Easy 75m");
+      for (const g of gone) expect(html).not.toContain(g);
+    }
+    const html = calendar(library, past, undefined, {
+      accountRange: {
+        rides: past,
+        plans: [{ ...plan, date: "2030-01-17" }],
+      } satisfies CalendarRange,
+    });
+    expect(html.split("<h2>Suggested for today</h2>")).toHaveLength(2);
+    expect(suggestionLoads(html)).toHaveLength(3);
+  });
+
+  it("2471-S2 a device plan hides the suggestions; an account without it shows them", async () => {
+    const library = await openLibrary(250);
+    await library.planWorkout(today, "Easy 75m", "-75m 60%");
+    const html = calendar(library, past);
+    expect(html).toContain("Easy 75m");
+    expect(html).not.toContain("Suggested for today");
+    expect(html).not.toContain("today-suggestions");
+    const other = calendar(library, past, undefined, {
+      accountRange: { rides: past, plans: [] } satisfies CalendarRange,
+    });
+    expect(other.split("<h2>Suggested for today</h2>")).toHaveLength(2);
+    expect(suggestionLoads(other)).toHaveLength(3);
+  });
+
+  it("2471-S4 What's new starts with the no suggestions item", () => {
+    expect(WHATS_NEW[0]).toEqual({
+      id: "no-suggestions-on-planned-days",
+      date: "2027-01-02",
+      kind: "feature",
+      title: "No suggestions on a planned day",
+      text: "When a Workout is planned for today, the Calendar no longer suggests other rides.",
+    });
+  });
 });

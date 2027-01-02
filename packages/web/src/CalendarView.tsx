@@ -700,6 +700,7 @@ export function CalendarView({
               seasonPlan={seasonPlan}
               weakZone={weakZone}
               accountWorkouts={accountWorkouts}
+              plans={savedPlans}
               onRide={onRidePlan}
             />
           ) : null}
