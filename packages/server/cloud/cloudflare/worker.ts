@@ -211,8 +211,13 @@ const routes: Record<
     ctx?: { waitUntil(p: Promise<unknown>): void },
   ) => Promise<Response>
 > = {
-  "/api/mcp": (request, _env, secretKey, databaseUrl) =>
-    handleMcp(request, {
+  "/api/mcp": (request, env, secretKey, databaseUrl, ctx) => {
+    const intervalsSend = {
+      crypto: env.TOKEN_KEYS ? tokenCrypto(env.TOKEN_KEYS) : undefined,
+      fetch,
+      later: (p: Promise<unknown>) => ctx?.waitUntil(p),
+    };
+    return handleMcp(request, {
       verify: clerkOAuthAuth(secretKey).verify,
       allow: aiToolGate(
         neonAiToolsDb(databaseUrl),
@@ -291,6 +296,7 @@ const routes: Record<
           neonRideSettingsDb(databaseUrl),
           neonAiToolsDb(databaseUrl),
           () => Date.now(),
+          intervalsSend,
         ),
         ...planEditTools(
           neonAiPlansDb(databaseUrl),
@@ -299,6 +305,7 @@ const routes: Record<
           neonRideRecordsDb(databaseUrl),
           neonRideSettingsDb(databaseUrl),
           () => Date.now(),
+          intervalsSend,
         ),
         ...trainingProfileTools(
           neonRideResultsDb(databaseUrl),
@@ -308,7 +315,8 @@ const routes: Record<
           () => Date.now(),
         ),
       ],
-    }),
+    });
+  },
   "/api/ai-tools": async (request, _env, secretKey, databaseUrl) => {
     const { status, body } = await handleAiTools(
       {

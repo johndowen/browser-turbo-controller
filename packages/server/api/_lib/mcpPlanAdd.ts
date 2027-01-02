@@ -1,10 +1,12 @@
 import { estimatePlanLoad } from "@turbo/core";
 import type { AiToolsDb } from "./aiTools.js";
+import { sendPlanChange } from "./intervalsCalendar.js";
 import type { McpTool } from "./mcp.js";
 import { checkWorkout } from "./mcpWorkoutAdd.js";
 import type { PlanRecordsDb } from "./planRecords.js";
 import type { RideRecord } from "./rideRecords.js";
 import type { SettingsDb } from "./settings.js";
+import type { TokenCrypto } from "./tokenCrypto.js";
 import type { WorkoutRecordsDb } from "./workoutRecords.js";
 
 export interface AiPlanRow {
@@ -40,6 +42,33 @@ export interface AiPlansDb {
   ): Promise<boolean>;
   removeMade(userId: string, clientId: string, date: string): Promise<boolean>;
 }
+
+export interface IntervalsSend {
+  crypto: TokenCrypto | undefined;
+  settings?: Pick<SettingsDb, "allSettings">;
+  fetch: typeof fetch;
+  later: (p: Promise<unknown>) => void;
+}
+
+const sendToIntervals = (
+  intervals: IntervalsSend,
+  settings: Pick<SettingsDb, "allSettings">,
+  userId: string,
+  at: number,
+  change: Parameters<typeof sendPlanChange>[1],
+) =>
+  intervals.later(
+    sendPlanChange(
+      {
+        settings: intervals.settings ?? settings,
+        crypto: intervals.crypto,
+        fetch: intervals.fetch,
+        now: at,
+        userId,
+      },
+      change,
+    ),
+  );
 
 const DAY = 86_400_000;
 const DAILY_CHANGES = 100;
@@ -94,6 +123,7 @@ export const planAddTools = (
   settings: Pick<SettingsDb, "allSettings">,
   aiTools: Pick<AiToolsDb, "get">,
   now: () => number,
+  intervals?: IntervalsSend,
 ): McpTool[] => [
   {
     name: "add_plan",
@@ -234,6 +264,19 @@ export const planAddTools = (
         }
       }
       added = added.sort();
+      if (intervals && added.length > 0) {
+        const addedSet = new Set(added);
+        sendToIntervals(intervals, settings, userId, at, {
+          put: rows
+            .filter((r) => addedSet.has(r.row.date))
+            .map((r) => ({
+              date: r.row.date,
+              name: r.row.name,
+              text: r.row.text,
+            })),
+          remove: [],
+        });
+      }
       const refused = days.flatMap((day, index) => {
         const reason = reasons.get(index);
         return reason === undefined
@@ -258,127 +301,160 @@ export const planEditTools = (
   },
   settings: Pick<SettingsDb, "allSettings">,
   now: () => number,
-): McpTool[] => [
-  {
-    name: "change_plan_day",
-    description:
-      'Changes or moves a planned day this AI tool added, until the Rider edits or moves it in btc. Give the day\'s date, and optionally newDate and a new Workout (workoutId, or name and text); what is left out stays. Same limits as add_plan. Works only while the Rider has "Let AI tools add Workouts and plans" on in btc Settings, AI tools.',
-    inputSchema: {
-      type: "object",
-      properties: {
-        date: { type: "string", description: "YYYY-MM-DD of the planned day" },
-        newDate: { type: "string", description: "YYYY-MM-DD to move it to" },
-        workoutId: { type: "string" },
-        name: { type: "string" },
-        text: { type: "string" },
+  intervals?: IntervalsSend,
+): McpTool[] => {
+  const riddenToday = async (userId: string, todayStart: number) =>
+    (await rides.listRange(userId, todayStart, todayStart + DAY)).some(
+      (r) =>
+        !r.deleted &&
+        r.startedAt >= todayStart &&
+        r.startedAt < todayStart + DAY,
+    );
+  const send = (
+    userId: string,
+    at: number,
+    change: Parameters<typeof sendPlanChange>[1],
+  ) => {
+    if (intervals) sendToIntervals(intervals, settings, userId, at, change);
+  };
+  return [
+    {
+      name: "change_plan_day",
+      description:
+        'Changes or moves a planned day this AI tool added, until the Rider edits or moves it in btc. Give the day\'s date, and optionally newDate and a new Workout (workoutId, or name and text); what is left out stays. Same limits as add_plan. Works only while the Rider has "Let AI tools add Workouts and plans" on in btc Settings, AI tools.',
+      inputSchema: {
+        type: "object",
+        properties: {
+          date: {
+            type: "string",
+            description: "YYYY-MM-DD of the planned day",
+          },
+          newDate: { type: "string", description: "YYYY-MM-DD to move it to" },
+          workoutId: { type: "string" },
+          name: { type: "string" },
+          text: { type: "string" },
+        },
+        required: ["date"],
+        additionalProperties: false,
       },
-      required: ["date"],
-      additionalProperties: false,
-    },
-    async run(identity, args) {
-      const { userId } = identity;
-      const all = await settings.allSettings(userId);
-      if (all.aiToolsAdd?.value !== true) return { ok: false, message: OFF };
-      const { clientId } = identity;
-      if (!clientId) return { ok: false, message: NO_CLIENT };
-      const date = typeof args.date === "string" ? args.date : "";
-      const at = now();
-      const todayStart = Math.floor(at / DAY) * DAY;
-      const start = dayStart(date);
-      if (start === null || start < todayStart)
-        return { ok: false, message: start === null ? NO_PLAN_DAY : PASSED };
-      const list = await existing.list(userId);
-      const current = list.find((p) => p.date === date);
-      const newDate = typeof args.newDate === "string" ? args.newDate : date;
-      const newStart = dayStart(newDate);
-      const offset = newStart === null ? -1 : (newStart - todayStart) / DAY;
-      if (newStart === null || offset < 0 || offset > MAX_DAYS - 1)
-        return { ok: false, message: OUT_OF_RANGE };
-      if (
-        offset === 0 &&
-        (await rides.listRange(userId, todayStart, todayStart + DAY)).some(
-          (r) =>
-            !r.deleted &&
-            r.startedAt >= todayStart &&
-            r.startedAt < todayStart + DAY,
-        )
-      )
-        return { ok: false, message: RIDDEN };
-      if (newDate !== date && list.some((p) => p.date === newDate))
-        return { ok: false, message: PLANNED };
-      let name: unknown = args.name;
-      let text: unknown = args.text;
-      let keep = false;
-      if (typeof args.workoutId === "string") {
-        const found = (await workouts.list(userId)).find(
-          (w) => w.id === args.workoutId,
-        );
-        if (!found) return { ok: false, message: NO_WORKOUT };
-        name = found.name;
-        text = found.text;
-      } else if (name === undefined && text === undefined) keep = true;
-      else {
-        name ??= current?.name;
-        text ??= current?.text;
-      }
-      if (!keep) {
-        const checked = checkWorkout(all, name, text);
-        if (!checked.ok) return { ok: false, message: checked.message };
-        name = checked.name;
-        text = checked.text;
-      } else if (current) {
-        name = current.name;
-        text = current.text;
-      }
-      if (!current || typeof name !== "string" || typeof text !== "string")
-        return { ok: false, message: NO_PLAN_DAY };
-      const ftp = all.ftp?.value;
-      const hr = all.thresholdHeartRate?.value;
-      if (!(await plans.takeChanges(userId, utcDay(now()), 1, DAILY_CHANGES)))
-        return { ok: false, message: OVER_LIMIT };
-      const done = await plans.changeMade(userId, clientId, date, {
-        date: newDate,
-        name,
-        text,
-        load: estimatePlanLoad(
+      async run(identity, args) {
+        const { userId } = identity;
+        const all = await settings.allSettings(userId);
+        if (all.aiToolsAdd?.value !== true) return { ok: false, message: OFF };
+        const { clientId } = identity;
+        if (!clientId) return { ok: false, message: NO_CLIENT };
+        const date = typeof args.date === "string" ? args.date : "";
+        const at = now();
+        const todayStart = Math.floor(at / DAY) * DAY;
+        const start = dayStart(date);
+        if (start === null || start < todayStart)
+          return { ok: false, message: start === null ? NO_PLAN_DAY : PASSED };
+        const list = await existing.list(userId);
+        const current = list.find((p) => p.date === date);
+        const newDate = typeof args.newDate === "string" ? args.newDate : date;
+        const newStart = dayStart(newDate);
+        const offset = newStart === null ? -1 : (newStart - todayStart) / DAY;
+        if (newStart === null || offset < 0 || offset > MAX_DAYS - 1)
+          return { ok: false, message: OUT_OF_RANGE };
+        if (offset === 0 && (await riddenToday(userId, todayStart)))
+          return { ok: false, message: RIDDEN };
+        if (newDate !== date && list.some((p) => p.date === newDate))
+          return { ok: false, message: PLANNED };
+        let name: unknown = args.name;
+        let text: unknown = args.text;
+        let keep = false;
+        if (typeof args.workoutId === "string") {
+          const found = (await workouts.list(userId)).find(
+            (w) => w.id === args.workoutId,
+          );
+          if (!found) return { ok: false, message: NO_WORKOUT };
+          name = found.name;
+          text = found.text;
+        } else if (name === undefined && text === undefined) keep = true;
+        else {
+          name ??= current?.name;
+          text ??= current?.text;
+        }
+        if (!keep) {
+          const checked = checkWorkout(all, name, text);
+          if (!checked.ok) return { ok: false, message: checked.message };
+          name = checked.name;
+          text = checked.text;
+        } else if (current) {
+          name = current.name;
+          text = current.text;
+        }
+        if (!current || typeof name !== "string" || typeof text !== "string")
+          return { ok: false, message: NO_PLAN_DAY };
+        const ftp = all.ftp?.value;
+        const hr = all.thresholdHeartRate?.value;
+        if (!(await plans.takeChanges(userId, utcDay(now()), 1, DAILY_CHANGES)))
+          return { ok: false, message: OVER_LIMIT };
+        const done = await plans.changeMade(userId, clientId, date, {
+          date: newDate,
+          name,
           text,
-          typeof ftp === "number" && ftp > 0 ? ftp : null,
-          typeof hr === "number" && hr > 0 ? hr : null,
-        ),
-        at,
-      });
-      if (!done) return { ok: false, message: NO_PLAN_DAY };
-      return { ok: true, value: { date: newDate, name } };
-    },
-  },
-  {
-    name: "remove_plan_day",
-    description:
-      'Removes a planned day this AI tool added, until the Rider edits or moves it in btc. Works only while the Rider has "Let AI tools add Workouts and plans" on in btc Settings, AI tools.',
-    inputSchema: {
-      type: "object",
-      properties: {
-        date: { type: "string", description: "YYYY-MM-DD of the planned day" },
+          load: estimatePlanLoad(
+            text,
+            typeof ftp === "number" && ftp > 0 ? ftp : null,
+            typeof hr === "number" && hr > 0 ? hr : null,
+          ),
+          at,
+        });
+        if (!done) return { ok: false, message: NO_PLAN_DAY };
+        if (intervals) {
+          const todayDay = utcDay(todayStart);
+          const oldGone =
+            newDate !== date &&
+            !(date === todayDay && (await riddenToday(userId, todayStart)));
+          send(userId, at, {
+            put: [{ date: newDate, name, text }],
+            remove: oldGone ? [date] : [],
+          });
+        }
+        return { ok: true, value: { date: newDate, name } };
       },
-      required: ["date"],
-      additionalProperties: false,
     },
-    async run(identity, args) {
-      const { userId } = identity;
-      const all = await settings.allSettings(userId);
-      if (all.aiToolsAdd?.value !== true) return { ok: false, message: OFF };
-      const { clientId } = identity;
-      if (!clientId) return { ok: false, message: NO_CLIENT };
-      const date = typeof args.date === "string" ? args.date : "";
-      const start = dayStart(date);
-      if (start === null) return { ok: false, message: NO_PLAN_DAY };
-      if (start < Math.floor(now() / DAY) * DAY)
-        return { ok: false, message: PASSED };
-      if (!(await plans.takeChanges(userId, utcDay(now()), 1, DAILY_CHANGES)))
-        return { ok: false, message: OVER_LIMIT };
-      if (!(await plans.removeMade(userId, clientId, date)))
-        return { ok: false, message: NO_PLAN_DAY };
-      return { ok: true, value: { date, removed: true } };
+    {
+      name: "remove_plan_day",
+      description:
+        'Removes a planned day this AI tool added, until the Rider edits or moves it in btc. Works only while the Rider has "Let AI tools add Workouts and plans" on in btc Settings, AI tools.',
+      inputSchema: {
+        type: "object",
+        properties: {
+          date: {
+            type: "string",
+            description: "YYYY-MM-DD of the planned day",
+          },
+        },
+        required: ["date"],
+        additionalProperties: false,
+      },
+      async run(identity, args) {
+        const { userId } = identity;
+        const all = await settings.allSettings(userId);
+        if (all.aiToolsAdd?.value !== true) return { ok: false, message: OFF };
+        const { clientId } = identity;
+        if (!clientId) return { ok: false, message: NO_CLIENT };
+        const date = typeof args.date === "string" ? args.date : "";
+        const start = dayStart(date);
+        if (start === null) return { ok: false, message: NO_PLAN_DAY };
+        if (start < Math.floor(now() / DAY) * DAY)
+          return { ok: false, message: PASSED };
+        if (!(await plans.takeChanges(userId, utcDay(now()), 1, DAILY_CHANGES)))
+          return { ok: false, message: OVER_LIMIT };
+        if (!(await plans.removeMade(userId, clientId, date)))
+          return { ok: false, message: NO_PLAN_DAY };
+        if (intervals) {
+          const at = now();
+          const todayStart = Math.floor(at / DAY) * DAY;
+          const skip =
+            date === utcDay(todayStart) &&
+            (await riddenToday(userId, todayStart));
+          send(userId, at, { put: [], remove: skip ? [] : [date] });
+        }
+        return { ok: true, value: { date, removed: true } };
+      },
     },
-  },
-];
+  ];
+};

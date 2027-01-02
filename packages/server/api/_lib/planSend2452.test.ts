@@ -3,6 +3,8 @@ import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { neonRideSettingsDb, neonSettingRecordsDb } from "./db.js";
 import { sendPlanChange } from "./intervalsCalendar.js";
+import { handleMcp } from "./mcp.js";
+import { planAddTools, planEditTools } from "./mcpPlanAdd.js";
 import { handlePlanRecords } from "./planRecords.js";
 import { handleSettingRecords } from "./settingRecords.js";
 import { tokenCrypto } from "./tokenCrypto.js";
@@ -283,4 +285,302 @@ test("2452-S5 the saved switch and connection are read from the database", async
       external_id: "btc-2027-01-05",
     },
   ]);
+});
+
+const TNOW = Date.parse("2027-01-04T09:00:00Z");
+const sc = (o: unknown): unknown =>
+  typeof o === "object" && o !== null && "structuredContent" in o
+    ? o.structuredContent
+    : undefined;
+const setup = (
+  opts: {
+    settings?: () => Promise<Record<string, { value: unknown; at: number }>>;
+    ridden?: boolean;
+    made?: boolean;
+    addMade?: string[];
+    fetchImpl?: () => Promise<Response>;
+    noCrypto?: boolean;
+  } = {},
+) => {
+  const calls: { url: string; init: RequestInit }[] = [];
+  const laters: Promise<unknown>[] = [];
+  const made = opts.made ?? true;
+  const plans = {
+    takeChanges: async () => true,
+    addMade: async (_u: string, rows: { date: string }[]) =>
+      opts.addMade ?? rows.map((r) => r.date),
+    changeMade: async () => made,
+    removeMade: async () => made,
+  };
+  const existing = {
+    list: async () => [
+      {
+        date: "2027-01-04",
+        name: "Today",
+        text: "-40m 70%",
+        load: null,
+        at: 1,
+      },
+      {
+        date: "2027-01-05",
+        name: "Easy",
+        text: "Easy\n-1h 60%",
+        load: null,
+        at: 1,
+      },
+    ],
+  };
+  const workouts = {
+    list: async () => [
+      { id: "w1", name: "Tempo", text: "Tempo\n-20m 85%", at: 1 },
+    ],
+  };
+  const rides = {
+    listRange: async () =>
+      opts.ridden
+        ? [
+            {
+              id: "r",
+              startedAt: Date.parse("2027-01-04T07:00:00Z"),
+              durationSeconds: 1,
+              load: null,
+              source: "x",
+              name: "r",
+              version: 1,
+              deleted: false,
+              pointer: "p",
+            },
+          ]
+        : [],
+  };
+  const tool = {
+    allSettings: async () => ({
+      aiToolsAdd: st(true),
+      ftp: st(200),
+      thresholdHeartRate: st(175),
+    }),
+  };
+  const intervals = {
+    crypto: opts.noCrypto ? undefined : crypto,
+    settings: { allSettings: opts.settings ?? (async () => ON) },
+    fetch: async (url: unknown, init?: RequestInit) => {
+      calls.push({ url: String(url), init: init ?? {} });
+      return opts.fetchImpl ? opts.fetchImpl() : Response.json([]);
+    },
+    later: (p: Promise<unknown>) => {
+      laters.push(p);
+    },
+  };
+  const tools = [
+    ...planAddTools(
+      plans,
+      existing,
+      workouts,
+      rides,
+      tool,
+      { get: async () => ({ name: "AI", removed: false }) },
+      () => TNOW,
+      intervals,
+    ),
+    ...planEditTools(
+      plans,
+      existing,
+      workouts,
+      rides,
+      tool,
+      () => TNOW,
+      intervals,
+    ),
+  ];
+  const run = async (name: string, args: Record<string, unknown>) => {
+    const r = await handleMcp(
+      new Request("https://btc.example/api/mcp", {
+        method: "POST",
+        headers: { authorization: "Bearer t" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name, arguments: args },
+        }),
+      }),
+      { verify: async () => ({ userId: "u1", clientId: "c1" }), tools },
+    );
+    const j: unknown = await r.json();
+    const result =
+      typeof j === "object" && j !== null && "result" in j ? j.result : null;
+    return { out: sc(result), text: JSON.stringify(result) };
+  };
+  return { calls, laters, run };
+};
+const ev = (date: string, name: string, description: string) => ({
+  category: "WORKOUT",
+  start_date_local: `${date}T00:00:00`,
+  type: "Ride",
+  name,
+  description,
+  external_id: `btc-${date}`,
+});
+const DEL = `${BASE}-delete`;
+
+test("2453-S1 add_plan answers before intervals.icu is asked, then one upsert of the added days goes", async () => {
+  let release: (v: typeof ON) => void = () => undefined;
+  const gate = new Promise<typeof ON>((r) => {
+    release = r;
+  });
+  const w = setup({ settings: () => gate });
+  const args = {
+    name: "Base block",
+    days: [
+      {
+        date: "2027-01-06",
+        name: "Long HR",
+        text: "Steady\n-20m 140bpm\n-45m Z2 HR",
+      },
+      { date: "2027-01-07", workoutId: "w1" },
+      { date: "2027-01-03", name: "Past", text: "-30m 60%" },
+    ],
+  };
+  const r = await w.run("add_plan", args);
+  assert.deepEqual(r.out, {
+    added: ["2027-01-06", "2027-01-07"],
+    refused: [
+      {
+        date: "2027-01-03",
+        reason: "That day is not between today and 12 weeks ahead.",
+      },
+    ],
+  });
+  assert.equal(w.calls.length, 0);
+  assert.equal(w.laters.length, 1);
+  release(ON);
+  await w.laters[0];
+  assert.equal(w.calls.length, 1);
+  const c = w.calls[0];
+  assert.equal(c?.url, `${BASE}?upsert=true`);
+  assert.equal(c?.init.method, "POST");
+  assert.deepEqual(c?.init.headers, headers);
+  assert.deepEqual(JSON.parse(String(c?.init.body)), [
+    ev("2027-01-06", "Long HR", "- 20m 60%\n- 45m 65%"),
+    ev("2027-01-07", "Tempo", "- 20m 85%"),
+  ]);
+  assert.ok(!r.text.includes(SECRET) && !r.text.includes("intervals"));
+
+  const o = setup({ addMade: ["2027-01-06"] });
+  await o.run("add_plan", args);
+  await Promise.all(o.laters);
+  assert.equal(o.calls.length, 1);
+  assert.deepEqual(JSON.parse(String(o.calls[0]?.init.body)), [
+    ev("2027-01-06", "Long HR", "- 20m 60%\n- 45m 65%"),
+  ]);
+});
+
+test("2453-S2 change_plan_day upserts the new day, then deletes the old one only when moved", async () => {
+  const w = setup();
+  const r = await w.run("change_plan_day", {
+    date: "2027-01-05",
+    newDate: "2027-01-08",
+    workoutId: "w1",
+  });
+  assert.deepEqual(r.out, { date: "2027-01-08", name: "Tempo" });
+  await Promise.all(w.laters);
+  assert.equal(w.calls.length, 2);
+  assert.equal(w.calls[0]?.url, `${BASE}?upsert=true`);
+  assert.equal(w.calls[0]?.init.method, "POST");
+  assert.deepEqual(JSON.parse(String(w.calls[0]?.init.body)), [
+    ev("2027-01-08", "Tempo", "- 20m 85%"),
+  ]);
+  assert.equal(w.calls[1]?.url, DEL);
+  assert.equal(w.calls[1]?.init.method, "PUT");
+  assert.deepEqual(w.calls[1]?.init.headers, headers);
+  assert.deepEqual(JSON.parse(String(w.calls[1]?.init.body)), [
+    { external_id: "btc-2027-01-05" },
+  ]);
+
+  const n = setup();
+  await n.run("change_plan_day", {
+    date: "2027-01-05",
+    name: "Easy",
+    text: "Easy\n-50m 62%",
+  });
+  await Promise.all(n.laters);
+  assert.equal(n.calls.length, 1);
+  assert.deepEqual(JSON.parse(String(n.calls[0]?.init.body)), [
+    ev("2027-01-05", "Easy", "- 50m 62%"),
+  ]);
+
+  const t = setup({ ridden: true });
+  await t.run("change_plan_day", { date: "2027-01-04", newDate: "2027-01-09" });
+  await Promise.all(t.laters);
+  assert.equal(t.calls.length, 1);
+  assert.equal(t.calls[0]?.url, `${BASE}?upsert=true`);
+  assert.deepEqual(JSON.parse(String(t.calls[0]?.init.body)), [
+    ev("2027-01-09", "Today", "- 40m 70%"),
+  ]);
+});
+
+test("2453-S3 remove_plan_day deletes the day from intervals.icu unless today is ridden", async () => {
+  const w = setup();
+  const r = await w.run("remove_plan_day", { date: "2027-01-05" });
+  assert.deepEqual(r.out, { date: "2027-01-05", removed: true });
+  await Promise.all(w.laters);
+  assert.equal(w.calls.length, 1);
+  assert.equal(w.calls[0]?.url, DEL);
+  assert.equal(w.calls[0]?.init.method, "PUT");
+  assert.deepEqual(w.calls[0]?.init.headers, headers);
+  assert.deepEqual(JSON.parse(String(w.calls[0]?.init.body)), [
+    { external_id: "btc-2027-01-05" },
+  ]);
+
+  const t = setup({ ridden: true });
+  const o = await t.run("remove_plan_day", { date: "2027-01-04" });
+  assert.deepEqual(o.out, { date: "2027-01-04", removed: true });
+  await Promise.all(t.laters);
+  assert.equal(t.calls.length, 0);
+});
+
+test("2453-S4 nothing is sent when off, unconnected or unchanged, and a failure is silent", async () => {
+  const quiet: Parameters<typeof setup>[0][] = [
+    { settings: async () => ({ intervals: conn }) },
+    { settings: async () => ({ intervalsCalendar: st(true) }) },
+    { settings: async () => ({ ...ON, intervalsCalendar: st("true") }) },
+    { noCrypto: true },
+    { made: false },
+  ];
+  for (const o of quiet) {
+    const w = setup(o);
+    await w.run("change_plan_day", {
+      date: "2027-01-05",
+      newDate: "2027-01-08",
+      workoutId: "w1",
+    });
+    await w.run("remove_plan_day", { date: "2027-01-06" });
+    await Promise.all(w.laters);
+    assert.equal(w.calls.length, 0);
+  }
+  for (const fetchImpl of [
+    async () => new Response(SECRET, { status: 500 }),
+    async (): Promise<Response> => {
+      throw new Error(`fetch failed ${SECRET}`);
+    },
+  ]) {
+    const w = setup({ fetchImpl });
+    const a = await w.run("change_plan_day", {
+      date: "2027-01-05",
+      name: "Easy",
+      text: "Easy\n-50m 62%",
+    });
+    const b = await w.run("remove_plan_day", { date: "2027-01-06" });
+    assert.deepEqual(
+      [a.out, b.out],
+      [
+        { date: "2027-01-05", name: "Easy" },
+        { date: "2027-01-06", removed: true },
+      ],
+    );
+    assert.deepEqual(await Promise.all(w.laters), [undefined, undefined]);
+    assert.equal(w.calls.length, 2);
+    for (const x of [a, b])
+      assert.ok(!x.text.includes(SECRET) && !x.text.includes("intervals"));
+  }
 });

@@ -313,7 +313,7 @@ test("2366-S5 the owner rule and the worker name the plan tool", () => {
     .replaceAll(",)", ")");
   assert.ok(
     w.includes(
-      "planAddTools(neonAiPlansDb(databaseUrl),neonPlanRecordsDb(databaseUrl),neonWorkoutRecordsDb(databaseUrl),neonRideRecordsDb(databaseUrl),neonRideSettingsDb(databaseUrl),neonAiToolsDb(databaseUrl),()=>Date.now())",
+      "planAddTools(neonAiPlansDb(databaseUrl),neonPlanRecordsDb(databaseUrl),neonWorkoutRecordsDb(databaseUrl),neonRideRecordsDb(databaseUrl),neonRideSettingsDb(databaseUrl),neonAiToolsDb(databaseUrl),()=>Date.now(),intervalsSend)",
     ),
   );
 });
