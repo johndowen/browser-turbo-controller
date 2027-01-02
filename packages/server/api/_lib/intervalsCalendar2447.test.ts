@@ -24,7 +24,9 @@ const setup = (opts: {
   settings?: Record<string, { value: unknown; at: number }>;
   ridden?: boolean;
   fetchImpl?: () => Promise<Response>;
+  markSent?: () => Promise<void>;
 }) => {
+  const marks: unknown[][] = [];
   const calls: { url: string; init: RequestInit }[] = [];
   const writes: string[] = [];
   const deps = {
@@ -80,6 +82,10 @@ const setup = (opts: {
       remove: async () => {
         writes.push("remove");
       },
+      markSent: async (...a: unknown[]) => {
+        marks.push(a);
+        await opts.markSent?.();
+      },
     },
     rides: {
       listRecords: async () => [],
@@ -97,7 +103,7 @@ const setup = (opts: {
         : Response.json([{ id: 1 }, { id: 2 }]);
     },
   };
-  return { deps, calls, writes };
+  return { deps, calls, writes, marks };
 };
 const signedIn: string | undefined = "Bearer t1";
 const req = (over: Record<string, unknown> = {}) => ({
@@ -248,4 +254,54 @@ test("2447-S4 intervalsCalendar is a plain setting and the route is wired in bot
     process.env = saved;
     assert.deepEqual(out, { status, body });
   }
+});
+
+test("2476-S3 the bulk send marks the days it sent with whether intervals.icu took them", async () => {
+  const w = setup({});
+  assert.deepEqual(await run(req(), w.deps), {
+    status: 200,
+    body: { sent: 2 },
+  });
+  assert.deepEqual(w.marks, [
+    ["u1", ["2027-01-03", "2027-01-05"], { ok: true, at: NOW }],
+  ]);
+  const early = setup({ ridden: false });
+  await run(req(), early.deps);
+  assert.deepEqual(early.marks, [
+    ["u1", ["2027-01-02", "2027-01-03", "2027-01-05"], { ok: true, at: NOW }],
+  ]);
+  const refused = setup({
+    fetchImpl: async () => new Response(SECRET, { status: 401 }),
+  });
+  assert.deepEqual(await run(req(), refused.deps), {
+    status: 502,
+    body: { error: "intervals.icu answered HTTP 401." },
+  });
+  const down = setup({
+    fetchImpl: async () => {
+      throw new Error(SECRET);
+    },
+  });
+  assert.deepEqual(await run(req(), down.deps), {
+    status: 502,
+    body: { error: "intervals.icu could not be reached." },
+  });
+  const failed = [["u1", ["2027-01-03", "2027-01-05"], { ok: false, at: NOW }]];
+  assert.deepEqual(refused.marks, failed);
+  assert.deepEqual(down.marks, failed);
+  const rej = setup({
+    markSent: async () => {
+      throw new Error("x");
+    },
+  });
+  assert.deepEqual(await run(req(), rej.deps), {
+    status: 200,
+    body: { sent: 2 },
+  });
+  const get = setup({});
+  await run(req({ method: "GET" }), get.deps);
+  await run(req({ method: "DELETE" }), get.deps);
+  const off = setup({ settings: { intervals: conn } });
+  await run(req(), off.deps);
+  assert.deepEqual([get.marks, off.marks], [[], []]);
 });

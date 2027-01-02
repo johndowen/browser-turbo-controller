@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
-import { neonRideSettingsDb, neonSettingRecordsDb } from "./db.js";
+import { handleCalendarRange } from "./calendarRange.js";
+import {
+  neonPlanRecordsDb,
+  neonRideSettingsDb,
+  neonSettingRecordsDb,
+} from "./db.js";
 import { sendPlanChange } from "./intervalsCalendar.js";
 import { handleMcp } from "./mcp.js";
 import { planAddTools, planEditTools } from "./mcpPlanAdd.js";
@@ -301,6 +307,7 @@ const setup = (
     addMade?: string[];
     fetchImpl?: () => Promise<Response>;
     noCrypto?: boolean;
+    markSent?: (...a: unknown[]) => Promise<void>;
   } = {},
 ) => {
   const calls: { url: string; init: RequestInit }[] = [];
@@ -371,6 +378,7 @@ const setup = (
     later: (p: Promise<unknown>) => {
       laters.push(p);
     },
+    ...(opts.markSent ? { plans: { markSent: opts.markSent } } : {}),
   };
   const tools = [
     ...planAddTools(
@@ -697,4 +705,229 @@ test("2455-S2 the worker and the Vercel file read settings like records do", asy
   );
   assert.ok(v.includes("settings: neonRideSettingsDb(databaseUrl)"));
   assert.ok(!v.includes("neonSettingsDb"));
+});
+
+type Mark = unknown[];
+const sentWorld = (
+  fetchImpl: () => Promise<Response>,
+  markSent?: (...a: unknown[]) => Promise<void>,
+) => {
+  const marks: Mark[] = [];
+  const fetches: string[] = [];
+  const send = (
+    put: { date: string; name: string; text: string }[],
+    remove: string[],
+    settings: Record<string, { value: unknown; at: number }> = ON,
+  ) =>
+    sendPlanChange(
+      {
+        settings: { allSettings: async () => settings },
+        crypto,
+        fetch: async (url: unknown) => {
+          fetches.push(String(url));
+          return fetchImpl();
+        },
+        now: NOW,
+        userId: "u1",
+        plans: {
+          markSent:
+            markSent ??
+            (async (...a: unknown[]) => {
+              marks.push(a);
+            }),
+        },
+      },
+      { put, remove },
+    );
+  return { marks, fetches, send };
+};
+const sendDays = [
+  { date: "2027-01-05", name: "Easy", text: "-30m 60%" },
+  { date: "2027-01-06", name: "Bad", text: "not a workout" },
+  { date: "2027-01-01", name: "Past", text: "-30m 60%" },
+];
+const pastOnly = sendDays.slice(2);
+
+test("2476-S2 sendPlanChange marks the days it sent with whether intervals.icu took them", async () => {
+  const good = sentWorld(async () => Response.json([]));
+  assert.equal(await good.send(sendDays, ["2027-01-07"]), undefined);
+  assert.equal(good.fetches.length, 2);
+  assert.deepEqual(good.marks, [["u1", ["2027-01-05"], { ok: true, at: NOW }]]);
+  const bad = [
+    sentWorld(async () => new Response(SECRET, { status: 500 })),
+    sentWorld(async () => {
+      throw new Error(SECRET);
+    }),
+  ];
+  for (const w of bad) {
+    assert.equal(await w.send(sendDays, ["2027-01-07"]), undefined);
+    assert.equal(w.fetches.length, 2);
+    assert.deepEqual(w.marks, [["u1", ["2027-01-05"], { ok: false, at: NOW }]]);
+    assert.ok(!JSON.stringify(w.marks).includes(SECRET));
+    assert.ok(!JSON.stringify(w.marks).includes("i123"));
+  }
+  const rej = sentWorld(
+    async () => Response.json([]),
+    async () => {
+      throw new Error("x");
+    },
+  );
+  assert.equal(await rej.send(sendDays, ["2027-01-07"]), undefined);
+  assert.equal(rej.fetches.length, 2);
+  const a = sentWorld(async () => Response.json([]));
+  await a.send([], ["2027-01-07"]);
+  const b = sentWorld(async () => Response.json([]));
+  await b.send(sendDays, [], { intervals: conn });
+  const c = sentWorld(async () => Response.json([]));
+  await c.send(pastOnly, []);
+  assert.deepEqual([a.marks, b.marks, c.marks], [[], [], []]);
+
+  const marks: Mark[] = [];
+  const w = setup({
+    markSent: async (...m: unknown[]) => {
+      marks.push(m);
+    },
+  });
+  await w.run("add_plan", {
+    name: "Base block",
+    days: [
+      {
+        date: "2027-01-06",
+        name: "Long HR",
+        text: "Steady\n-20m 140bpm\n-45m Z2 HR",
+      },
+      { date: "2027-01-07", workoutId: "w1" },
+    ],
+  });
+  await Promise.all(w.laters);
+  assert.deepEqual(marks, [
+    ["u1", ["2027-01-06", "2027-01-07"], { ok: true, at: TNOW }],
+  ]);
+  marks.length = 0;
+  await w.run("change_plan_day", {
+    date: "2027-01-05",
+    newDate: "2027-01-08",
+    workoutId: "w1",
+  });
+  await Promise.all(w.laters);
+  assert.deepEqual(marks, [["u1", ["2027-01-08"], { ok: true, at: TNOW }]]);
+  const worker = readFileSync(
+    new URL("../../cloud/cloudflare/worker.ts", import.meta.url),
+    "utf8",
+  );
+  const part = worker.slice(
+    worker.indexOf("const intervalsSend = {"),
+    worker.indexOf("return handleMcp("),
+  );
+  assert.ok(part.includes("plans: neonPlanRecordsDb(databaseUrl)"));
+});
+
+test("2476-S4 both plans answers carry the result of the send", async () => {
+  const cases: [() => Promise<Response>, { ok: boolean; at: number }][] = [
+    [async () => Response.json([]), { ok: true, at: NOW }],
+    [async () => new Response(SECRET, { status: 500 }), { ok: false, at: NOW }],
+  ];
+  for (const [fetchImpl, sent] of cases) {
+    const pg = new PGlite();
+    const sql = async (strings: TemplateStringsArray, ...values: unknown[]) => {
+      let text = strings[0] ?? "";
+      for (let i = 1; i < strings.length; i++) text += `$${i}${strings[i]}`;
+      return (await pg.query<Record<string, unknown>>(text, values)).rows;
+    };
+    const db = neonPlanRecordsDb("postgres://none", sql);
+    const laters: Promise<unknown>[] = [];
+    const deps = {
+      auth: { verify: async () => ({ userId: "u1" }) },
+      db,
+      rides: { listRange: async () => [] },
+      settings: { allSettings: async () => ON },
+      crypto,
+      fetch: async () => fetchImpl(),
+      later: (p: Promise<unknown>) => {
+        laters.push(p);
+      },
+    };
+    const put = await handlePlanRecords(
+      {
+        method: "PUT",
+        authorization: "Bearer t",
+        query: {},
+        body: {
+          date: "2027-01-05",
+          name: "Easy",
+          text: "-30m 60%",
+          load: 50,
+          at: NOW - 1000,
+        },
+        now: NOW,
+      },
+      deps,
+    );
+    assert.deepEqual(put, { status: 200, body: { ok: true } });
+    await Promise.all(laters);
+    const get = await handlePlanRecords(
+      {
+        method: "GET",
+        authorization: "Bearer t",
+        query: {},
+        body: null,
+        now: NOW,
+      },
+      deps,
+    );
+    assert.deepEqual(get, {
+      status: 200,
+      body: {
+        plans: [
+          {
+            date: "2027-01-05",
+            name: "Easy",
+            text: "-30m 60%",
+            load: 50,
+            at: NOW - 1000,
+            createdWith: null,
+            planName: null,
+            sent,
+          },
+        ],
+      },
+    });
+    const cal = await handleCalendarRange(
+      {
+        method: "GET",
+        authorization: "Bearer t",
+        query: { from: "2027-01-01", to: "2027-01-31", tz: "0" },
+        now: NOW,
+      },
+      {
+        auth: deps.auth,
+        rides: {
+          listRange: async () => [],
+          listRecords: async () => [],
+          getRecord: async () => null,
+          putRecord: async () => undefined,
+        },
+        plans: db,
+      },
+    );
+    const body: unknown = cal.body;
+    assert.deepEqual(
+      typeof body === "object" && body !== null && "plans" in body
+        ? body.plans
+        : null,
+      [
+        {
+          date: "2027-01-05",
+          name: "Easy",
+          text: "-30m 60%",
+          load: 50,
+          createdWith: null,
+          planName: null,
+          fulfilledBy: null,
+          sent,
+        },
+      ],
+    );
+    assert.ok(!JSON.stringify([get, cal]).includes(SECRET));
+  }
 });

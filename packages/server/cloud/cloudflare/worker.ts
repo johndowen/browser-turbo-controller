@@ -216,6 +216,7 @@ const routes: Record<
       crypto: env.TOKEN_KEYS ? tokenCrypto(env.TOKEN_KEYS) : undefined,
       fetch,
       later: (p: Promise<unknown>) => ctx?.waitUntil(p),
+      plans: neonPlanRecordsDb(databaseUrl),
     };
     return handleMcp(request, {
       verify: clerkOAuthAuth(secretKey).verify,

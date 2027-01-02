@@ -6,6 +6,10 @@ import { MAX_FUTURE_MS, MAX_TEXT_BYTES, type Reply } from "./workouts.js";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
+export interface PlanSent {
+  readonly ok: boolean;
+  readonly at: number;
+}
 export interface PlanRecordRow {
   readonly date: string;
   readonly name: string;
@@ -14,11 +18,17 @@ export interface PlanRecordRow {
   readonly at: number;
   readonly createdWith?: string | null;
   readonly planName?: string | null;
+  readonly sent?: PlanSent | null;
 }
 export interface PlanRecordsDb {
   list(userId: string): Promise<PlanRecordRow[]>;
   put(userId: string, row: PlanRecordRow): Promise<void>;
   remove(userId: string, date: string): Promise<void>;
+  markSent?(
+    userId: string,
+    dates: readonly string[],
+    sent: PlanSent,
+  ): Promise<void>;
 }
 export interface PlanRestDb {
   planRest(
@@ -90,7 +100,14 @@ export async function handlePlanRecords(
       const keep = (d: string) => d >= today && !(ridden && d === today);
       later(
         sendPlanChange(
-          { settings, crypto: deps.crypto, fetch: f, now: request.now, userId },
+          {
+            settings,
+            crypto: deps.crypto,
+            fetch: f,
+            now: request.now,
+            userId,
+            plans: deps.db,
+          },
           {
             put: put.filter((p) => keep(p.date)),
             remove: remove.filter(keep),
