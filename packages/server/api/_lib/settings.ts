@@ -13,6 +13,7 @@ export const SETTING_KEYS = [
   "genre",
   "coach",
   "intervals",
+  "intervalsCalendar",
   "spotifyTokens",
   "appleMusicToken",
   "spotifySources",
