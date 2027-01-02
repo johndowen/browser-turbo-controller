@@ -9,9 +9,16 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "49a1250b709d75a35e9483f8d151f8a6fc94fbf25012bb4a221bac7c3382a3f0";
+  "d6a2a031e8584d72e706228f2ee91a4b2bbf077d4c57e5fc9aa2f519d3faf2f0";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "no-suggestions-on-planned-days",
+    date: "2027-01-02",
+    kind: "feature",
+    title: "No suggestions on a planned day",
+    text: "When a Workout is planned for today, the Calendar no longer suggests other rides.",
+  },
   {
     id: "phone-week-headings",
     date: "2027-01-02",

@@ -686,7 +686,7 @@ export function CalendarView({
               }}
             />
           ) : null}
-          {rides ? (
+          {rides && !savedPlans.some((p) => p.date === today) ? (
             <TodaySuggestions
               today={today}
               rides={rides}
