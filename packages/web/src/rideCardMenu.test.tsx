@@ -219,24 +219,16 @@ const planLibrary = async (plans: [string, string][]) => {
 it("2185-S1 on the phone today's Workout is a large card above the Rides with one Ride button", async () => {
   const lib = await planLibrary([["2030-01-12", "Today tempo"]]);
   const out = phoneHtml([ride], { library: lib, onRidePlan: () => undefined });
-  const open = `<section aria-label="Today&#x27;s workout" class="card today-workout">`;
-  expect(out.split(open).length - 1).toBe(1);
-  const at = out.indexOf(open);
-  expect(at).toBeGreaterThan(-1);
-  expect(at).toBeLessThan(
-    out.indexOf('class="calendar-week calendar-week--phone"'),
-  );
-  const section = out.slice(at, out.indexOf("</section>", at));
+  expect(out).not.toContain("today-workout");
+  const row = dayCut(out, "2030-01-12");
   const order = [
-    '<b class="today-workout__name">Today tempo</b>',
-    '<span class="today-workout__facts">20m · Load ',
-    'aria-label="Workout graph"',
-    '<button aria-label="Ride Today tempo" type="button" class="btn btn--primary today-workout__ride">Ride</button>',
-    '<summary aria-label="Move or remove Today tempo">⋯</summary>',
-  ].map((t) => section.indexOf(t));
+    "<b>Today tempo</b>",
+    'aria-label="Power over the Workout, coloured by Zone"',
+    '<button aria-label="Ride Today tempo" type="button" class="btn btn--primary calendar-row__ride">Ride</button>',
+    "<details",
+  ].map((t) => row.indexOf(t));
   expect(order.every((i) => i >= 0)).toBe(true);
   expect([...order].sort((x, y) => x - y)).toEqual(order);
-  expect(out).not.toContain("<b>Today tempo</b>");
   expect(out.split('aria-label="Ride Today tempo"').length - 1).toBe(1);
 
   expect(phoneHtml([ride])).not.toContain("today-workout");
@@ -796,4 +788,122 @@ it("2460-S3 the calendar css colours the plan zone bar", () => {
   expect(body(".plan-zone-bar--plain{")).toContain(
     "background:var(--color-track);",
   );
+});
+
+const todayPlanOpts = (text = "-1h 60%") => ({
+  onRidePlan: () => undefined,
+  accountRange: {
+    rides: [ride],
+    plans: [
+      {
+        date: "2030-01-12",
+        name: "Easy",
+        text,
+        load: 40,
+        createdWith: "Claude",
+        planName: "Block",
+      },
+    ],
+  },
+});
+
+it("2473-S1 today's plan is one row with its chart, Ride button and one menu", () => {
+  const out = phoneHtml([ride], todayPlanOpts());
+  const day = dayCut(out, "2030-01-12");
+  const parts = [
+    `<div class="calendar-row calendar-row--today calendar-row--plan-today" data-zone="Z2"><span class="calendar-row__date" aria-hidden="true"><span class="calendar-row__weekday">${shortOf("2030-01-12")}</span><span class="calendar-row__number">12</span></span><span class="calendar-row__bar"></span><span class="calendar-row__main"><span class="visually-hidden">${fullOf("2030-01-12")}, today</span><b>Easy</b><span class="calendar-row__facts">1h00m · Load 36 · Endurance</span><svg viewBox="0 0 100 24" preserveAspectRatio="none" class="calendar-graph" role="img" aria-label="Power over the Workout, coloured by Zone">`,
+    `</svg><button aria-label="Ride Easy" type="button" class="btn btn--primary calendar-row__ride">Ride</button></span><details class="day-menu"><summary aria-label="Menu for ${dayLabel("2030-01-12")}">⋯</summary><div class="day-menu__panel"><span class="created-with" title="Created with Claude">Created with Claude</span><button type="button" class="btn btn--compact">Move to another day</button><button type="button" class="btn btn--compact">Remove</button><button type="button" class="btn btn--compact">Remove rest of plan</button><button type="button" class="btn btn--compact">Import a FIT file</button><button type="button" class="btn btn--compact">Sync this day</button>`,
+  ];
+  let at = 0;
+  for (const p of parts) {
+    const i = day.indexOf(p, at);
+    expect(i).toBeGreaterThanOrEqual(0);
+    at = i;
+  }
+  expect(countOf(day, "<rect ")).toBe(48);
+  expect(countOf(day, 'fill="var(--color-zone-2)"')).toBe(48);
+  expect(countOf(day, "<details")).toBe(1);
+  expect(out).not.toContain("today-workout");
+  expect(countOf(out, 'aria-label="Ride Easy"')).toBe(1);
+  const a = out.indexOf('class="calendar-weeks__anchor"');
+  const w = out.indexOf('data-week-start="2030-01-07"');
+  const d = out.indexOf('data-date="2030-01-12"');
+  expect(a).toBeGreaterThanOrEqual(0);
+  expect(a).toBeLessThan(w);
+  expect(w).toBeLessThan(d);
+  expect(countOf(out.slice(a, d), "data-week-start=")).toBe(1);
+});
+
+it("2473-S2 an unparsed plan, no Ride handler, a ridden day and the computer", () => {
+  const a = dayCut(
+    phoneHtml([ride], todayPlanOpts("not a workout")),
+    "2030-01-12",
+  );
+  expect(a).toContain(
+    '<div class="calendar-row calendar-row--today calendar-row--plan-today"><span class="calendar-row__date"',
+  );
+  expect(a).toContain(
+    '<span class="calendar-row__bar calendar-row__bar--plain"></span>',
+  );
+  expect(a).toContain(
+    '<span class="calendar-row__facts">– · Load 40</span><button aria-label="Ride Easy" type="button" class="btn btn--primary calendar-row__ride">Ride</button></span>',
+  );
+  expect(a).not.toContain("calendar-graph");
+  const opts = todayPlanOpts();
+  const { onRidePlan: _o, ...noRide } = opts;
+  const b = dayCut(phoneHtml([ride], noRide), "2030-01-12");
+  expect(b).toContain("calendar-row--plan-today");
+  expect(b).toContain('</svg></span><details class="day-menu">');
+  expect(b).not.toContain("calendar-row__ride");
+  const dawn = {
+    ...ride,
+    id: "t1",
+    name: "Dawn",
+    startedAt: new Date(2030, 0, 12, 7, 12).getTime(),
+  };
+  const c = phoneHtml([ride, dawn], {
+    ...opts,
+    accountRange: { ...opts.accountRange, rides: [ride, dawn] },
+  });
+  const cd = dayCut(c, "2030-01-12");
+  expect(cd).toContain(
+    '<div class="calendar-row calendar-row--day calendar-row--today">',
+  );
+  expect(cd).toContain("<b>Dawn</b>");
+  for (const n of [
+    "calendar-row--plan-today",
+    'aria-label="Ride Easy"',
+    "today-workout",
+  ])
+    expect(c).not.toContain(n);
+  const wide = phoneHtml([ride], { ...opts, narrow: false });
+  expect(wide).not.toContain("calendar-row");
+  expect(wide).not.toContain("calendar-graph");
+  expect(countOf(wide, 'aria-label="Ride Easy"')).toBe(1);
+});
+
+it("2473-S3 the css aligns today's plan row and sizes its Ride button", () => {
+  const css = readFileSync(new URL("./calendar.css", import.meta.url), "utf8");
+  expect(rule(css, ".calendar-row--plan-today")).toContain(
+    "align-items: start",
+  );
+  expect(rule(css, ".calendar-row--plan-today > .day-menu")).toContain(
+    "align-self: start",
+  );
+  expect(
+    css.indexOf(".calendar-row--plan-today > .day-menu {"),
+  ).toBeGreaterThan(css.indexOf(".calendar-row .day-menu {"));
+  expect(rule(css, ".calendar-row__ride")).toContain("width: 100%");
+  expect(rule(css, ".calendar-row__ride")).toContain("min-height: 44px");
+});
+
+it("2473-S4 What's new starts with the today in its row item", async () => {
+  const { WHATS_NEW } = await import("./whatsNew.js");
+  expect(WHATS_NEW[0]).toEqual({
+    id: "today-in-its-row",
+    date: "2027-01-02",
+    kind: "feature",
+    title: "Today's Workout in today's row",
+    text: "On a phone, today's Workout sits in today's row, ready to ride.",
+  });
 });

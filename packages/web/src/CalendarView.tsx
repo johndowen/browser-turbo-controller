@@ -12,7 +12,9 @@ import {
   localDay,
   mainZone,
   type PlannedWorkout,
+  parseWorkout,
   peakRides,
+  planWorkout,
   type RideBests,
   type RideSummary,
   type StartingForm,
@@ -20,6 +22,7 @@ import {
   type TrainingWeek,
   trainingCalendar,
   ZONES,
+  zoneOf,
 } from "@turbo/core";
 import {
   type ReactNode,
@@ -51,7 +54,7 @@ import { readGoal, testWorkouts } from "./ftpGoal.js";
 import { GoalWeekLabel } from "./GoalWeekLabel.js";
 import { OutdoorRidePanel } from "./OutdoorRidePanel.js";
 import { type OpenedRide, openRide } from "./openAccountRide.js";
-import { PlannedWorkoutCard } from "./PlannedWorkoutCard.js";
+import { PlannedWorkoutCard, planLoadText } from "./PlannedWorkoutCard.js";
 import {
   PlanningCalendar,
   accountProjected as projectFromAccountDays,
@@ -490,10 +493,6 @@ export function CalendarView({
   const accountLatest = accountFitness?.days
     ? latestOnOrBefore(accountFitness.days, today)
     : undefined;
-  const todayPlan = sourcePlans.find((p) => p.date === today) ?? null;
-  const todayRidden = weeks
-    .flatMap((w) => w.days)
-    .some((d) => d.date === today && d.status !== "planned" && d.plan);
   const plannedDays = sourcePlans;
   const riddenDays = new Set((rides ?? []).map((r) => localDay(r.startedAt)));
   const firstFuturePlan = sourcePlans
@@ -712,26 +711,7 @@ export function CalendarView({
             <WeeksScroller
               weeks={weeks}
               coming={coming}
-              current={
-                narrow && todayPlan && !todayRidden ? (
-                  <PlannedWorkoutCard
-                    featured
-                    library={library}
-                    plan={todayPlan}
-                    date={today}
-                    today={today}
-                    onRide={onRidePlan}
-                    onMoved={(m) => notePlanChange(today, m)}
-                    onRemoved={(m) => notePlanChange(today, m)}
-                    onFailed={(m, again) => {
-                      failedPlanDate.current = today;
-                      setError(m);
-                      setRetryPlan(again ? () => again : null);
-                    }}
-                    onChange={() => setVersion((v) => v + 1)}
-                  />
-                ) : null
-              }
+              current={null}
               initialShown={weeksShown.current}
               onShownChange={rememberWeeksShown}
               renderWeek={(w) => {
@@ -919,7 +899,7 @@ export function CalendarView({
                         : w.days
                       ).map((d) => {
                         const rowPlan =
-                          narrow && d.status === "planned" && d.date > today
+                          narrow && d.status === "planned" && d.date >= today
                             ? d.plan
                             : null;
                         const dayMenu = (createdWith?: string | null) => (
@@ -1085,6 +1065,8 @@ export function CalendarView({
                                 library={library}
                                 plan={rowPlan}
                                 date={d.date}
+                                today={today}
+                                onRide={onRidePlan}
                                 menu={dayMenu(d.plan?.createdWith)}
                               />
                             ) : null}
@@ -1258,7 +1240,40 @@ function RideGraph({ ride, phone }: { ride: RideSummary; phone?: boolean }) {
 }
 
 function PowerGraph({ ride }: { ride: RideSummary }) {
-  const slices = ride.powerGraph;
+  return <PowerBars slices={ride.powerGraph} label="Ride" />;
+}
+
+function PlanGraph({
+  text,
+  ftp,
+  thresholdHeartRate,
+}: {
+  text: string;
+  ftp: number | null;
+  thresholdHeartRate: number | null;
+}) {
+  const parsed = parseWorkout(text, thresholdHeartRate);
+  if (!parsed.ok) return null;
+  const percent = planWorkout(parsed.workout, ftp).percent ?? [];
+  const n = Math.min(48, percent.length);
+  const slices = Array.from({ length: n }, (_, i) => {
+    const part = percent.slice(
+      Math.floor((i * percent.length) / n),
+      Math.floor(((i + 1) * percent.length) / n),
+    );
+    const percentOfFtp = part.reduce((a, b) => a + b, 0) / part.length;
+    return { percentOfFtp, zone: zoneOf(percentOfFtp) };
+  });
+  return <PowerBars slices={slices} label="Workout" />;
+}
+
+function PowerBars({
+  slices,
+  label,
+}: {
+  slices: readonly { percentOfFtp: number; zone: number }[];
+  label: string;
+}) {
   if (slices.length === 0) return null;
   const top = Math.max(100, ...slices.map((s) => s.percentOfFtp));
   const w = 100 / slices.length;
@@ -1268,7 +1283,7 @@ function PowerGraph({ ride }: { ride: RideSummary }) {
       preserveAspectRatio="none"
       className="calendar-graph"
       role="img"
-      aria-label="Power over the Ride, coloured by Zone"
+      aria-label={`Power over the ${label}, coloured by Zone`}
     >
       {slices.map((s, i) => {
         const h = (s.percentOfFtp / top) * 24;
@@ -1324,24 +1339,36 @@ function PlanRow({
   library,
   plan,
   date,
+  today,
+  onRide,
   menu,
 }: {
   library: Library;
   plan: PlannedWorkout;
   date: string;
+  today: string;
+  onRide?: ((plan: PlannedWorkout) => void) | undefined;
   menu: ReactNode;
 }) {
+  const isToday = date === today;
   const rider = useRiderSettings(library);
   const seconds = planDuration(plan, rider.thresholdHeartRate);
   const zone = mainZone(plan.text, null, rider.thresholdHeartRate);
   const facts = [
     seconds === null ? "–" : formatDuration(seconds),
-    plan.load === null ? "Load: set your FTP" : `Load ${Math.round(plan.load)}`,
+    planLoadText(plan),
     ...(zone ? [zone.name] : []),
   ].join(" · ");
   const full = fullDate(date);
   return (
-    <div className="calendar-row" data-zone={zone?.id}>
+    <div
+      className={
+        isToday
+          ? "calendar-row calendar-row--today calendar-row--plan-today"
+          : "calendar-row"
+      }
+      data-zone={zone?.id}
+    >
       <DateColumn date={date} />
       <span
         className={
@@ -1351,9 +1378,29 @@ function PlanRow({
         }
       />
       <span className="calendar-row__main">
-        <span className="visually-hidden">{full}</span>
+        <span className="visually-hidden">
+          {full}
+          {isToday ? ", today" : ""}
+        </span>
         <b>{plan.name}</b>
         <span className="calendar-row__facts">{facts}</span>
+        {isToday ? (
+          <PlanGraph
+            text={plan.text}
+            ftp={rider.ftp}
+            thresholdHeartRate={rider.thresholdHeartRate}
+          />
+        ) : null}
+        {isToday && onRide ? (
+          <Button
+            variant="primary"
+            className="calendar-row__ride"
+            aria-label={`Ride ${plan.name}`}
+            onClick={() => onRide(plan)}
+          >
+            Ride
+          </Button>
+        ) : null}
       </span>
       {menu}
     </div>
