@@ -9,9 +9,16 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "0c493afa37a2e13f23ee2c576420704f39d1cb4a35ae65a647515372de9d63ae";
+  "1512bab7cc439994d088290ec0a1a131a3a0580da0bc1dd55d557880bd82c5f7";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "phone-week-headings",
+    date: "2027-01-02",
+    kind: "feature",
+    title: "Week headings on a phone are one line",
+    text: "On a phone, this week's Load no longer counts planned Workouts twice, and each week's heading is one short line.",
+  },
   {
     id: "iphone-text-size",
     date: "2027-01-02",
