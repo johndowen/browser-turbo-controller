@@ -59,12 +59,16 @@ export function comingWeekLabel(
     const [y = 1970, m = 1, d = 1] = key.split("-").map(Number);
     return new Date(y, m - 1, d);
   };
-  const withYear = sunday.slice(0, 4) !== today.slice(0, 4);
-  return new Intl.DateTimeFormat(undefined, {
+  const year = today.slice(0, 4);
+  const withYear = sunday.slice(0, 4) !== year && monday.slice(0, 4) !== year;
+  const f = new Intl.DateTimeFormat(undefined, {
     day: "numeric",
     month: "short",
     ...(withYear ? { year: "numeric" as const } : {}),
-  }).formatRange(at(monday), at(sunday));
+  });
+  if (!withYear && monday.slice(0, 4) !== sunday.slice(0, 4))
+    return `${f.format(at(monday))}\u2009–\u2009${f.format(at(sunday))}`;
+  return f.formatRange(at(monday), at(sunday));
 }
 
 export function dateLabel(key: string): string {

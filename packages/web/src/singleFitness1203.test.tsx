@@ -720,10 +720,10 @@ it("2430-S1 comingWeekLabel shows the year only outside today's year", () => {
       new Date(2026, 11, 20),
     ),
   );
-  expect(comingWeekLabel("2026-12-28", "2027-01-03", "2026-12-08")).toBe(
+  expect(comingWeekLabel("2027-01-04", "2027-01-10", "2026-12-08")).toBe(
     f({ day: "numeric", month: "short", year: "numeric" }).formatRange(
-      new Date(2026, 11, 28),
-      new Date(2027, 0, 3),
+      new Date(2027, 0, 4),
+      new Date(2027, 0, 10),
     ),
   );
 });
@@ -923,4 +923,59 @@ it("2435-S4 the phone week heading lines up with the week card", () => {
   const rule = css.match(/\.calendar-week-line \{[^}]*\}/)?.[0] ?? "";
   expect(rule).toContain("padding: var(--space-2) var(--space-2) 0");
   expect(rule).not.toContain("var(--space-phone-card)");
+});
+
+it("2465-S1 this week's Load is counted once when the server's Load already holds the plan", () => {
+  const html = calendarMarkup({
+    narrow: true,
+    accountRange: {
+      rides: [ride("a", 8)],
+      plans: [soon2435, later],
+      weeks: [{ ...week2435, load: 170 }],
+    },
+  });
+  expect(html).toContain(
+    line2435("2026-12-08", "1h00m · Load 90 of 170 · Fitness 52"),
+  );
+});
+
+it("2465-S2 a week touching this year shows no year", () => {
+  const f = new Intl.DateTimeFormat(undefined, {
+    day: "numeric",
+    month: "short",
+  });
+  const want = `${f.format(new Date(2026, 11, 28))}\u2009–\u2009${f.format(new Date(2027, 0, 3))}`;
+  for (const today of ["2027-01-02", "2026-12-08"]) {
+    const got = comingWeekLabel("2026-12-28", "2027-01-03", today);
+    expect(got).toBe(want);
+    expect(got).not.toContain("2026");
+    expect(got).not.toContain("2027");
+  }
+  expect(comingWeekLabel("2025-12-29", "2026-01-04", "2027-01-02")).toBe(
+    new Intl.DateTimeFormat(undefined, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }).formatRange(new Date(2025, 11, 29), new Date(2026, 0, 4)),
+  );
+  expect(comingWeekLabel("2027-01-04", "2027-01-10", "2027-01-02")).toBe(
+    f.formatRange(new Date(2027, 0, 4), new Date(2027, 0, 10)),
+  );
+});
+
+it("2465-S3 a past week's phone heading shows only time, distance and Load", () => {
+  const props = {
+    today: "2026-12-15",
+    accountRange: {
+      rides: [ride("a", 8)],
+      plans: [soon2435],
+      weeks: [{ ...week2435, distanceMeters: 42195 }],
+    },
+  };
+  expect(calendarMarkup({ narrow: true, ...props })).toContain(
+    line2435("2026-12-15", "1h00m · 42.2 km · Load 90"),
+  );
+  expect(
+    heading(calendarMarkup({ narrow: false, ...props }), "2026-12-07"),
+  ).toContain("Planned Load 80 Ridden Load 90");
 });

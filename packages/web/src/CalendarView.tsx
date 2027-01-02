@@ -808,7 +808,7 @@ export function CalendarView({
                       ? []
                       : [
                           left > 0
-                            ? `Load ${Math.round(shownLoad)} of ${Math.round(shownLoad + left)}`
+                            ? `Load ${Math.round(shownPlan?.riddenLoad ?? shownLoad)} of ${Math.round((shownPlan?.riddenLoad ?? shownLoad) + left)}`
                             : `Load ${Math.round(shownLoad)}`,
                         ]),
                     ...(fit !== undefined && !pending
@@ -860,22 +860,6 @@ export function CalendarView({
                               ...(pending
                                 ? []
                                 : [`Load ${Math.round(shownLoad)}`]),
-                              ...(!pending &&
-                              shownPlan &&
-                              shownPlan.plannedLoad > 0
-                                ? [
-                                    `Planned Load ${Math.round(shownPlan.plannedLoad)}`,
-                                    `Ridden Load ${Math.round(shownPlan.riddenLoad)}`,
-                                  ]
-                                : []),
-                              ...(shownProjected && !pending
-                                ? [
-                                    `Projected by ${projectedDayLabel(weekEnd)}`,
-                                    `Fitness ${oneDecimal(shownProjected.fitness)}`,
-                                    `Fatigue ${oneDecimal(shownProjected.fatigue)}`,
-                                    `Form ${signed(shownProjected.form)}`,
-                                  ]
-                                : []),
                             ].join(" · ")}
                           </span>
                           <GoalWeekLabel weekStart={w.weekStart} />
