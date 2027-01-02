@@ -45,7 +45,6 @@ import {
   comingWeekLabel,
   dayLabel,
   formatDuration,
-  rideWhen,
   weekRangeLabel,
 } from "./format.js";
 import { readGoal, testWorkouts } from "./ftpGoal.js";
@@ -1043,7 +1042,7 @@ export function CalendarView({
                                         onSelect={() => void show(r.id)}
                                       >
                                         <span className="ride-card-when">
-                                          {`${rideWhen(r.startedAt)}${phoneStateWords(r.id)}`}
+                                          {`${new Date(r.startedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}${phoneStateWords(r.id)}`}
                                         </span>
                                         <span className="ride-card-title">
                                           <b>{cardRideName(r.name)}</b>
@@ -1105,11 +1104,14 @@ export function CalendarView({
                               />
                             ) : null}
                             {narrow && !rowPlan ? (
-                              <div className="calendar-row calendar-row--day">
-                                <DateColumn
-                                  date={d.date}
-                                  today={d.date === today}
-                                />
+                              <div
+                                className={
+                                  d.date === today
+                                    ? "calendar-row calendar-row--day calendar-row--today"
+                                    : "calendar-row calendar-row--day"
+                                }
+                              >
+                                <DateColumn date={d.date} />
                                 {d.rides.length > 0 ? null : dayMenu()}
                                 <div className="calendar-row__main">
                                   <span className="visually-hidden">
@@ -1316,20 +1318,13 @@ function fullDate(date: string): string {
   });
 }
 
-function DateColumn({ date, today }: { date: string; today: boolean }) {
+function DateColumn({ date }: { date: string }) {
   const short = new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
     weekday: "short",
     timeZone: "UTC",
   });
   return (
-    <span
-      className={
-        today
-          ? "calendar-row__date calendar-row__date--today"
-          : "calendar-row__date"
-      }
-      aria-hidden="true"
-    >
+    <span className="calendar-row__date" aria-hidden="true">
       <span className="calendar-row__weekday">{short}</span>
       <span className="calendar-row__number">{Number(date.slice(8))}</span>
     </span>
@@ -1358,7 +1353,7 @@ function PlanRow({
   const full = fullDate(date);
   return (
     <div className="calendar-row" data-zone={zone?.id}>
-      <DateColumn date={date} today={false} />
+      <DateColumn date={date} />
       <span
         className={
           zone

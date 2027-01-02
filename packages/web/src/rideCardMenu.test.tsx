@@ -66,7 +66,10 @@ const phoneHtml = (
   );
 
 it("2160-S1 on the phone a Ride is a large card with its day and time, name and three numbers", () => {
-  const when = `${dayLabel("2030-01-08")} · ${new Date(2030, 0, 8, 8).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+  const when = new Date(2030, 0, 8, 8).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
   const out = phoneHtml([ride]);
   expect(out).toContain(
     `<button type="button" class="card calendar-phone-ride card--select"><span class="ride-card-when">${when}</span><span class="ride-card-title"><b>Sweet</b></span><dl class="card__facts ride-card-numbers"><div><dt>Time</dt><dd>1h00m</dd></div><div><dt>Avg power</dt><dd>150 W</dd></div><div><dt>Load</dt><dd>50</dd></div></dl></button>`,
@@ -156,7 +159,7 @@ it("2182-S1 the phone Calendar has no account button, week box, loose dot or dat
   expect(out).toContain("<b>Outdoor Ride</b>");
   expect(out).toContain("<b>Sweet</b>");
   expect(out).toContain(
-    `<span class="ride-card-when">${dayLabel("2030-01-10")} · ${time} · Refused: Bad Ride.</span>`,
+    `<span class="ride-card-when">${time} · Refused: Bad Ride.</span>`,
   );
   expect(out).toMatch(
     /<span class="ride-card-when">[^<]*\d[^<]*(AM|PM|am|pm)?<\/span><span class="ride-card-title"><b>Sweet/,
@@ -270,8 +273,9 @@ it("2192-S1 a phone day with a Ride hides its day line and menu", () => {
     `<div class="calendar-day-name">${dayLabel("2030-01-10")}</div>`,
   );
   expect(
-    count(out, `<span class="ride-card-when">${dayLabel("2030-01-10")} · `),
-  ).toBe(2);
+    count(out, `<span class="ride-card-when">${dayLabel("2030-01-10")}`),
+  ).toBe(0);
+  expect(count(out, '<span class="ride-card-when">')).toBe(3);
   expect(count(out, 'aria-label="Actions for Late"')).toBe(1);
   expect(
     count(
@@ -652,13 +656,13 @@ it("2434-S2 today's number sits in a filled disc and a not-ridden day keeps its 
   });
   const today = dayCut(out, "2030-01-12");
   const order = [
-    '<span class="calendar-row__date calendar-row__date--today" aria-hidden="true">',
+    '<div class="calendar-row calendar-row--day calendar-row--today">',
     `<details class="day-menu"><summary aria-label="Menu for ${dayLabel("2030-01-12")}">⋯</summary>`,
     `<span class="visually-hidden">${fullOf("2030-01-12")}, today</span>`,
   ].map((t) => today.indexOf(t));
   expect(order[0]).toBeGreaterThanOrEqual(0);
   expect(order).toEqual([...order].sort((a, b) => a - b));
-  expect(countOf(out, "calendar-row__date--today")).toBe(1);
+  expect(countOf(out, "calendar-row--today")).toBe(1);
   const missed = dayCut(out, "2030-01-10");
   const at = [
     '<span class="calendar-row__number">10</span>',
@@ -670,13 +674,9 @@ it("2434-S2 today's number sits in a filled disc and a not-ridden day keeps its 
   expect(at.every((i) => i >= 0)).toBe(true);
   expect(at).toEqual([...at].sort((a, b) => a - b));
   const css = readFileSync(new URL("./calendar.css", import.meta.url), "utf8");
-  const disc = rule(css, ".calendar-row__date--today .calendar-row__number");
-  for (const line of [
-    "border-radius: var(--radius-pill)",
-    "background: var(--color-accent)",
-    "color: var(--color-on-accent)",
-  ])
-    expect(disc).toContain(line);
+  expect(rule(css, ".calendar-row--today")).toContain(
+    "background: var(--color-highlight)",
+  );
 });
 
 it("2434-S3 a past week has a short heading line and this week's stays", () => {
@@ -691,5 +691,68 @@ it("2434-S3 a past week has a short heading line and this week's stays", () => {
   );
   expect(phoneHtml([ride], { narrow: false })).toContain(
     `<header class="calendar-week-total"><b>${weekRangeLabel("2030-01-07", "2030-01-13")}</b>`,
+  );
+});
+
+it("2458-S1 on the phone today is a tinted row, ridden or not, and the computer is unchanged", () => {
+  const t = (o: string) => {
+    const day = dayCut(o, "2030-01-12");
+    expect(countOf(o, "calendar-row--today")).toBe(1);
+    return day;
+  };
+  const a = phoneHtml([ride]);
+  expect(t(a)).toContain(
+    `<div class="calendar-row calendar-row--day calendar-row--today"><span class="calendar-row__date" aria-hidden="true"><span class="calendar-row__weekday">${shortOf("2030-01-12")}</span><span class="calendar-row__number">12</span></span>`,
+  );
+  expect(dayCut(a, "2030-01-12")).toContain(
+    `<span class="visually-hidden">${fullOf("2030-01-12")}, today</span>`,
+  );
+  expect(a).not.toContain("calendar-row__date--today");
+  const b = phoneHtml([
+    ride,
+    {
+      ...ride,
+      id: "t1",
+      name: "Dawn",
+      startedAt: new Date(2030, 0, 12, 7, 12).getTime(),
+    },
+  ]);
+  expect(t(b)).toContain(
+    '<div class="calendar-row calendar-row--day calendar-row--today">',
+  );
+  const wide = phoneHtml([ride], { narrow: false });
+  expect(wide).not.toContain("calendar-row--today");
+  expect(countOf(wide, "calendar-day--today")).toBe(1);
+});
+
+it("2458-S2 the css tints today's row and clears the card inside it", () => {
+  const css = readFileSync(new URL("./calendar.css", import.meta.url), "utf8");
+  expect(rule(css, ".calendar-row--today")).toContain(
+    "background: var(--color-highlight)",
+  );
+  expect(rule(css, ".calendar-row--today .calendar-phone-ride")).toContain(
+    "background: transparent",
+  );
+  expect(css).not.toContain("calendar-row__date--today");
+});
+
+it("2458-S3 a phone card shows only its time, with the state words after it", () => {
+  const out = phoneHtml([ride, outdoor], { syncStates: refused });
+  const at = (h: number, day: number) =>
+    new Date(2030, 0, day, h).toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  expect(out).toContain(
+    `<button type="button" class="card calendar-phone-ride card--select"><span class="ride-card-when">${at(8, 8)}</span><span class="ride-card-title"><b>Sweet</b></span>`,
+  );
+  expect(out).toContain(
+    `<span class="ride-card-when">${at(9, 10)} · Refused: Bad Ride.</span>`,
+  );
+  expect(out).not.toContain(
+    `<span class="ride-card-when">${dayLabel("2030-01-08")}`,
+  );
+  expect(out).not.toContain(
+    `<span class="ride-card-when">${dayLabel("2030-01-10")}`,
   );
 });

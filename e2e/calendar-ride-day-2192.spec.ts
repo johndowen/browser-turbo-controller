@@ -59,8 +59,9 @@ test("2192-S2 a phone day with a Ride shows only its cards, a day without keeps 
     page.locator(`summary[aria-label="Menu for ${l1}"]`),
   ).toHaveCount(0);
   await expect(
-    page.locator(".ride-card-when").filter({ hasText: `${l1} · ` }),
-  ).toHaveCount(2);
+    page.locator(".ride-card-when").filter({ hasText: l1 }),
+  ).toHaveCount(0);
+  await expect(page.locator(".ride-card-when")).toHaveCount(3);
   const summary = page
     .locator("summary", { hasText: "⋯" })
     .and(page.getByLabel(`Menu for ${l2}`));
