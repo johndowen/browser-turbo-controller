@@ -1,0 +1,533 @@
+{
+  "plans": [
+    {
+      "date": "2026-06-02",
+      "name": "Endurance",
+      "text": "-1h 60%",
+      "load": 36
+    },
+    {
+      "date": "2026-06-04",
+      "name": "Sweet spot 2x20",
+      "text": "-10m 55%\n-20m 90%\n-5m 55%\n-20m 90%\n-5m 55%",
+      "load": 76
+    },
+    {
+      "date": "2026-06-06",
+      "name": "Long steady endurance ride with a very long name for the weekend",
+      "text": "-3h 62%",
+      "load": 115
+    },
+    {
+      "date": "2026-06-07",
+      "name": "Recovery spin",
+      "text": "-45m 50%",
+      "load": 19
+    },
+    {
+      "date": "2026-06-09",
+      "name": "Endurance",
+      "text": "-1h 60%",
+      "load": 36
+    },
+    {
+      "date": "2026-06-11",
+      "name": "Sweet spot 2x20",
+      "text": "-10m 55%\n-20m 90%\n-5m 55%\n-20m 90%\n-5m 55%",
+      "load": 76
+    },
+    {
+      "date": "2026-06-13",
+      "name": "Long steady endurance ride with a very long name for the weekend",
+      "text": "-3h 62%",
+      "load": 115
+    },
+    {
+      "date": "2026-06-14",
+      "name": "Recovery spin",
+      "text": "-45m 50%",
+      "load": 19
+    },
+    {
+      "date": "2026-06-16",
+      "name": "Endurance",
+      "text": "-1h 60%",
+      "load": 36
+    },
+    {
+      "date": "2026-06-18",
+      "name": "Sweet spot 2x20",
+      "text": "-10m 55%\n-20m 90%\n-5m 55%\n-20m 90%\n-5m 55%",
+      "load": 76
+    },
+    {
+      "date": "2026-06-20",
+      "name": "Long steady endurance ride with a very long name for the weekend",
+      "text": "-3h 62%",
+      "load": 115
+    },
+    {
+      "date": "2026-06-21",
+      "name": "Recovery spin",
+      "text": "-45m 50%",
+      "load": 19
+    },
+    {
+      "date": "2026-06-23",
+      "name": "Endurance",
+      "text": "-1h 60%",
+      "load": 36
+    },
+    {
+      "date": "2026-06-25",
+      "name": "Sweet spot 2x20",
+      "text": "-10m 55%\n-20m 90%\n-5m 55%\n-20m 90%\n-5m 55%",
+      "load": 76
+    },
+    {
+      "date": "2026-06-27",
+      "name": "Long steady endurance ride with a very long name for the weekend",
+      "text": "-3h 62%",
+      "load": 115
+    },
+    {
+      "date": "2026-06-28",
+      "name": "Recovery spin",
+      "text": "-45m 50%",
+      "load": 19
+    },
+    {
+      "date": "2026-06-30",
+      "name": "Endurance",
+      "text": "-1h 60%",
+      "load": 36
+    },
+    {
+      "date": "2026-07-02",
+      "name": "Sweet spot 2x20",
+      "text": "-10m 55%\n-20m 90%\n-5m 55%\n-20m 90%\n-5m 55%",
+      "load": 76
+    },
+    {
+      "date": "2026-07-04",
+      "name": "Long steady endurance ride with a very long name for the weekend",
+      "text": "-3h 62%",
+      "load": 115
+    },
+    {
+      "date": "2026-07-05",
+      "name": "Recovery spin",
+      "text": "-45m 50%",
+      "load": 19
+    },
+    {
+      "date": "2026-07-07",
+      "name": "Endurance",
+      "text": "-1h 60%",
+      "load": 36
+    },
+    {
+      "date": "2026-07-09",
+      "name": "Sweet spot 2x20",
+      "text": "-10m 55%\n-20m 90%\n-5m 55%\n-20m 90%\n-5m 55%",
+      "load": 76
+    },
+    {
+      "date": "2026-07-11",
+      "name": "Long steady endurance ride with a very long name for the weekend",
+      "text": "-3h 62%",
+      "load": 115
+    },
+    {
+      "date": "2026-07-12",
+      "name": "Recovery spin",
+      "text": "-45m 50%",
+      "load": 19
+    },
+    {
+      "date": "2026-07-14",
+      "name": "Endurance",
+      "text": "-1h 60%",
+      "load": 36
+    },
+    {
+      "date": "2026-07-16",
+      "name": "Sweet spot 2x20",
+      "text": "-10m 55%\n-20m 90%\n-5m 55%\n-20m 90%\n-5m 55%",
+      "load": 76
+    },
+    {
+      "date": "2026-07-18",
+      "name": "Long steady endurance ride with a very long name for the weekend",
+      "text": "-3h 62%",
+      "load": 115
+    },
+    {
+      "date": "2026-07-19",
+      "name": "Recovery spin",
+      "text": "-45m 50%",
+      "load": 19
+    }
+  ],
+  "rides": [
+    {
+      "id": "shots-ride-0602",
+      "summary": {
+        "name": "Endurance",
+        "startedAt": 1780383600000,
+        "durationSeconds": 3600,
+        "load": 36,
+        "plannedLoad": null,
+        "outdoor": false,
+        "loadSource": "power",
+        "averagePower": 120,
+        "averageHeartRate": 135,
+        "distanceMeters": null,
+        "powerGraph": [
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 60,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 62,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 60,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 58,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 61,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 60,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "shots-ride-0604a",
+      "summary": {
+        "name": "Sweet spot 2x20",
+        "startedAt": 1780554600000,
+        "durationSeconds": 3900,
+        "load": 78,
+        "plannedLoad": null,
+        "outdoor": false,
+        "loadSource": "power",
+        "averagePower": 165,
+        "averageHeartRate": 135,
+        "distanceMeters": null,
+        "powerGraph": [
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 90,
+            "zone": 2
+          },
+          {
+            "percentOfFtp": 90,
+            "zone": 2
+          },
+          {
+            "percentOfFtp": 90,
+            "zone": 2
+          },
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 90,
+            "zone": 2
+          },
+          {
+            "percentOfFtp": 90,
+            "zone": 2
+          },
+          {
+            "percentOfFtp": 90,
+            "zone": 2
+          },
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "shots-ride-0604b",
+      "summary": {
+        "name": "Evening spin",
+        "startedAt": 1780597800000,
+        "durationSeconds": 2400,
+        "load": 20,
+        "plannedLoad": null,
+        "outdoor": false,
+        "loadSource": "power",
+        "averagePower": 105,
+        "averageHeartRate": 135,
+        "distanceMeters": null,
+        "powerGraph": [
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 60,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 62,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 60,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 58,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 61,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 60,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "shots-ride-0606",
+      "summary": {
+        "name": "Long steady endurance ride with a very long name for the weekend",
+        "startedAt": 1780732800000,
+        "durationSeconds": 10800,
+        "load": 118,
+        "plannedLoad": null,
+        "outdoor": false,
+        "loadSource": "power",
+        "averagePower": 125,
+        "averageHeartRate": 135,
+        "distanceMeters": null,
+        "powerGraph": [
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 60,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 62,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 60,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 58,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 61,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 60,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "shots-ride-0609",
+      "summary": {
+        "name": "Endurance",
+        "startedAt": 1780988400000,
+        "durationSeconds": 3600,
+        "load": 37,
+        "plannedLoad": null,
+        "outdoor": false,
+        "loadSource": "power",
+        "averagePower": 121,
+        "averageHeartRate": 135,
+        "distanceMeters": null,
+        "powerGraph": [
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 60,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 62,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 60,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 58,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 61,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 60,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "shots-ride-0613",
+      "summary": {
+        "name": "Long steady endurance ride with a very long name for the weekend",
+        "startedAt": 1781337600000,
+        "durationSeconds": 10500,
+        "load": 112,
+        "plannedLoad": null,
+        "outdoor": false,
+        "loadSource": "power",
+        "averagePower": 124,
+        "averageHeartRate": 135,
+        "distanceMeters": null,
+        "powerGraph": [
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 60,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 62,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 60,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 58,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 61,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 60,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "shots-ride-0614",
+      "summary": {
+        "name": "Recovery spin",
+        "startedAt": 1781427600000,
+        "durationSeconds": 2700,
+        "load": 18,
+        "plannedLoad": null,
+        "outdoor": false,
+        "loadSource": "power",
+        "averagePower": 100,
+        "averageHeartRate": 135,
+        "distanceMeters": null,
+        "powerGraph": [
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 60,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 62,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 60,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 58,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 61,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 60,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          }
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "click": "Calendar"
+    },
+    {
+      "shot": "calendar-days"
+    }
+  ]
+}

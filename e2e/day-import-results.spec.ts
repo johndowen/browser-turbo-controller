@@ -69,9 +69,9 @@ const setUp = async (page: Page, freshAnswers = false, rideDebrief = true) => {
       d,
     );
     const summary = page.locator(`summary[aria-label="Menu for ${label}"]`);
-    const day = page.locator(".calendar-day").filter({
-      has: page.locator(".calendar-day-name, .ride-card-when").getByText(label),
-    });
+    const day = page.locator(
+      `.calendar-day[data-date="2026-11-${String(d).padStart(2, "0")}"]`,
+    );
     return { day, summary, menu: day.locator("details.day-menu"), label };
   };
   return handle(1);
@@ -165,7 +165,7 @@ test("2113-S3 clicking the day name or pressing Escape closes the day menu", asy
   const s = await setUp(page);
   await s.summary.click();
   await expect(s.menu).toHaveAttribute("open", "");
-  await s.day.locator(".calendar-day-name").click();
+  await s.day.locator(".calendar-row__date").click();
   await expect(s.menu).not.toHaveAttribute("open", "");
   await s.summary.click();
   await expect(s.menu).toHaveAttribute("open", "");

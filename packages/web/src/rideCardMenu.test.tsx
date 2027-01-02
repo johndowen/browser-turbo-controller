@@ -9,7 +9,7 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
 import { CalendarView } from "./CalendarView.js";
-import { dayLabel, weekRangeLabel } from "./format.js";
+import { comingWeekLabel, dayLabel, weekRangeLabel } from "./format.js";
 import { rideCommandsFrom, waitingRidesFrom } from "./waitingRides.js";
 
 const library = await Library.open(memoryLibraryStore(), () => "id");
@@ -262,7 +262,7 @@ it("2192-S1 a phone day with a Ride hides its day line and menu", () => {
   };
   const count = (s: string, t: string) => s.split(t).length - 1;
   const out = phoneHtml([ride, outdoor, late]);
-  expect(count(out, 'class="calendar-day-name"')).toBe(4);
+  expect(count(out, 'class="calendar-day-name"')).toBe(0);
   expect(count(out, 'aria-label="Menu for ')).toBe(4);
   expect(out).not.toContain(`aria-label="Menu for ${dayLabel("2030-01-08")}"`);
   expect(out).not.toContain(`aria-label="Menu for ${dayLabel("2030-01-10")}"`);
@@ -276,7 +276,7 @@ it("2192-S1 a phone day with a Ride hides its day line and menu", () => {
   expect(
     count(
       out,
-      `<div class="calendar-day-head"><div class="calendar-day-name">${dayLabel("2030-01-12")}</div><details class="day-menu"><summary aria-label="Menu for ${dayLabel("2030-01-12")}">⋯</summary>`,
+      `<span class="calendar-row__number">12</span></span><details class="day-menu"><summary aria-label="Menu for ${dayLabel("2030-01-12")}">⋯</summary>`,
     ),
   ).toBe(1);
   expect(
@@ -574,4 +574,122 @@ it("2426-S4 no row rule floats the menu panel or unclips the week", () => {
     expect(r).not.toContain("position: absolute");
     expect(r).not.toContain("overflow: visible");
   }
+});
+
+const dayCut = (out: string, date: string) => {
+  const from = out.indexOf(`data-date="${date}"`);
+  const next = out.indexOf("data-date=", from + 1);
+  return out.slice(from, next === -1 ? undefined : next);
+};
+const fullOf = (date: string) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+const shortOf = (date: string) =>
+  new Date(`${date}T00:00:00Z`).toLocaleDateString(undefined, {
+    weekday: "short",
+    timeZone: "UTC",
+  });
+const countOf = (s: string, t: string) => s.split(t).length - 1;
+
+it("2434-S1 every phone day has its date column with its Rides beside it", () => {
+  const late = {
+    ...ride,
+    id: "r3",
+    name: "Late",
+    startedAt: new Date(2030, 0, 10, 18).getTime(),
+  };
+  const out = phoneHtml([ride, outdoor, late]);
+  const day = dayCut(out, "2030-01-10");
+  const head = `<div class="calendar-row calendar-row--day"><span class="calendar-row__date" aria-hidden="true"><span class="calendar-row__weekday">${shortOf("2030-01-10")}</span><span class="calendar-row__number">10</span></span><div class="calendar-row__main"><span class="visually-hidden">${fullOf("2030-01-10")}</span>`;
+  expect(countOf(day, head)).toBe(1);
+  expect(countOf(day, 'class="calendar-row__date')).toBe(1);
+  expect(
+    countOf(
+      day.slice(day.indexOf('class="calendar-row__date')),
+      "calendar-phone-ride",
+    ),
+  ).toBe(2);
+  expect(day).not.toContain('aria-label="Menu for ');
+  const eighth = dayCut(out, "2030-01-08");
+  expect(eighth).toContain(
+    `<span class="calendar-row__number">8</span></span><div class="calendar-row__main"><span class="visually-hidden">${fullOf("2030-01-08")}</span>`,
+  );
+  expect(countOf(eighth, "calendar-phone-ride")).toBe(1);
+  expect(out).not.toContain("calendar-day-name");
+  expect(out).not.toContain("calendar-day-head");
+  const wide = phoneHtml([ride, outdoor, late], { narrow: false });
+  expect(wide).not.toContain("calendar-row--day");
+  expect(countOf(wide, 'class="calendar-day-name"')).toBe(7);
+  const css = readFileSync(new URL("./calendar.css", import.meta.url), "utf8");
+  const want: Record<string, string[]> = {
+    ".calendar-week--phone .calendar-days:has(> :not(.calendar-day-empty))": [
+      "background: var(--color-card)",
+      "border: 1px solid var(--color-border)",
+      "border-radius: var(--radius-md)",
+      "margin-inline: var(--space-2)",
+    ],
+    ".calendar-day:nth-child(1 of :not(.calendar-day-empty)) .calendar-row": [
+      "border-top: 0",
+    ],
+    ".calendar-row--day > .calendar-row__main": ["grid-column: 3"],
+  };
+  for (const [sel, lines] of Object.entries(want))
+    for (const line of lines) expect(rule(css, sel)).toContain(line);
+});
+
+it("2434-S2 today's number sits in a filled disc and a not-ridden day keeps its menu first", () => {
+  const out = phoneHtml([ride], {
+    accountRange: {
+      rides: [ride],
+      plans: [
+        { date: "2030-01-10", name: "Missed", text: "-1h 60%", load: 40 },
+      ],
+    },
+  });
+  const today = dayCut(out, "2030-01-12");
+  const order = [
+    '<span class="calendar-row__date calendar-row__date--today" aria-hidden="true">',
+    `<details class="day-menu"><summary aria-label="Menu for ${dayLabel("2030-01-12")}">⋯</summary>`,
+    `<span class="visually-hidden">${fullOf("2030-01-12")}, today</span>`,
+  ].map((t) => today.indexOf(t));
+  expect(order[0]).toBeGreaterThanOrEqual(0);
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+  expect(countOf(out, "calendar-row__date--today")).toBe(1);
+  const missed = dayCut(out, "2030-01-10");
+  const at = [
+    '<span class="calendar-row__number">10</span>',
+    `aria-label="Menu for ${dayLabel("2030-01-10")}"`,
+    `<span class="visually-hidden">${fullOf("2030-01-10")}</span>`,
+    "<b>Missed</b>",
+    "Not ridden",
+  ].map((t) => missed.indexOf(t));
+  expect(at.every((i) => i >= 0)).toBe(true);
+  expect(at).toEqual([...at].sort((a, b) => a - b));
+  const css = readFileSync(new URL("./calendar.css", import.meta.url), "utf8");
+  const disc = rule(css, ".calendar-row__date--today .calendar-row__number");
+  for (const line of [
+    "border-radius: var(--radius-pill)",
+    "background: var(--color-accent)",
+    "color: var(--color-on-accent)",
+  ])
+    expect(disc).toContain(line);
+});
+
+it("2434-S3 a past week has a short heading line and this week's stays", () => {
+  const out = phoneHtml([
+    { ...ride, startedAt: new Date(2029, 11, 27, 8).getTime() },
+  ]);
+  expect(out).toContain(
+    `<p class="calendar-week-line"><b>${comingWeekLabel("2029-12-24", "2029-12-30", "2030-01-12")}</b><span class="calendar-week-line__figures">1h00m · – · Load 50</span></p>`,
+  );
+  expect(out).toContain(
+    `<p class="calendar-week-line"><b>${weekRangeLabel("2030-01-07", "2030-01-13")}</b>`,
+  );
+  expect(phoneHtml([ride], { narrow: false })).toContain(
+    `<header class="calendar-week-total"><b>${weekRangeLabel("2030-01-07", "2030-01-13")}</b>`,
+  );
 });

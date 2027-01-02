@@ -98,7 +98,7 @@ const openCalendar = async (
     const phoneCard = page
       .locator(".calendar-day .calendar-phone-ride")
       .first();
-    await expect(phoneCard).toHaveCSS("padding-left", "20px");
+    await expect(phoneCard).toHaveCSS("padding-left", "0px");
     await expect(phoneCard.locator("svg.calendar-graph")).toHaveCSS(
       "height",
       "150px",
@@ -118,8 +118,8 @@ test("2160-S3 the phone Ride card is large, with its numbers and 28px between ca
   await openCalendar(page, PHONE);
   const card = page.locator(".calendar-day .calendar-phone-ride").first();
   await expect(card).toHaveCSS("border-top-width", "0px");
-  await expect(card).toHaveCSS("padding-left", "20px");
-  await expect(card).toHaveCSS("padding-right", "20px");
+  await expect(card).toHaveCSS("padding-left", "0px");
+  await expect(card).toHaveCSS("padding-right", "0px");
   await expect(card.locator(".ride-card-title b").first()).toHaveCSS(
     "font-size",
     "24px",
@@ -229,11 +229,9 @@ test("2182-S3 the phone Calendar is calm, edge to edge, labels above numbers", a
         () => document.documentElement.clientWidth,
       );
       if (!box) return false;
+      void client;
       return (
-        box.x >= 0 &&
-        box.x <= 1 &&
-        box.x + box.width >= client - 1 &&
-        box.x + box.width <= client
+        Math.abs(box.x - 78) <= 1 && Math.abs(box.x + box.width - 373) <= 1
       );
     })
     .toBe(true);
@@ -428,10 +426,7 @@ test("2209-S1 a week's line of totals has 12px of clear space above its first Ri
     .first();
   await expect
     .poll(async () => {
-      const card = await week
-        .locator(".calendar-phone-ride")
-        .first()
-        .boundingBox();
+      const card = await week.locator(".calendar-days").first().boundingBox();
       const line = await week.locator(".calendar-week-line").boundingBox();
       return card && line ? card.y - (line.y + line.height) : null;
     })

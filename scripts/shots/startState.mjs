@@ -6,8 +6,7 @@ const fixture = JSON.parse(
 
 export const RIDER = { email: "rider@example.com" };
 
-function savedRows() {
-  const { id, summary } = fixture.savedRide;
+function savedRows({ id, summary }) {
   const row = {
     id,
     startedAt: summary.startedAt,
@@ -32,7 +31,8 @@ export function startState(scenario) {
   const localStorage = { ...(scenario.localStorage ?? {}) };
   if (signedOut) localStorage["fake-auth"] = null;
   else if (!("fake-auth" in localStorage)) localStorage["fake-auth"] = RIDER;
-  const saved = seed ? savedRows() : null;
+  const saved = seed ? savedRows(fixture.savedRide) : null;
+  const more = seed ? (scenario.rides ?? []).map(savedRows) : [];
   return {
     rides: seed && !signedOut ? fixture.rides : [],
     localStorage,
@@ -42,7 +42,9 @@ export function startState(scenario) {
           me: { userId: "fake-user" },
           fitness: { days: [] },
           calendar: {
-            rides: saved ? [saved.calendar] : [],
+            rides: saved
+              ? [saved.calendar, ...more.map((m) => m.calendar)]
+              : [],
             plans: scenario.plans ?? [],
           },
           records: {
@@ -60,7 +62,7 @@ export function startState(scenario) {
             workouts: { workouts: seed ? fixture.workouts : [] },
             plans: { plans: scenario.plans ?? [] },
             rides: {
-              rides: saved ? [saved.stored] : [],
+              rides: saved ? [saved.stored, ...more.map((m) => m.stored)] : [],
               deleted: [],
               cursor: null,
               ids: [],
