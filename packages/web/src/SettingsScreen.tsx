@@ -21,7 +21,7 @@ import {
 } from "./appleMusicLink.js";
 import { type AuthClient, accountEnabled, loadAuth } from "./auth.js";
 import { Button, Section } from "./components.js";
-import { useBack } from "./confirm.js";
+import { askConfirm, useBack } from "./confirm.js";
 import {
   crashReportsEnabled,
   reportSpotifyRefusal,
@@ -29,9 +29,12 @@ import {
 } from "./errorReporting.js";
 import { ImportFit } from "./ImportFit.js";
 import {
+  countSentDays,
   IntervalsCalendarSwitch,
   intervalsCalendarOn,
   intervalsCalendarSave,
+  intervalsOffQuestion,
+  removeSentDays,
   sendPlannedDays,
 } from "./IntervalsCalendar.js";
 import { IntervalsForm } from "./IntervalsForm.js";
@@ -385,6 +388,21 @@ export function SettingsScreen({
                       new Date().getTimezoneOffset(),
                     )
                   }
+                  off={{
+                    count: async () =>
+                      countSentDays(
+                        fetch,
+                        await who.auth.token(),
+                        new Date().getTimezoneOffset(),
+                      ),
+                    ask: (n) => askConfirm(intervalsOffQuestion(n)),
+                    remove: async () =>
+                      removeSentDays(
+                        fetch,
+                        await who.auth.token(),
+                        new Date().getTimezoneOffset(),
+                      ),
+                  }}
                 />
               ) : null}
               {commands && library.intervalsCredentials ? (

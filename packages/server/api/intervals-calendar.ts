@@ -3,7 +3,7 @@ import { clerkAuth } from "./_lib/auth.js";
 import {
   neonPlanRecordsDb,
   neonRideRecordsDb,
-  neonSettingsDb,
+  neonRideSettingsDb,
 } from "./_lib/db.js";
 import { handleIntervalsCalendar } from "./_lib/intervalsCalendar.js";
 import { tokenCrypto } from "./_lib/tokenCrypto.js";
@@ -28,7 +28,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       crypto: process.env.TOKEN_KEYS
         ? tokenCrypto(process.env.TOKEN_KEYS)
         : undefined,
-      settings: neonSettingsDb(databaseUrl),
+      settings: neonRideSettingsDb(databaseUrl),
       plans: neonPlanRecordsDb(databaseUrl),
       rides: neonRideRecordsDb(databaseUrl),
       fetch,

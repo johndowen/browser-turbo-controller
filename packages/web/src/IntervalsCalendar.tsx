@@ -50,16 +50,96 @@ export async function sendPlannedDays(
   };
 }
 
+export async function countSentDays(
+  fetcher: typeof fetch,
+  token: string | null,
+  tz: number,
+): Promise<number | null> {
+  if (!token) return null;
+  try {
+    const response = await fetcher(`/api/intervals-calendar?tz=${tz}`, {
+      method: "GET",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!response.ok) return null;
+    const raw: unknown = await response.json().catch(() => null);
+    if (typeof raw !== "object" || raw === null || !("upcoming" in raw))
+      return null;
+    return typeof raw.upcoming === "number" ? raw.upcoming : null;
+  } catch {
+    return null;
+  }
+}
+
+export const intervalsOffQuestion = (n: number): string =>
+  `Remove the ${n === 1 ? "upcoming planned Workout" : `${n} upcoming planned Workouts`} btc put on intervals.icu? Past ones stay.`;
+
+export async function removeSentDays(
+  fetcher: typeof fetch,
+  token: string | null,
+  tz: number,
+): Promise<SendResult> {
+  if (!token) return { text: "Not removed. Sign in required.", failed: true };
+  let response: Response;
+  try {
+    response = await fetcher(`/api/intervals-calendar?tz=${tz}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  } catch {
+    return { text: "Not removed. btc could not be reached.", failed: true };
+  }
+  const raw: unknown = await response.json().catch(() => null);
+  const body: { removed?: unknown; error?: unknown } =
+    typeof raw === "object" && raw !== null ? raw : {};
+  if (response.ok && typeof body.removed === "number") {
+    const n = body.removed;
+    return {
+      text: `Removed ${n} planned ${n === 1 ? "Workout" : "Workouts"} from intervals.icu.`,
+      failed: false,
+    };
+  }
+  if (typeof body.error === "string" && body.error)
+    return { text: `Not removed. ${body.error}`, failed: true };
+  return {
+    text: `Not removed. btc answered HTTP ${response.status}.`,
+    failed: true,
+  };
+}
+
+export interface OffSteps {
+  count: () => Promise<number | null>;
+  ask: (n: number) => Promise<boolean>;
+  remove: () => Promise<SendResult>;
+}
+
 export async function turnIntervalsCalendar(
   on: boolean,
   save: (on: boolean) => Promise<void>,
   send: () => Promise<SendResult>,
+  off?: OffSteps,
 ): Promise<{ on: boolean; result: SendResult | null }> {
+  let removing = false;
+  if (!on && off) {
+    const n = await off.count();
+    if (n === null)
+      return {
+        on: true,
+        result: {
+          text: "Still on. btc could not be reached. Try again.",
+          failed: true,
+        },
+      };
+    if (n > 0) {
+      if (!(await off.ask(n))) return { on: true, result: null };
+      removing = true;
+    }
+  }
   try {
     await save(on);
   } catch (e) {
     return {
-      on: false,
+      on: removing,
       result: {
         text:
           e instanceof Error && e.message
@@ -69,7 +149,8 @@ export async function turnIntervalsCalendar(
       },
     };
   }
-  if (!on) return { on: false, result: null };
+  if (!on)
+    return { on: false, result: removing && off ? await off.remove() : null };
   return { on: true, result: await send() };
 }
 
@@ -78,11 +159,13 @@ export function IntervalsCalendarSwitch({
   on,
   onSave,
   send,
+  off,
 }: {
   connected: boolean;
   on: boolean;
   onSave: (on: boolean) => Promise<void>;
   send: () => Promise<SendResult>;
+  off?: OffSteps;
 }) {
   const [shown, setShown] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -92,7 +175,7 @@ export function IntervalsCalendarSwitch({
     setShown(next);
     setBusy(true);
     setResult(null);
-    const turned = await turnIntervalsCalendar(next, onSave, send);
+    const turned = await turnIntervalsCalendar(next, onSave, send, off);
     setShown(null);
     setResult(turned.result);
     setBusy(false);

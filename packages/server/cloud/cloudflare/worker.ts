@@ -429,7 +429,7 @@ const routes: Record<
         {
           auth: clerkAuth(secretKey),
           crypto: env.TOKEN_KEYS ? tokenCrypto(env.TOKEN_KEYS) : undefined,
-          settings: neonSettingsDb(databaseUrl),
+          settings: neonRideSettingsDb(databaseUrl),
           plans: neonPlanRecordsDb(databaseUrl),
           rides: neonRideRecordsDb(databaseUrl),
           fetch: (input, init) => fetch(input, init),

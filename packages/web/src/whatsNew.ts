@@ -9,9 +9,16 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "10ea3eebf24b9ff550d68eef3bd90ba70b6484798be5dcbe29116aa067246aa0";
+  "96677df791a4642c42a3b5c0670c23bd11613a8e74945ca1f591ccb8309fc5b7";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "intervals-calendar",
+    date: "2027-01-02",
+    kind: "feature",
+    title: "Planned Workouts on intervals.icu",
+    text: "Turn it on in Settings, Connections.",
+  },
   {
     id: "calendar-dated-days",
     date: "2027-01-01",
