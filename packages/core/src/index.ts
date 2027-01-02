@@ -284,6 +284,7 @@ export {
   type TrackEnd,
   targetPower,
 } from "./ride.js";
+export * from "./rideBlocks.js";
 export * from "./rideDeletion.js";
 export * from "./rideFacts.js";
 export {
