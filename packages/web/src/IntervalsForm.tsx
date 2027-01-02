@@ -2,10 +2,28 @@ import type { FtpResult, IntervalsCredentials } from "@turbo/core";
 import { type FormEvent, useState } from "react";
 import { Button } from "./components.js";
 
+export async function saveIntervalsDetails(
+  saveOnDevice: () => Promise<FtpResult>,
+  saveToAccount: (() => Promise<string | null>) | null,
+): Promise<{ text: string; failed: boolean; retry: boolean }> {
+  const result = await saveOnDevice();
+  if (!result.ok) return { text: result.message, failed: true, retry: false };
+  const problem = saveToAccount ? await saveToAccount() : null;
+  if (problem !== null)
+    return {
+      text: `Not saved to your account. ${problem}`,
+      failed: true,
+      retry: true,
+    };
+  return { text: "Saved.", failed: false, retry: false };
+}
+
 export function IntervalsForm({
   credentials,
   onSave,
+  toAccount = null,
 }: {
+  toAccount?: (() => Promise<string | null>) | null;
   credentials: IntervalsCredentials | null;
   onSave: (athleteId: string, apiKey: string) => Promise<FtpResult>;
 }) {
@@ -14,16 +32,20 @@ export function IntervalsForm({
   const [message, setMessage] = useState<{
     text: string;
     failed: boolean;
+    retry: boolean;
   } | null>(null);
 
+  const run = async () => {
+    setMessage(
+      await saveIntervalsDetails(
+        () => onSave(athleteId, apiKey),
+        toAccount ?? null,
+      ),
+    );
+  };
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const result = await onSave(athleteId, apiKey);
-    setMessage(
-      result.ok
-        ? { text: "Saved.", failed: false }
-        : { text: result.message, failed: true },
-    );
+    await run();
   };
 
   return (
@@ -68,6 +90,11 @@ export function IntervalsForm({
           >
             {message.text}
           </span>
+        ) : null}
+        {message?.retry ? (
+          <Button type="button" onClick={() => void run()}>
+            Try again
+          </Button>
         ) : null}
       </div>
     </form>

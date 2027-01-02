@@ -153,6 +153,34 @@ const refusalReason = (body: unknown): string => {
   return CONNECTION_REFUSED;
 };
 
+export async function putIntervalsConnection(
+  fetcher: typeof fetch,
+  token: string | null,
+  intervals: { readonly athleteId: string; readonly apiKey: string } | null,
+  at: number,
+): Promise<string | null> {
+  if (token === null) return "Sign in required.";
+  let response: Response;
+  try {
+    response = await fetcher(ENDPOINT, {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ key: "intervals", value: intervals, at }),
+    });
+  } catch {
+    return CONNECTION_NOT_SAVED;
+  }
+  if (response.ok) return null;
+  if (response.status < 500 && response.status !== 429) {
+    const body: unknown = await response.json().catch(() => null);
+    return refusalReason(body);
+  }
+  return CONNECTION_NOT_SAVED;
+}
+
 export interface SettingsSyncController {
   readonly store: LibraryStore;
   trigger(fresh?: boolean): void;
