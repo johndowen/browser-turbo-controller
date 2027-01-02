@@ -406,6 +406,18 @@ const readSent = (v: unknown): { ok: boolean; at: number } | null => {
   return typeof ok === "boolean" && typeof at === "number" ? { ok, at } : null;
 };
 
+const writeSent = async (
+  sql: Sql,
+  userId: string,
+  dates: readonly string[],
+  sent: { readonly ok: boolean; readonly at: number },
+) => {
+  await sql`
+    update rider_plan_records
+    set sent = ${JSON.stringify({ ok: sent.ok, at: sent.at })}::jsonb
+    where user_id = ${userId} and date = any(${dates}::text[])`;
+};
+
 export const neonPlanRecordsDb = (
   url: string,
   sql: Sql = neon(url),
@@ -437,10 +449,7 @@ export const neonPlanRecordsDb = (
     async markSent(userId, dates, sent) {
       if (dates.length === 0) return;
       await ready();
-      await sql`
-        update rider_plan_records
-        set sent = ${JSON.stringify({ ok: sent.ok, at: sent.at })}::jsonb
-        where user_id = ${userId} and date = any(${dates}::text[])`;
+      await writeSent(sql, userId, dates, sent);
     },
     async put(userId, row) {
       await ready();
@@ -555,10 +564,7 @@ export const neonAiPlansDb = (url: string, sql: Sql = neon(url)): AiPlansDb => {
     async markSent(userId, dates, sent) {
       if (dates.length === 0) return;
       await ready();
-      await sql`
-        update rider_plan_records
-        set sent = ${JSON.stringify({ ok: sent.ok, at: sent.at })}::jsonb
-        where user_id = ${userId} and date = any(${dates}::text[])`;
+      await writeSent(sql, userId, dates, sent);
     },
     async changeMade(userId, clientId, date, row) {
       await ready();
