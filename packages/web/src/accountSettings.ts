@@ -38,6 +38,7 @@ export const ACCOUNT_SETTINGS = [
   "peakOfferDeclined",
   "rideDebrief",
   "aiToolsAdd",
+  "intervalsCalendar",
   "whatsNewSeen",
   "genre",
   "coach",
