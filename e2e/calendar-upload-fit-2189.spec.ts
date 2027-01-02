@@ -11,8 +11,8 @@ const seed = {
   name: "Seed ride",
   lines: ["{}"],
 };
-const hosts = async (_page: Page, y: number, m: number, d: number) =>
-  _page
+const hosts = async (page: Page, y: number, m: number, d: number) =>
+  page
     .locator(
       `.calendar-day[data-date="${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}"]`,
     )
