@@ -469,7 +469,7 @@ export const neonPlanRecordsDb = (
           and not o.rider_changed and o.date >= ${from}
           and not (o.date = any(${skip}::text[]))
         returning o.date`;
-      return rows.length;
+      return rows.map((r) => String(r.date));
     },
   };
 };

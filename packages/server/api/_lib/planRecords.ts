@@ -1,4 +1,7 @@
 import type { Auth } from "./auth.js";
+import { sendPlanChange } from "./intervalsCalendar.js";
+import type { SettingsDb } from "./settings.js";
+import type { TokenCrypto } from "./tokenCrypto.js";
 import { MAX_FUTURE_MS, MAX_TEXT_BYTES, type Reply } from "./workouts.js";
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -29,7 +32,7 @@ export interface PlanRestDb {
     date: string,
     from: string,
     skip: readonly string[],
-  ): Promise<number>;
+  ): Promise<readonly string[]>;
 }
 export interface PlanRidesDb {
   listRange(
@@ -53,6 +56,10 @@ export async function handlePlanRecords(
     auth: Auth;
     db: PlanRecordsDb & Partial<PlanRestDb>;
     rides?: PlanRidesDb;
+    settings?: Pick<SettingsDb, "allSettings">;
+    crypto?: TokenCrypto;
+    fetch?: typeof fetch;
+    later?: (p: Promise<unknown>) => void;
   },
 ): Promise<Reply> {
   const token = /^Bearer (.+)$/.exec(request.authorization ?? "")?.[1];
@@ -60,6 +67,40 @@ export async function handlePlanRecords(
   const identity = await deps.auth.verify(token);
   if (!identity) return refused;
   const { userId } = identity;
+  const today = new Date(request.now).toISOString().slice(0, 10);
+  const send = async (
+    put: { date: string; name: string; text: string }[],
+    remove: string[],
+  ) => {
+    const { settings, fetch: f, later } = deps;
+    if (!settings || !f || !later) return;
+    try {
+      const dayStart = Date.parse(`${today}T00:00:00Z`);
+      const ridden =
+        deps.rides &&
+        (put.some((p) => p.date === today) || remove.includes(today))
+          ? (
+              await deps.rides.listRange(
+                userId,
+                dayStart,
+                dayStart + 86_400_000,
+              )
+            ).some((r) => !r.deleted)
+          : false;
+      const keep = (d: string) => d >= today && !(ridden && d === today);
+      later(
+        sendPlanChange(
+          { settings, crypto: deps.crypto, fetch: f, now: request.now, userId },
+          {
+            put: put.filter((p) => keep(p.date)),
+            remove: remove.filter(keep),
+          },
+        ),
+      );
+    } catch {
+      return;
+    }
+  };
   try {
     const plan = request.query.plan;
     if (
@@ -68,15 +109,15 @@ export async function handlePlanRecords(
     ) {
       if (!DATE.test(plan))
         return { status: 400, body: { error: "Bad Plan." } };
-      const today = new Date(request.now).toISOString().slice(0, 10);
       const dayStart = Date.parse(`${today}T00:00:00Z`);
       const ridden = deps.rides
         ? await deps.rides.listRange(userId, dayStart, dayStart + 86_400_000)
         : [];
       const skip = ridden.some((r) => !r.deleted) ? [today] : [];
       if (request.method === "DELETE") {
-        const removed =
-          (await deps.db.removePlanRest?.(userId, plan, today, skip)) ?? 0;
+        const gone = await deps.db.removePlanRest?.(userId, plan, today, skip);
+        const removed = gone?.length ?? 0;
+        if (gone) await send([], [...gone]);
         return { status: 200, body: { ok: true, removed } };
       }
       const found = await deps.db.planRest?.(userId, plan, today, skip);
@@ -91,6 +132,7 @@ export async function handlePlanRecords(
       if (id === undefined || !DATE.test(id))
         return { status: 400, body: { error: "Bad Plan." } };
       await deps.db.remove(userId, id);
+      await send([], [id]);
       return { status: 200, body: { ok: true } };
     }
     if (request.method !== "PUT")
@@ -114,6 +156,7 @@ export async function handlePlanRecords(
     if (at > request.now + MAX_FUTURE_MS)
       return { status: 422, body: { error: "That time is in the future." } };
     await deps.db.put(userId, { date, name, text, load, at });
+    await send([{ date, name, text }], []);
     return { status: 200, body: { ok: true } };
   } catch {
     return { status: 503, body: { error: "The store is unavailable." } };
