@@ -49,6 +49,7 @@ import {
 import { todayText } from "./SetupFlow.js";
 import { SpotifyConnection } from "./SpotifyConnection.js";
 import { SyncIntervals } from "./SyncIntervals.js";
+import { putIntervalsConnection } from "./settingsSync.js";
 import {
   browserSpotifyLink,
   localStorageMusicSourceStore,
@@ -246,6 +247,13 @@ export function SettingsScreen({
     getSyncStatuses,
   ).settings;
   const arrival = settingsArrival(who, syncStatus);
+  const putIntervalsToAccount = async () =>
+    putIntervalsConnection(
+      fetch,
+      who.state === "ready" ? await who.auth.token() : null,
+      library.intervalsCredentials,
+      Date.now(),
+    );
   const settingsLoading = arrival === "loading";
   const settingsFailed = arrival === "failed";
   const [account] = useState(() => {
@@ -364,6 +372,11 @@ export function SettingsScreen({
                 you finish to it; Import brings Outdoor Rides in from it.
               </p>
               <IntervalsForm
+                toAccount={
+                  who.state === "ready" && who.auth.user()
+                    ? putIntervalsToAccount
+                    : null
+                }
                 credentials={library.intervalsCredentials}
                 onSave={async (athleteId, apiKey) => {
                   const result = await library.setIntervalsCredentials(
@@ -376,6 +389,7 @@ export function SettingsScreen({
               />
               {who.state === "ready" && who.auth.user() ? (
                 <IntervalsCalendarSwitch
+                  connect={putIntervalsToAccount}
                   connected={Boolean(library.intervalsCredentials)}
                   on={intervalsCalendarOn(accountRider?.values)}
                   onSave={

@@ -118,7 +118,16 @@ export async function turnIntervalsCalendar(
   save: (on: boolean) => Promise<void>,
   send: () => Promise<SendResult>,
   off?: OffSteps,
+  connect?: () => Promise<string | null>,
 ): Promise<{ on: boolean; result: SendResult | null }> {
+  if (on && connect) {
+    const problem = await connect();
+    if (problem !== null)
+      return {
+        on: false,
+        result: { text: `Still off. ${problem}`, failed: true },
+      };
+  }
   let removing = false;
   if (!on && off) {
     const n = await off.count();
@@ -160,7 +169,9 @@ export function IntervalsCalendarSwitch({
   onSave,
   send,
   off,
+  connect,
 }: {
+  connect?: () => Promise<string | null>;
   connected: boolean;
   on: boolean;
   onSave: (on: boolean) => Promise<void>;
@@ -175,7 +186,13 @@ export function IntervalsCalendarSwitch({
     setShown(next);
     setBusy(true);
     setResult(null);
-    const turned = await turnIntervalsCalendar(next, onSave, send, off);
+    const turned = await turnIntervalsCalendar(
+      next,
+      onSave,
+      send,
+      off,
+      connect,
+    );
     setShown(null);
     setResult(turned.result);
     setBusy(false);
