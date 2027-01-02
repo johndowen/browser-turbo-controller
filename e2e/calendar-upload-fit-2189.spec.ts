@@ -11,24 +11,11 @@ const seed = {
   name: "Seed ride",
   lines: ["{}"],
 };
-const dayOf = (page: Page, y: number, m: number, d: number) =>
-  page.evaluate(
-    ({ yy, mm, dd }) =>
-      new Date(yy, mm, dd).toLocaleDateString(undefined, {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-      }),
-    { yy: y, mm: m, dd: d },
-  );
-const hosts = async (page: Page, y: number, m: number, d: number) =>
-  page
-    .locator(".calendar-day")
-    .filter({
-      has: page
-        .locator(".calendar-day-name, .ride-card-when")
-        .getByText(await dayOf(page, y, m, d)),
-    })
+const hosts = async (_page: Page, y: number, m: number, d: number) =>
+  _page
+    .locator(
+      `.calendar-day[data-date="${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}"]`,
+    )
     .locator(".ride-menu-host");
 
 const open = async (page: Page, width: number) => {

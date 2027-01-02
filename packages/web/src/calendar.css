@@ -633,14 +633,11 @@ html:has(.calendar-weeks) {
   font-size: var(--text-day-number);
   font-weight: 700;
 }
-.calendar-row__date--today .calendar-row__number {
-  display: grid;
-  place-items: center;
-  min-width: 2em;
-  min-height: 2em;
-  border-radius: var(--radius-pill);
-  background: var(--color-accent);
-  color: var(--color-on-accent);
+.calendar-row--today {
+  background: var(--color-highlight);
+}
+.calendar-row--today .calendar-phone-ride {
+  background: transparent;
 }
 .calendar-row__facts {
   font-size: var(--text-row-facts);
