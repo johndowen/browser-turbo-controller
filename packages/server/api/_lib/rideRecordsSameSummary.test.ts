@@ -1,10 +1,17 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { gzipSync } from "node:zlib";
 import {
   createDataEngine,
   memoryDeviceStore,
 } from "../../../core/src/dataEngine.js";
+import {
+  memoryRideFileStore,
+  Ride,
+  simulatedTurbo,
+} from "../../../core/src/index.js";
 import type { Auth } from "./auth.js";
+import { rideTools } from "./mcpRides.js";
 import {
   handleRideRecords,
   type RideRecord,
@@ -173,4 +180,240 @@ test("2348-S3 a Ride is stored with its metres climbed, and a bad figure is refu
   const c = account();
   await c.call("PUT", ride);
   assert.equal("climbMeters" in stored(c), false);
+});
+
+const T2480 = Date.UTC(2026, 11, 1, 8);
+const lines2480 = (() => {
+  const store = memoryRideFileStore();
+  let now = T2480;
+  const turbo = simulatedTurbo();
+  const started = Ride.start({
+    id: "r1",
+    name: "Ramp",
+    ftp: 200,
+    turbo,
+    heartRateStrap: null,
+    text: "-10s ramp 40-70%\n-5s 100%\n-5s 50%",
+    clock: { now: () => now },
+    file: store.file("r1"),
+  });
+  if (!started.ok) throw new Error(started.message);
+  turbo.setPedalling(true);
+  turbo.setPower(80);
+  started.ride.tick();
+  const ps = [
+    80, 86, 92, 98, 104, 110, 116, 122, 128, 134, 190, 190, 190, 190, 190, 100,
+    100, 100, 100, 100, 120, 120, 130, 130, 120,
+  ];
+  for (const w of ps) {
+    now += 1000;
+    turbo.setPower(w);
+    started.ride.tick();
+  }
+  started.ride.finish();
+  return store.read("r1");
+})();
+const S2480 = {
+  name: "Ramp",
+  startedAt: T2480,
+  durationSeconds: 25,
+  load: 5,
+  loadSource: "power",
+  plannedLoad: 4,
+  outdoor: false,
+  averagePower: 110,
+  averageHeartRate: null,
+  distanceMeters: null,
+  powerGraph: [{ percentOfFtp: 55, zone: 1 }],
+};
+const blocks2480 = [
+  { seconds: 10, fromPercent: 40, toPercent: 67 },
+  { seconds: 5, fromPercent: 95, toPercent: 95 },
+  { seconds: 5, fromPercent: 50, toPercent: 50 },
+  { seconds: 5, fromPercent: 62, toPercent: 62 },
+];
+const body2480 = async (over: Record<string, unknown> = {}) => ({
+  id: "r1",
+  startedAt: T2480,
+  durationSeconds: 25,
+  load: 5,
+  source: "recorded",
+  name: "Ramp",
+  lines: await lines2480,
+  summary: S2480,
+  ...over,
+});
+const put2480 = (
+  rows: Map<string, RideRecord>,
+  files: Map<string, Uint8Array>,
+  body: unknown,
+  puts?: { n: number },
+) => {
+  const db: RideRecordsDb = {
+    listRecords: async () => [...rows.values()],
+    getRecord: async (_u, id) => rows.get(id) ?? null,
+    putRecord: async (_u, row) => {
+      if (puts) puts.n += 1;
+      rows.set(row.id, row);
+    },
+  };
+  const blobs: RideBlobs = {
+    put: async (p, d) => void files.set(p, d),
+    get: async (p) => files.get(p) ?? null,
+    list: async () => [],
+    remove: async () => undefined,
+  };
+  return handleRideRecords(
+    {
+      method: "PUT",
+      authorization: "Bearer a",
+      query: {},
+      body,
+      now: T2480 + 3_600_000,
+    },
+    { auth, db, blobs },
+  );
+};
+
+test("2480-S1 an uploaded indoor Ride keeps its blocks in the summary and the AI answers carry none", async () => {
+  const rows = new Map<string, RideRecord>();
+  const reply = await put2480(rows, new Map(), await body2480());
+  assert.deepEqual(reply, { status: 200, body: { ok: true, version: 1 } });
+  assert.deepEqual(rows.get("r1")?.summary, {
+    ...S2480,
+    blocks: blocks2480,
+  });
+  const tools = rideTools({
+    listRange: async () => [...rows.values()],
+    getRecord: async (_u, id) => rows.get(id) ?? null,
+  });
+  const run = (n: string, a: Record<string, unknown>) =>
+    tools.find((t) => t.name === n)?.run({ userId: "u1" }, a);
+  const got = await run("get_ride_summary", { id: "r1" });
+  const list = await run("list_rides", {
+    from: "2026-12-01",
+    to: "2026-12-01",
+  });
+  assert.deepEqual(got, {
+    ok: true,
+    value: {
+      id: "r1",
+      name: "Ramp",
+      startedAt: "2026-12-01T08:00:00.000Z",
+      durationSeconds: 25,
+      load: 5,
+      outdoor: false,
+      distanceMeters: null,
+      averageSpeedKmPerHour: null,
+      caloriesKcalEstimate: 3,
+      climbMeters: null,
+      averagePower: 110,
+      averageHeartRate: null,
+      powerGraph: [{ percentOfFtp: 55, zone: 1 }],
+    },
+  });
+  assert.deepEqual(list, {
+    ok: true,
+    value: {
+      rides: [
+        {
+          id: "r1",
+          name: "Ramp",
+          startedAt: "2026-12-01T08:00:00.000Z",
+          durationSeconds: 25,
+          load: 5,
+          outdoor: false,
+          distanceMeters: null,
+          averageSpeedKmPerHour: null,
+          caloriesKcalEstimate: 3,
+          climbMeters: null,
+        },
+      ],
+      next: null,
+    },
+  });
+});
+
+test("2480-S2 bad blocks are refused, the device's blocks are never kept", async () => {
+  const one = { seconds: 1, fromPercent: 50, toPercent: 50 };
+  const bad: unknown[] = [
+    Array.from({ length: 401 }, () => one),
+    "blocks",
+    [{ ...one, seconds: 0 }],
+    [{ ...one, fromPercent: "50" }],
+    [{ seconds: 1, fromPercent: 50 }],
+  ];
+  for (const x of bad) {
+    const rows = new Map<string, RideRecord>();
+    const reply = await put2480(
+      rows,
+      new Map(),
+      await body2480({ lines: ['{"ts":1}'], summary: { ...S2480, blocks: x } }),
+    );
+    assert.deepEqual(reply, { status: 400, body: { error: "Bad Ride." } });
+    assert.equal(rows.size, 0);
+  }
+  const rows = new Map<string, RideRecord>();
+  const ok = await put2480(
+    rows,
+    new Map(),
+    await body2480({
+      lines: ['{"ts":1}'],
+      summary: { ...S2480, blocks: Array.from({ length: 400 }, () => one) },
+    }),
+  );
+  assert.deepEqual(ok, { status: 200, body: { ok: true, version: 1 } });
+  assert.deepEqual(rows.get("r1")?.summary, S2480);
+  const rows2 = new Map<string, RideRecord>();
+  await put2480(
+    rows2,
+    new Map(),
+    await body2480({ summary: { ...S2480, blocks: [one] } }),
+  );
+  assert.deepEqual(rows2.get("r1")?.summary, { ...S2480, blocks: blocks2480 });
+});
+
+test("2480-S3 a Ride stored without blocks gets them on the next push, once", async () => {
+  const pointer = "rides/u1/r1.records.json.gz";
+  const rows = new Map<string, RideRecord>([
+    [
+      "r1",
+      {
+        id: "r1",
+        startedAt: T2480,
+        durationSeconds: 25,
+        load: 5,
+        source: "recorded",
+        name: "Ramp",
+        summary: S2480,
+        version: 1,
+        deleted: false,
+        pointer,
+        seq: 1,
+      },
+    ],
+  ]);
+  const files = new Map<string, Uint8Array>([
+    [pointer, gzipSync(JSON.stringify(await lines2480))],
+  ]);
+  const puts = { n: 0 };
+  const second = await put2480(rows, files, await body2480(), puts);
+  assert.deepEqual(second, { status: 200, body: { ok: true, version: 2 } });
+  assert.equal(puts.n, 1);
+  assert.deepEqual(rows.get("r1"), {
+    id: "r1",
+    startedAt: T2480,
+    durationSeconds: 25,
+    load: 5,
+    source: "recorded",
+    name: "Ramp",
+    summary: { ...S2480, blocks: blocks2480 },
+    version: 2,
+    deleted: false,
+    pointer,
+    seq: 2,
+  });
+  const third = await put2480(rows, files, await body2480(), puts);
+  assert.deepEqual(third, { status: 200, body: { ok: true, version: 2 } });
+  assert.equal(puts.n, 1);
 });

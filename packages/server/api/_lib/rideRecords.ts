@@ -4,6 +4,7 @@ import {
   analyseRide,
   listRides,
   readOutdoorRide,
+  rideBlocks,
   routeShape,
 } from "@turbo/core";
 import type { Auth } from "./auth.js";
@@ -131,6 +132,36 @@ const keep = (s: unknown) => {
       zone: p.zone,
     })),
   };
+};
+
+const validBlocks = (b: unknown): boolean =>
+  b === undefined ||
+  (Array.isArray(b) &&
+    b.length <= 400 &&
+    b.every((x) => {
+      if (typeof x !== "object" || x === null) return false;
+      const o: { [k: string]: unknown } = x;
+      return (
+        typeof o.seconds === "number" &&
+        Number.isFinite(o.seconds) &&
+        o.seconds > 0 &&
+        typeof o.fromPercent === "number" &&
+        Number.isFinite(o.fromPercent) &&
+        typeof o.toPercent === "number" &&
+        Number.isFinite(o.toPercent)
+      );
+    }));
+
+const withBlocks = <S extends object | null>(
+  summary: S,
+  lines: readonly string[],
+): S => {
+  if (summary === null) return summary;
+  let blocks: unknown = null;
+  try {
+    blocks = rideBlocks(lines);
+  } catch {}
+  return Array.isArray(blocks) ? { ...summary, blocks } : summary;
 };
 
 const withShape = <S extends object | null>(
@@ -867,7 +898,12 @@ export async function handleRideRecords(
       !Array.isArray(lines) ||
       lines.length > MAX_RIDE_LINES ||
       !lines.every((l) => typeof l === "string") ||
-      !validSummary(summary)
+      !validSummary(summary) ||
+      !validBlocks(
+        typeof summary === "object" && summary !== null && "blocks" in summary
+          ? summary.blocks
+          : undefined,
+      )
     )
       return { status: 400, body: { error: "Bad Ride." } };
     if (startedAt > request.now + MAX_FUTURE_MS)
@@ -883,7 +919,7 @@ export async function handleRideRecords(
       route.length > 0 && !sentLines.some(routeLineOf)
         ? [...sentLines, ...route]
         : sentLines;
-    const keptSummary = withShape(keep(summary), kept);
+    const keptSummary = withBlocks(withShape(keep(summary), kept), kept);
     const data = gzipSync(JSON.stringify(kept));
     const old = held && (await deps.blobs.get(pointer));
     const same =
