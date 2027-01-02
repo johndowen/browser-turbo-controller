@@ -802,13 +802,14 @@ export function CalendarView({
                     sourcePlans.some(unknown) || savedPlans.some(unknown)
                       ? undefined
                       : (forecast ?? shownProjected?.fitness);
+                  const riddenSoFar = shownPlan?.riddenLoad ?? shownLoad;
                   return [
                     formatDuration(shownDuration),
                     ...(pending
                       ? []
                       : [
                           left > 0
-                            ? `Load ${Math.round(shownPlan?.riddenLoad ?? shownLoad)} of ${Math.round((shownPlan?.riddenLoad ?? shownLoad) + left)}`
+                            ? `Load ${Math.round(riddenSoFar)} of ${Math.round(riddenSoFar + left)}`
                             : `Load ${Math.round(shownLoad)}`,
                         ]),
                     ...(fit !== undefined && !pending
