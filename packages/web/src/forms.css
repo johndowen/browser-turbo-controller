@@ -217,3 +217,8 @@ input[type="checkbox"] {
   min-height: 44px;
   touch-action: manipulation;
 }
+.settings__switch {
+  display: block;
+  min-height: 44px;
+  margin: var(--space-2) 0;
+}

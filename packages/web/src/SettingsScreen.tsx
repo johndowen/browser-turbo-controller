@@ -28,6 +28,12 @@ import {
   setCrashReportsEnabled,
 } from "./errorReporting.js";
 import { ImportFit } from "./ImportFit.js";
+import {
+  IntervalsCalendarSwitch,
+  intervalsCalendarOn,
+  intervalsCalendarSave,
+  sendPlannedDays,
+} from "./IntervalsCalendar.js";
 import { IntervalsForm } from "./IntervalsForm.js";
 import { PrivacyStatement } from "./PrivacyStatement.js";
 import { type AccountRider, RiderForm } from "./RiderForm.js";
@@ -365,6 +371,22 @@ export function SettingsScreen({
                   return result;
                 }}
               />
+              {who.state === "ready" && who.auth.user() ? (
+                <IntervalsCalendarSwitch
+                  connected={Boolean(library.intervalsCredentials)}
+                  on={intervalsCalendarOn(accountRider?.values)}
+                  onSave={
+                    intervalsCalendarSave(accountRider) ?? (async () => {})
+                  }
+                  send={async () =>
+                    sendPlannedDays(
+                      fetch,
+                      await who.auth.token(),
+                      new Date().getTimezoneOffset(),
+                    )
+                  }
+                />
+              ) : null}
               {commands && library.intervalsCredentials ? (
                 <SyncIntervals
                   commands={commands}
