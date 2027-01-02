@@ -9,7 +9,7 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "7bde3d34c416e1acb52eb82c5275f214bc58dfa1acd55472b33a5eab6b350318";
+  "49a1250b709d75a35e9483f8d151f8a6fc94fbf25012bb4a221bac7c3382a3f0";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
   {

@@ -247,6 +247,13 @@ export function SettingsScreen({
     getSyncStatuses,
   ).settings;
   const arrival = settingsArrival(who, syncStatus);
+  const putIntervalsToAccount = async () =>
+    putIntervalsConnection(
+      fetch,
+      who.state === "ready" ? await who.auth.token() : null,
+      library.intervalsCredentials,
+      Date.now(),
+    );
   const settingsLoading = arrival === "loading";
   const settingsFailed = arrival === "failed";
   const [account] = useState(() => {
@@ -367,13 +374,7 @@ export function SettingsScreen({
               <IntervalsForm
                 toAccount={
                   who.state === "ready" && who.auth.user()
-                    ? async () =>
-                        putIntervalsConnection(
-                          fetch,
-                          await who.auth.token(),
-                          library.intervalsCredentials,
-                          Date.now(),
-                        )
+                    ? putIntervalsToAccount
                     : null
                 }
                 credentials={library.intervalsCredentials}
@@ -388,14 +389,7 @@ export function SettingsScreen({
               />
               {who.state === "ready" && who.auth.user() ? (
                 <IntervalsCalendarSwitch
-                  connect={async () =>
-                    putIntervalsConnection(
-                      fetch,
-                      await who.auth.token(),
-                      library.intervalsCredentials,
-                      Date.now(),
-                    )
-                  }
+                  connect={putIntervalsToAccount}
                   connected={Boolean(library.intervalsCredentials)}
                   on={intervalsCalendarOn(accountRider?.values)}
                   onSave={

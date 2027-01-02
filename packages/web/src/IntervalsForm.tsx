@@ -37,10 +37,7 @@ export function IntervalsForm({
 
   const run = async () => {
     setMessage(
-      await saveIntervalsDetails(
-        () => onSave(athleteId, apiKey),
-        toAccount ?? null,
-      ),
+      await saveIntervalsDetails(() => onSave(athleteId, apiKey), toAccount),
     );
   };
   const submit = async (e: FormEvent) => {
