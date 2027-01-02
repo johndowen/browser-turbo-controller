@@ -295,6 +295,31 @@ export const neonRideRecordsDb = (
         where user_id = ${userId} and id = ${id}`;
       return rows[0] ? toRow(rows[0]) : null;
     },
+    async listLackingBlocks(userId, limit) {
+      await upgradedSummary();
+      const rows = await sql`
+        select id, version from rider_ride_records
+        where user_id = ${userId} and not deleted
+        and jsonb_typeof(summary) = 'object' and summary -> 'blocks' is null
+        order by started_at desc limit ${limit}`;
+      return rows.map((r) => ({
+        id: String(r.id),
+        version: Number(r.version),
+      }));
+    },
+    async addBlocks(userId, id, version, blocks) {
+      await upgradedSummary();
+      const rows = await sql`
+        update rider_ride_records
+        set summary = summary || jsonb_build_object('blocks', ${JSON.stringify(blocks)}::jsonb),
+          version = version + 1,
+          seq = (select coalesce(max(seq), 0) + 1 from rider_ride_records where user_id = ${userId})
+        where user_id = ${userId} and id = ${id} and version = ${version}
+        and not deleted and jsonb_typeof(summary) = 'object'
+        and summary -> 'blocks' is null
+        returning id`;
+      return rows.length === 1;
+    },
     async putRecord(userId, row) {
       await upgradedSummary();
       await sql`

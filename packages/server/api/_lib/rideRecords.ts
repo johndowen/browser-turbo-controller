@@ -3,6 +3,7 @@ import {
   type Analysis,
   analyseRide,
   listRides,
+  type RideBlock,
   readOutdoorRide,
   rideBlocks,
   routeShape,
@@ -44,6 +45,8 @@ export interface RideRecord {
   readonly pointer: string;
   readonly seq?: number;
 }
+const MAX_BLOCKS = 400;
+
 export interface RideRecordsDb {
   listRecords(userId: string): Promise<RideRecord[]>;
   listRange?(userId: string, from: number, to: number): Promise<RideRecord[]>;
@@ -58,6 +61,16 @@ export interface RideRecordsDb {
   ): Promise<RideRecord[]>;
   getRecord(userId: string, id: string): Promise<RideRecord | null>;
   putRecord(userId: string, row: RideRecord): Promise<void>;
+  listLackingBlocks?(
+    userId: string,
+    limit: number,
+  ): Promise<{ id: string; version: number }[]>;
+  addBlocks?(
+    userId: string,
+    id: string,
+    version: number,
+    blocks: readonly RideBlock[],
+  ): Promise<boolean>;
 }
 
 const refused = { status: 401, body: { error: "Sign in required." } };
@@ -137,7 +150,7 @@ const keep = (s: unknown) => {
 const validBlocks = (b: unknown): boolean =>
   b === undefined ||
   (Array.isArray(b) &&
-    b.length <= 400 &&
+    b.length <= MAX_BLOCKS &&
     b.every((x) => {
       if (typeof x !== "object" || x === null) return false;
       const o: { [k: string]: unknown } = x;
@@ -243,6 +256,36 @@ const needsAccountFtpEfforts = (
   r.effortsFtp !== accountFtp;
 
 const MAX_BACKFILL = 10;
+
+async function addMissingBlocks(
+  db: RideRecordsDb,
+  results: RideResultsDb | undefined,
+  userId: string,
+): Promise<void> {
+  const { listLackingBlocks, addBlocks } = db;
+  const getLines = results?.getLines;
+  if (!listLackingBlocks || !addBlocks || !results || !getLines) return;
+  let rows: { id: string; version: number }[];
+  try {
+    rows = await listLackingBlocks.call(db, userId, MAX_BACKFILL);
+  } catch {
+    return;
+  }
+  for (const row of rows) {
+    try {
+      const lines = await getLines.call(results, userId, row.id);
+      if (lines === null) continue;
+      let blocks: RideBlock[] = [];
+      if (lines.length > 0) {
+        try {
+          const made = rideBlocks(lines);
+          if (Array.isArray(made) && made.length <= MAX_BLOCKS) blocks = made;
+        } catch {}
+      }
+      await addBlocks.call(db, userId, row.id, row.version, blocks);
+    } catch {}
+  }
+}
 
 const statusOf = async (
   results: RideResultsDb,
@@ -721,6 +764,7 @@ export async function handleRideRecords(
           .filter((k) => !k.deleted && !present.has(k.pointer))
           .map((k) => k.id);
         const lacking = new Set(lackingIds);
+        await addMissingBlocks(deps.db, deps.results, userId);
         const rows = await backfillSummaries(
           deps.db,
           deps.blobs,
@@ -746,6 +790,7 @@ export async function handleRideRecords(
         };
       }
       if (request.query.id === undefined) {
+        await addMissingBlocks(deps.db, deps.results, userId);
         const rows = await backfillSummaries(
           deps.db,
           deps.blobs,
