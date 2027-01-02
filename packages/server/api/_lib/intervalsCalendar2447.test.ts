@@ -172,7 +172,7 @@ test("2447-S2 off, not connected, signed out and a wrong method are refused befo
     status: 401,
     body: { error: "Sign in required." },
   });
-  assert.deepEqual(await run(req({ method: "GET" }), c.deps), {
+  assert.deepEqual(await run(req({ method: "PATCH" }), c.deps), {
     status: 405,
     body: { error: "Not allowed." },
   });
