@@ -693,9 +693,8 @@ it("2462-S4 the newest item names the same text size in every week", () => {
 
 it("2462-S1 tokens.css has an html rule fixing the text size adjust at 100%", () => {
   const css = readFileSync(new URL("./tokens.css", import.meta.url), "utf8");
-  const line = css.split("\n").find((l) => l.trim() === "html {");
-  expect(line).toBeDefined();
-  const body = /(?:^|\n)html \{([^}]*)\}/.exec(css)?.[1] ?? "";
+  const body = /(?:^|\n)html \{([^}]*)\}/.exec(css)?.[1];
+  expect(body).toBeDefined();
   expect(body).toContain("-webkit-text-size-adjust: 100%;");
   expect(body).toContain("text-size-adjust: 100%;");
 });
