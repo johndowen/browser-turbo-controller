@@ -205,8 +205,7 @@
             "percentOfFtp": 55,
             "zone": 1
           }
-        ],
-        "routeShape": [[0, 0, 1], [1, 1, 1]]
+        ]
       }
     }
   ],
