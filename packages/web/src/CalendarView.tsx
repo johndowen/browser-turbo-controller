@@ -780,6 +780,43 @@ export function CalendarView({
                     : undefined;
                 const shownProjected = accountProjected ?? planProjected;
                 const weekEnd = w.days[6]?.date ?? w.weekStart;
+                const thisWeekFigures = (): string => {
+                  const left = w.days.reduce(
+                    (sum, d) =>
+                      d.plan && d.status === "planned" && d.date >= today
+                        ? sum + (d.plan.load ?? 0)
+                        : sum,
+                    0,
+                  );
+                  const unknown = (p: { load: number | null; date: string }) =>
+                    p.load === null && p.date >= today && p.date <= weekEnd;
+                  const forecast =
+                    accountFitness?.days && accountFitness.days.length > 0
+                      ? accountForecastDays(
+                          accountFitness.days,
+                          savedPlans,
+                          today,
+                          weekEnd,
+                        ).find((d) => d.date === weekEnd)?.fitness
+                      : undefined;
+                  const fit =
+                    sourcePlans.some(unknown) || savedPlans.some(unknown)
+                      ? undefined
+                      : (forecast ?? shownProjected?.fitness);
+                  return [
+                    formatDuration(shownDuration),
+                    ...(pending
+                      ? []
+                      : [
+                          left > 0
+                            ? `Load ${Math.round(shownLoad)} of ${Math.round(shownLoad + left)}`
+                            : `Load ${Math.round(shownLoad)}`,
+                        ]),
+                    ...(fit !== undefined && !pending
+                      ? [`Fitness ${Math.round(fit)}`]
+                      : []),
+                  ].join(" · ");
+                };
                 return (
                   <div
                     className={weekClassName(
@@ -848,52 +885,7 @@ export function CalendarView({
                         <p className="calendar-week-line">
                           <b>{comingWeekLabel(w.weekStart, weekEnd, today)}</b>
                           <span className="calendar-week-line__figures">
-                            {(() => {
-                              const left = w.days.reduce(
-                                (sum, d) =>
-                                  d.plan &&
-                                  d.status === "planned" &&
-                                  d.date >= today
-                                    ? sum + (d.plan.load ?? 0)
-                                    : sum,
-                                0,
-                              );
-                              const unknown = (p: {
-                                load: number | null;
-                                date: string;
-                              }) =>
-                                p.load === null &&
-                                p.date >= today &&
-                                p.date <= weekEnd;
-                              const forecast =
-                                accountFitness?.days &&
-                                accountFitness.days.length > 0
-                                  ? accountForecastDays(
-                                      accountFitness.days,
-                                      savedPlans,
-                                      today,
-                                      weekEnd,
-                                    ).find((d) => d.date === weekEnd)?.fitness
-                                  : undefined;
-                              const fit =
-                                sourcePlans.some(unknown) ||
-                                savedPlans.some(unknown)
-                                  ? undefined
-                                  : (forecast ?? shownProjected?.fitness);
-                              return [
-                                formatDuration(shownDuration),
-                                ...(pending
-                                  ? []
-                                  : [
-                                      left > 0
-                                        ? `Load ${Math.round(shownLoad)} of ${Math.round(shownLoad + left)}`
-                                        : `Load ${Math.round(shownLoad)}`,
-                                    ]),
-                                ...(fit !== undefined && !pending
-                                  ? [`Fitness ${Math.round(fit)}`]
-                                  : []),
-                              ].join(" · ");
-                            })()}
+                            {thisWeekFigures()}
                           </span>
                           <GoalWeekLabel weekStart={w.weekStart} />
                         </p>
