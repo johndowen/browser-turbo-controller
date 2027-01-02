@@ -205,3 +205,168 @@ describe("2450-S4 the switch", () => {
     expect(css).toMatch(/\.settings__switch\s*\{[^}]*min-height:\s*44px/);
   });
 });
+
+describe("2455-S3 counting and removing sent days", () => {
+  const rec = (answer: () => Response) => {
+    const calls: unknown[][] = [];
+    const f: typeof fetch = async (url, init) => {
+      calls.push([url, init]);
+      return answer();
+    };
+    return { f, calls };
+  };
+  it("2455-S3 counts", async () => {
+    const { f, calls } = rec(() => Response.json({ upcoming: 12 }));
+    expect(await mod?.countSentDays?.(f, "t1", -60)).toBe(12);
+    expect(calls).toEqual([
+      [
+        "/api/intervals-calendar?tz=-60",
+        { method: "GET", headers: { Authorization: "Bearer t1" } },
+      ],
+    ]);
+    const bad = rec(() => new Response("oops", { status: 500 }));
+    expect(await mod?.countSentDays?.(bad.f, "t1", 0)).toBeNull();
+    const thrown: typeof fetch = async () => {
+      throw new Error("offline");
+    };
+    expect(await mod?.countSentDays?.(thrown, "t1", 0)).toBeNull();
+    expect(await mod?.countSentDays?.(f, null, 0)).toBeNull();
+    expect(calls.length).toBe(1);
+  });
+  it("2455-S3 asks and removes", async () => {
+    expect(mod?.intervalsOffQuestion?.(12)).toBe(
+      "Remove the 12 upcoming planned Workouts btc put on intervals.icu? Past ones stay.",
+    );
+    expect(mod?.intervalsOffQuestion?.(1)).toBe(
+      "Remove the upcoming planned Workout btc put on intervals.icu? Past ones stay.",
+    );
+    const a = rec(() => Response.json({ removed: 12 }));
+    expect(await mod?.removeSentDays?.(a.f, "t1", -60)).toEqual({
+      text: "Removed 12 planned Workouts from intervals.icu.",
+      failed: false,
+    });
+    expect(a.calls).toEqual([
+      [
+        "/api/intervals-calendar?tz=-60",
+        { method: "DELETE", headers: { Authorization: "Bearer t1" } },
+      ],
+    ]);
+    const one = rec(() => Response.json({ removed: 1 }));
+    expect(await mod?.removeSentDays?.(one.f, "t1", 0)).toEqual({
+      text: "Removed 1 planned Workout from intervals.icu.",
+      failed: false,
+    });
+    const e = rec(() =>
+      Response.json(
+        { error: "intervals.icu answered HTTP 500." },
+        { status: 502 },
+      ),
+    );
+    expect(await mod?.removeSentDays?.(e.f, "t1", 0)).toEqual({
+      text: "Not removed. intervals.icu answered HTTP 500.",
+      failed: true,
+    });
+    const o = rec(() => new Response("oops", { status: 500 }));
+    expect(await mod?.removeSentDays?.(o.f, "t1", 0)).toEqual({
+      text: "Not removed. btc answered HTTP 500.",
+      failed: true,
+    });
+    const t: typeof fetch = async () => {
+      throw new Error("x");
+    };
+    expect(await mod?.removeSentDays?.(t, "t1", 0)).toEqual({
+      text: "Not removed. btc could not be reached.",
+      failed: true,
+    });
+  });
+});
+
+describe("2455-S4 turning off asks first", () => {
+  const run = async (count: number | null, ask: boolean, saveFails = false) => {
+    const rec: unknown[][] = [];
+    const removed = {
+      text: "Removed 12 planned Workouts from intervals.icu.",
+      failed: false,
+    };
+    const out = await mod?.turnIntervalsCalendar?.(
+      false,
+      async (on: boolean) => {
+        if (saveFails) throw new Error("Needs a connection to save");
+        rec.push(["save", on]);
+      },
+      async () => {
+        rec.push(["send"]);
+        return removed;
+      },
+      {
+        count: async () => {
+          rec.push(["count"]);
+          return count;
+        },
+        ask: async (n: number) => {
+          rec.push(["ask", n]);
+          return ask;
+        },
+        remove: async () => {
+          rec.push(["remove"]);
+          return removed;
+        },
+      },
+    );
+    return { out, rec };
+  };
+  it("2455-S4 cancel, confirm, none, offline, save fails", async () => {
+    expect(await run(12, false)).toEqual({
+      out: { on: true, result: null },
+      rec: [["count"], ["ask", 12]],
+    });
+    expect(await run(12, true)).toEqual({
+      out: {
+        on: false,
+        result: {
+          text: "Removed 12 planned Workouts from intervals.icu.",
+          failed: false,
+        },
+      },
+      rec: [["count"], ["ask", 12], ["save", false], ["remove"]],
+    });
+    expect(await run(0, true)).toEqual({
+      out: { on: false, result: null },
+      rec: [["count"], ["save", false]],
+    });
+    expect(await run(null, true)).toEqual({
+      out: {
+        on: true,
+        result: {
+          text: "Still on. btc could not be reached. Try again.",
+          failed: true,
+        },
+      },
+      rec: [["count"]],
+    });
+    expect(await run(12, true, true)).toEqual({
+      out: {
+        on: true,
+        result: { text: "Needs a connection to save", failed: true },
+      },
+      rec: [["count"], ["ask", 12]],
+    });
+  });
+  it("2455-S4 Settings wires the steps", () => {
+    const src = readFileSync(
+      new URL("./SettingsScreen.tsx", import.meta.url),
+      "utf8",
+    );
+    const part = src.slice(
+      src.indexOf("<IntervalsCalendarSwitch"),
+      src.indexOf("<SpotifyConnection"),
+    );
+    for (const t of [
+      "off={{",
+      "askConfirm(intervalsOffQuestion(n)",
+      "countSentDays(",
+      "removeSentDays(",
+    ])
+      expect(part).toContain(t);
+  });
+});

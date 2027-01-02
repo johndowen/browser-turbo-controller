@@ -7,6 +7,7 @@ import { handleMcp } from "./mcp.js";
 import { planAddTools, planEditTools } from "./mcpPlanAdd.js";
 import { handlePlanRecords } from "./planRecords.js";
 import { handleSettingRecords } from "./settingRecords.js";
+import type { SettingsDb } from "./settings.js";
 import { tokenCrypto } from "./tokenCrypto.js";
 
 const crypto = tokenCrypto(`1:${Buffer.alloc(32, 7).toString("base64")}`);
@@ -583,4 +584,117 @@ test("2453-S4 nothing is sent when off, unconnected or unchanged, and a failure 
     for (const x of [a, b])
       assert.ok(!x.text.includes(SECRET) && !x.text.includes("intervals"));
   }
+});
+
+test("2455-S1 GET counts and DELETE removes the upcoming days", async () => {
+  const { handleIntervalsCalendar } = await import("./intervalsCalendar.js");
+  const plans = [
+    { name: "Past", text: "-30m 60%", date: "2027-01-01" },
+    {
+      name: "Long HR",
+      text: "Steady\n-20m 140bpm\n-45m Z2 HR",
+      date: "2027-01-05",
+    },
+    { name: "Today", text: "-40m 70%", date: "2027-01-02" },
+    {
+      name: "Sweet spot",
+      text: "-10m ramp 50-75%\n\n3x\n-5m 90%\n-2m 50%",
+      date: "2027-01-03",
+    },
+  ].map((p) => ({ ...p, load: null, at: 1 }));
+  for (const ridden of [true, false]) {
+    const calls: { url: string; init: RequestInit }[] = [];
+    let puts = 0;
+    const settingsDb: SettingsDb = {
+      allSettings: async () => ({
+        intervalsCalendar: st(false),
+        intervals: conn,
+      }),
+      putSetting: async () => {
+        puts++;
+      },
+    };
+    const go = (
+      method: string,
+      authorization: string | undefined = "Bearer t1",
+    ) =>
+      handleIntervalsCalendar(
+        { method, authorization, query: { tz: "0" }, now: NOW },
+        {
+          auth: {
+            verify: async (t: string) => (t === "t1" ? { userId: "u1" } : null),
+          },
+          crypto,
+          settings: settingsDb,
+          plans: { list: async () => plans },
+          rides: {
+            listRecords: async () => [],
+            getRecord: async () => null,
+            putRecord: async () => undefined,
+            listRange: async () =>
+              ridden
+                ? [
+                    {
+                      id: "r1",
+                      startedAt: Date.parse("2027-01-02T07:00:00Z"),
+                      durationSeconds: 60,
+                      load: null,
+                      source: "btc",
+                      name: "Ride",
+                      version: 1,
+                      deleted: false,
+                      pointer: "p",
+                    },
+                  ]
+                : [],
+          },
+          fetch: async (url: unknown, init?: RequestInit) => {
+            calls.push({ url: String(url), init: init ?? {} });
+            return Response.json({});
+          },
+        },
+      );
+    const n = ridden ? 2 : 3;
+    assert.deepEqual(await go("GET"), { status: 200, body: { upcoming: n } });
+    assert.equal(calls.length, 0);
+    assert.deepEqual(await go("DELETE"), { status: 200, body: { removed: n } });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0]?.url, `${BASE}-delete`);
+    assert.equal(calls[0]?.init.method, "PUT");
+    assert.deepEqual(calls[0]?.init.headers, headers);
+    const days = ridden ? ["03", "05"] : ["02", "03", "05"];
+    assert.deepEqual(
+      JSON.parse(String(calls[0]?.init.body)),
+      days.map((d) => ({ external_id: `btc-2027-01-${d}` })),
+    );
+    assert.equal(puts, 0);
+    assert.deepEqual(await go("PATCH"), {
+      status: 405,
+      body: { error: "Not allowed." },
+    });
+    assert.deepEqual(await go("DELETE", ""), {
+      status: 401,
+      body: { error: "Sign in required." },
+    });
+  }
+});
+
+test("2455-S2 the worker and the Vercel file read settings like records do", async () => {
+  const { readFileSync } = await import("node:fs");
+  const w = readFileSync(
+    new URL("../../cloud/cloudflare/worker.ts", import.meta.url),
+    "utf8",
+  );
+  const part = w.slice(
+    w.indexOf('"/api/intervals-calendar"'),
+    w.indexOf('"/api/records-settings"'),
+  );
+  assert.ok(part.includes("settings: neonRideSettingsDb(databaseUrl)"));
+  assert.ok(!part.includes("neonSettingsDb("));
+  const v = readFileSync(
+    new URL("../intervals-calendar.ts", import.meta.url),
+    "utf8",
+  );
+  assert.ok(v.includes("settings: neonRideSettingsDb(databaseUrl)"));
+  assert.ok(!v.includes("neonSettingsDb"));
 });

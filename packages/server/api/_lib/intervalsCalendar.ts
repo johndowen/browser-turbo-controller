@@ -46,15 +46,16 @@ export async function handleIntervalsCalendar(
   if (!token) return refused;
   const identity = await deps.auth.verify(token);
   if (!identity) return refused;
-  if (request.method !== "POST")
+  const method = request.method;
+  if (method !== "POST" && method !== "GET" && method !== "DELETE")
     return { status: 405, body: { error: "Not allowed." } };
   const tzRaw = Number(request.query.tz ?? 0);
   const tz = Number.isFinite(tzRaw) ? tzRaw : 0;
   const all = await deps.settings.allSettings(identity.userId);
-  if (all.intervalsCalendar?.value !== true)
+  if (method === "POST" && all.intervalsCalendar?.value !== true)
     return { status: 409, body: { error: "Sending to intervals.icu is off." } };
   const { athleteId, apiKey } = connection(all.intervals?.value, deps.crypto);
-  if (!athleteId || !apiKey)
+  if (method !== "GET" && (!athleteId || !apiKey))
     return { status: 409, body: { error: "Connect intervals.icu first." } };
   const thrValue = all.thresholdHeartRate?.value;
   const thr = typeof thrValue === "number" ? thrValue : null;
@@ -71,23 +72,53 @@ export async function handleIntervalsCalendar(
   const ridden = new Set(
     rides.filter((r) => !r.deleted).map((r) => dayOf(r.startedAt)),
   );
-  const events = plans
+  const upcoming = plans
     .filter((p) => p.date >= today && !ridden.has(p.date))
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .flatMap((p) => {
-      const parsed = parseWorkout(p.text, thr);
-      if (!parsed.ok) return [];
-      return [
+    .sort((a, b) => a.date.localeCompare(b.date));
+  if (method === "GET")
+    return { status: 200, body: { upcoming: upcoming.length } };
+  if (method === "DELETE") {
+    try {
+      const res = await deps.fetch(
+        `https://intervals.icu/api/v1/athlete/${encodeURIComponent(athleteId)}/events/bulk-delete`,
         {
-          category: "WORKOUT",
-          start_date_local: `${p.date}T00:00:00`,
-          type: "Ride",
-          name: p.name,
-          description: intervalsWorkoutText(parsed.workout),
-          external_id: `btc-${p.date}`,
+          method: "PUT",
+          headers: {
+            Authorization: `Basic ${btoa(`API_KEY:${apiKey}`)}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(
+            upcoming.map((p) => ({ external_id: `btc-${p.date}` })),
+          ),
         },
-      ];
-    });
+      );
+      if (!res.ok)
+        return {
+          status: 502,
+          body: { error: `intervals.icu answered HTTP ${res.status}.` },
+        };
+      return { status: 200, body: { removed: upcoming.length } };
+    } catch {
+      return {
+        status: 502,
+        body: { error: "intervals.icu could not be reached." },
+      };
+    }
+  }
+  const events = upcoming.flatMap((p) => {
+    const parsed = parseWorkout(p.text, thr);
+    if (!parsed.ok) return [];
+    return [
+      {
+        category: "WORKOUT",
+        start_date_local: `${p.date}T00:00:00`,
+        type: "Ride",
+        name: p.name,
+        description: intervalsWorkoutText(parsed.workout),
+        external_id: `btc-${p.date}`,
+      },
+    ];
+  });
   try {
     const res = await deps.fetch(
       `https://intervals.icu/api/v1/athlete/${encodeURIComponent(athleteId)}/events/bulk?upsert=true`,
