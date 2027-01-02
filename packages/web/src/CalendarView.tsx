@@ -1356,11 +1356,7 @@ function PlanRow({
   const zone = mainZone(plan.text, null, rider.thresholdHeartRate);
   const facts = [
     seconds === null ? "–" : formatDuration(seconds),
-    isToday
-      ? planLoadText(plan)
-      : plan.load === null
-        ? "Load: set your FTP"
-        : `Load ${Math.round(plan.load)}`,
+    planLoadText(plan),
     ...(zone ? [zone.name] : []),
   ].join(" · ");
   const full = fullDate(date);
