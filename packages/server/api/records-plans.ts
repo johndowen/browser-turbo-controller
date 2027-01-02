@@ -1,7 +1,13 @@
+import { waitUntil } from "@vercel/functions";
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { clerkAuth } from "./_lib/auth.js";
-import { neonPlanRecordsDb, neonRideRecordsDb } from "./_lib/db.js";
+import {
+  neonPlanRecordsDb,
+  neonRideRecordsDb,
+  neonRideSettingsDb,
+} from "./_lib/db.js";
 import { handlePlanRecords } from "./_lib/planRecords.js";
+import { tokenCrypto } from "./_lib/tokenCrypto.js";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const secretKey = process.env.CLERK_SECRET_KEY;
@@ -26,6 +32,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       auth: clerkAuth(secretKey),
       db: neonPlanRecordsDb(databaseUrl),
       rides: neonRideRecordsDb(databaseUrl),
+      settings: neonRideSettingsDb(databaseUrl),
+      crypto: process.env.TOKEN_KEYS
+        ? tokenCrypto(process.env.TOKEN_KEYS)
+        : undefined,
+      fetch,
+      later: (p) => waitUntil(p),
     },
   );
   res.status(status).json(body);

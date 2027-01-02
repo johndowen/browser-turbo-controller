@@ -208,6 +208,7 @@ const routes: Record<
     env: Env,
     secretKey: string,
     databaseUrl: string,
+    ctx?: { waitUntil(p: Promise<unknown>): void },
   ) => Promise<Response>
 > = {
   "/api/mcp": (request, _env, secretKey, databaseUrl) =>
@@ -372,7 +373,7 @@ const routes: Record<
       );
       return json(status, body);
     }),
-  "/api/records-plans": (request, _env, secretKey, databaseUrl) =>
+  "/api/records-plans": (request, env, secretKey, databaseUrl, ctx) =>
     withReadBytes(request, async () => {
       const { status, body } = await handlePlanRecords(
         {
@@ -386,6 +387,10 @@ const routes: Record<
           auth: clerkAuth(secretKey),
           db: neonPlanRecordsDb(databaseUrl),
           rides: neonRideRecordsDb(databaseUrl),
+          settings: neonRideSettingsDb(databaseUrl),
+          crypto: env.TOKEN_KEYS ? tokenCrypto(env.TOKEN_KEYS) : undefined,
+          fetch: (input, init) => fetch(input, init),
+          later: (p) => ctx?.waitUntil(p),
         },
       );
       return json(status, body);
@@ -473,7 +478,11 @@ const limitFor = (url: URL): number | undefined => {
 };
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(
+    request: Request,
+    env: Env,
+    ctx?: { waitUntil(p: Promise<unknown>): void },
+  ): Promise<Response> {
     const url = new URL(request.url);
     const { pathname } = url;
     if (
@@ -513,6 +522,6 @@ export default {
         console.log(JSON.stringify({ tooManyRequests: url.pathname }));
       if (!verdict.allowed) return json(429, { error: "Too many requests" });
     }
-    return route(request, env, secretKey, databaseUrl);
+    return route(request, env, secretKey, databaseUrl, ctx);
   },
 };

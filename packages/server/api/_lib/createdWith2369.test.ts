@@ -195,9 +195,11 @@ test("2376-S2 the rest of a plan is counted and removed, keeping past, ridden, e
   assert.equal(await at("2027-01-20"), null);
   assert.equal(await at("2027-01-30"), null);
   assert.equal(
-    await plans?.removePlanRest("u1", "2027-01-12", "2027-01-06", [
-      "2027-01-11",
-    ]),
+    (
+      await plans?.removePlanRest("u1", "2027-01-12", "2027-01-06", [
+        "2027-01-11",
+      ])
+    )?.length,
     2,
   );
   const kept = [
@@ -213,7 +215,7 @@ test("2376-S2 the rest of a plan is counted and removed, keeping past, ridden, e
     kept,
   );
   assert.equal(
-    await plans?.removePlanRest("u1", "2027-01-07", "2027-01-06", []),
+    (await plans?.removePlanRest("u1", "2027-01-07", "2027-01-06", []))?.length,
     0,
   );
   assert.deepEqual(
@@ -236,7 +238,7 @@ test("2376-S3 the plan route counts and removes the rest of a plan from today, s
     },
     removePlanRest: async (...a: unknown[]) => {
       calls.push(a);
-      return 2;
+      return ["2027-01-07", "2027-01-08"];
     },
   });
   const auth: Auth = { verify: async () => ({ userId: "u1" }) };

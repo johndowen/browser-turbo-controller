@@ -113,3 +113,71 @@ export async function handleIntervalsCalendar(
     };
   }
 }
+
+export interface PlanChange {
+  readonly put: readonly { date: string; name: string; text: string }[];
+  readonly remove: readonly string[];
+}
+
+export async function sendPlanChange(
+  deps: {
+    settings: Pick<SettingsDb, "allSettings">;
+    crypto: TokenCrypto | undefined;
+    fetch: typeof fetch;
+    now: number;
+    userId?: string;
+  },
+  change: PlanChange,
+): Promise<void> {
+  try {
+    const today = new Date(deps.now).toISOString().slice(0, 10);
+    const put = change.put.filter((p) => p.date >= today);
+    const remove = change.remove.filter((d) => d >= today);
+    if (put.length === 0 && remove.length === 0) return;
+    const all = await deps.settings.allSettings(deps.userId ?? "");
+    if (all.intervalsCalendar?.value !== true) return;
+    const { athleteId, apiKey } = connection(all.intervals?.value, deps.crypto);
+    if (!athleteId || !apiKey) return;
+    const thrValue = all.thresholdHeartRate?.value;
+    const thr = typeof thrValue === "number" ? thrValue : null;
+    const base = `https://intervals.icu/api/v1/athlete/${encodeURIComponent(athleteId)}/events/bulk`;
+    const headers = {
+      Authorization: `Basic ${btoa(`API_KEY:${apiKey}`)}`,
+      "Content-Type": "application/json",
+    };
+    const events = put.flatMap((p) => {
+      const parsed = parseWorkout(p.text, thr);
+      if (!parsed.ok) return [];
+      return [
+        {
+          category: "WORKOUT",
+          start_date_local: `${p.date}T00:00:00`,
+          type: "Ride",
+          name: p.name,
+          description: intervalsWorkoutText(parsed.workout),
+          external_id: `btc-${p.date}`,
+        },
+      ];
+    });
+    if (events.length > 0)
+      await deps
+        .fetch(`${base}?upsert=true`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(events),
+        })
+        .catch(() => undefined);
+    if (remove.length > 0)
+      await deps
+        .fetch(`${base}-delete`, {
+          method: "PUT",
+          headers,
+          body: JSON.stringify(
+            remove.map((d) => ({ external_id: `btc-${d}` })),
+          ),
+        })
+        .catch(() => undefined);
+  } catch {
+    return;
+  }
+}
