@@ -301,6 +301,10 @@ test("2185-S2 on a phone today's Workout sits in today's row with Ride and one m
     ),
   ).toBe(true);
   expect(await layoutFaults(page)).toEqual([]);
+  await row.locator("summary").click();
+  await expect(
+    row.getByRole("button", { name: "Remove", exact: true }),
+  ).toBeHidden();
   await ride.click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Today tempo" }),
