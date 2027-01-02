@@ -269,7 +269,7 @@ const box = async (l: Locator) => {
   return b;
 };
 
-test("2185-S2 on a phone today's Workout is a large card above the Rides", async ({
+test("2185-S2 on a phone today's Workout sits in today's row with Ride and one menu", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 800 });
@@ -280,45 +280,19 @@ test("2185-S2 on a phone today's Workout is a large card above the Rides", async
     ],
   });
   await page.goto("/calendar");
-  const card = page.getByRole("region", { name: "Today's workout" });
-  await expect(card).toBeVisible();
-  const cardBox = await box(card);
-  const weeks = page.locator(".calendar-week");
-  if ((await weeks.count()) > 0)
-    expect(cardBox.y).toBeLessThan((await box(weeks.first())).y);
-  const css = (p: string) =>
-    card.evaluate((e, k) => getComputedStyle(e).getPropertyValue(k), p);
-  expect(await css("border-top-left-radius")).toBe("12px");
-  expect(await css("padding-left")).toBe("20px");
-  expect(await css("padding-right")).toBe("20px");
-  for (const [theme, color] of [
-    ["dark", "rgb(34, 42, 68)"],
-    ["light", "rgb(227, 233, 255)"],
-  ] as const) {
-    await page.evaluate(
-      (t) => document.documentElement.setAttribute("data-theme", t),
-      theme,
-    );
-    expect(await css("background-color")).toBe(color);
-  }
-  await expect(card.locator(".today-workout__name")).toHaveCSS(
-    "font-size",
-    "24px",
-  );
-  const ride = card.getByRole("button", { name: "Ride Today tempo" });
+  const row = page.locator(".calendar-row--plan-today");
+  await expect(row).toBeVisible();
+  await expect(page.locator(".today-workout")).toHaveCount(0);
+  const ride = row.getByRole("button", { name: "Ride Today tempo" });
   const rb = await box(ride);
-  expect(Math.abs(rb.width - (cardBox.width - 40))).toBeLessThanOrEqual(1);
   expect(rb.height).toBeGreaterThanOrEqual(44);
-  await card.locator("summary").click();
+  await row.locator("summary").click();
   for (const c of [
-    card.getByRole("button", { name: "Move to another day" }),
-    card.getByRole("button", { name: "Remove", exact: true }),
+    row.getByRole("button", { name: "Move to another day" }),
+    row.getByRole("button", { name: "Remove", exact: true }),
   ]) {
     await expect(c).toBeVisible();
   }
-  await expect(
-    page.locator(".calendar-day").filter({ hasText: "Today tempo" }),
-  ).toHaveCount(0);
   expect(
     await page.evaluate(
       () =>
