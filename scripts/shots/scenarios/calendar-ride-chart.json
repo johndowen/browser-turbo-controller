@@ -1,0 +1,221 @@
+{
+  "rides": [
+    {
+      "id": "shots-ride-ramp",
+      "summary": {
+        "name": "Ramp and intervals",
+        "startedAt": 1781247600000,
+        "durationSeconds": 3060,
+        "load": 60,
+        "plannedLoad": null,
+        "outdoor": false,
+        "loadSource": "power",
+        "averagePower": 150,
+        "averageHeartRate": null,
+        "distanceMeters": null,
+        "powerGraph": [
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          }
+        ],
+        "blocks": [
+          {
+            "seconds": 1200,
+            "fromPercent": 40.3,
+            "toPercent": 69.6
+          },
+          {
+            "seconds": 120,
+            "fromPercent": 50.4,
+            "toPercent": 50.4
+          },
+          {
+            "seconds": 120,
+            "fromPercent": 91.2,
+            "toPercent": 91.2
+          },
+          {
+            "seconds": 120,
+            "fromPercent": 50.1,
+            "toPercent": 50.1
+          },
+          {
+            "seconds": 120,
+            "fromPercent": 100.8,
+            "toPercent": 100.8
+          },
+          {
+            "seconds": 120,
+            "fromPercent": 50.3,
+            "toPercent": 50.3
+          },
+          {
+            "seconds": 120,
+            "fromPercent": 104.6,
+            "toPercent": 104.6
+          },
+          {
+            "seconds": 120,
+            "fromPercent": 50.2,
+            "toPercent": 50.2
+          },
+          {
+            "seconds": 120,
+            "fromPercent": 99.7,
+            "toPercent": 99.7
+          },
+          {
+            "seconds": 120,
+            "fromPercent": 50,
+            "toPercent": 50
+          },
+          {
+            "seconds": 120,
+            "fromPercent": 90.4,
+            "toPercent": 90.4
+          },
+          {
+            "seconds": 120,
+            "fromPercent": 50.6,
+            "toPercent": 50.6
+          },
+          {
+            "seconds": 300,
+            "fromPercent": 69.8,
+            "toPercent": 40.5
+          },
+          {
+            "seconds": 240,
+            "fromPercent": 57.9,
+            "toPercent": 57.9
+          }
+        ]
+      }
+    },
+    {
+      "id": "shots-ride-short",
+      "summary": {
+        "name": "Fell short",
+        "startedAt": 1781334000000,
+        "durationSeconds": 2820,
+        "load": 60,
+        "plannedLoad": null,
+        "outdoor": false,
+        "loadSource": "power",
+        "averagePower": 150,
+        "averageHeartRate": null,
+        "distanceMeters": null,
+        "powerGraph": [
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          }
+        ],
+        "blocks": [
+          {
+            "seconds": 600,
+            "fromPercent": 55.2,
+            "toPercent": 55.2
+          },
+          {
+            "seconds": 480,
+            "fromPercent": 95.4,
+            "toPercent": 95.4
+          },
+          {
+            "seconds": 240,
+            "fromPercent": 52.1,
+            "toPercent": 52.1
+          },
+          {
+            "seconds": 480,
+            "fromPercent": 94.8,
+            "toPercent": 94.8
+          },
+          {
+            "seconds": 240,
+            "fromPercent": 51.7,
+            "toPercent": 51.7
+          },
+          {
+            "seconds": 480,
+            "fromPercent": 82.3,
+            "toPercent": 82.3
+          },
+          {
+            "seconds": 300,
+            "fromPercent": 48.9,
+            "toPercent": 48.9
+          }
+        ]
+      }
+    },
+    {
+      "id": "shots-ride-outdoor",
+      "summary": {
+        "name": "Outdoor spin",
+        "startedAt": 1781424000000,
+        "durationSeconds": 3600,
+        "load": 60,
+        "plannedLoad": null,
+        "outdoor": true,
+        "loadSource": "power",
+        "averagePower": 150,
+        "averageHeartRate": null,
+        "distanceMeters": 30000,
+        "powerGraph": [
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          },
+          {
+            "percentOfFtp": 55,
+            "zone": 1
+          }
+        ],
+        "routeShape": [[0, 0, 1], [1, 1, 1]]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "click": "Calendar"
+    },
+    {
+      "shot": "calendar-ride-chart"
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import type {
   LoadSource,
   PlannedWorkout,
   PowerSlice,
+  RideBlock,
   RideSummary,
   RouteShapePoint,
 } from "@turbo/core";
@@ -52,6 +53,27 @@ const sliceOf = (v: unknown): PowerSlice[] => {
   });
 };
 
+const blocksOf = (v: unknown): RideBlock[] | null => {
+  if (!Array.isArray(v) || v.length === 0) return null;
+  const out: RideBlock[] = [];
+  for (const b of v) {
+    const o = asRecord(b);
+    if (
+      typeof o.seconds !== "number" ||
+      !(o.seconds > 0) ||
+      typeof o.fromPercent !== "number" ||
+      typeof o.toPercent !== "number"
+    )
+      return null;
+    out.push({
+      seconds: o.seconds,
+      fromPercent: o.fromPercent,
+      toPercent: o.toPercent,
+    });
+  }
+  return out;
+};
+
 const shapeOf = (v: unknown): RouteShapePoint[] | null => {
   if (!Array.isArray(v) || v.length < 2) return null;
   const out: RouteShapePoint[] = [];
@@ -74,6 +96,7 @@ const toSummary = (raw: unknown): RideSummary => {
   const has = typeof s.name === "string";
   const pick = (k: string) => (has ? s : r)[k];
   const shape = has ? shapeOf(s.routeShape) : null;
+  const blocks = has ? blocksOf(s.blocks) : null;
   return {
     id: String(r.id),
     name: String(pick("name")),
@@ -88,6 +111,7 @@ const toSummary = (raw: unknown): RideSummary => {
     distanceMeters: has ? num(s.distanceMeters) : null,
     powerGraph: has ? sliceOf(s.powerGraph) : [],
     ...(shape ? { routeShape: shape } : {}),
+    ...(blocks ? { blocks } : {}),
   };
 };
 

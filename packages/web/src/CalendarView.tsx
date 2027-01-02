@@ -16,6 +16,7 @@ import {
   peakRides,
   planWorkout,
   type RideBests,
+  type RideBlock,
   type RideSummary,
   type StartingForm,
   type StoredWorkout,
@@ -1240,7 +1241,101 @@ function RideGraph({ ride, phone }: { ride: RideSummary; phone?: boolean }) {
 }
 
 function PowerGraph({ ride }: { ride: RideSummary }) {
+  if (ride.blocks && ride.blocks.length > 0)
+    return <BlockChart blocks={ride.blocks} />;
   return <PowerBars slices={ride.powerGraph} label="Ride" />;
+}
+
+const ZONE_EDGES = [56, 76, 91, 106, 121, 151];
+const r2 = (n: number): string => String(Number(n.toFixed(2)));
+
+type ChartPoint = readonly [number, number];
+interface ChartPiece {
+  readonly zone: number;
+  readonly pts: ChartPoint[];
+}
+
+function blockPieces(blocks: readonly RideBlock[]): ChartPiece[] {
+  const total = blocks.reduce((a, b) => a + b.seconds, 0);
+  const top = Math.max(
+    100,
+    ...blocks.flatMap((b) => [b.fromPercent, b.toPercent]),
+  );
+  const yOf = (p: number) => 24 - (p / top) * 24;
+  const pieces: ChartPiece[] = [];
+  let at = 0;
+  for (const b of blocks) {
+    const x0 = (at / total) * 100;
+    at += b.seconds;
+    const x1 = (at / total) * 100;
+    const lo = Math.min(b.fromPercent, b.toPercent);
+    const hi = Math.max(b.fromPercent, b.toPercent);
+    const cuts = ZONE_EDGES.filter((e) => e > lo && e < hi);
+    if (b.toPercent < b.fromPercent) cuts.reverse();
+    const marks = [b.fromPercent, ...cuts, b.toPercent];
+    const xOf = (p: number) =>
+      x0 + ((p - b.fromPercent) / (b.toPercent - b.fromPercent)) * (x1 - x0);
+    marks.forEach((pa, i) => {
+      const pb = marks[i + 1];
+      if (pb === undefined) return;
+      const xa = i === 0 ? x0 : xOf(pa);
+      const xb = i + 2 === marks.length ? x1 : xOf(pb);
+      pieces.push({
+        zone: zoneOf((pa + pb) / 2),
+        pts: [
+          [xa, yOf(pa)],
+          [xb, yOf(pb)],
+        ],
+      });
+    });
+  }
+  return pieces;
+}
+
+function mergeZones(pieces: readonly ChartPiece[]): ChartPiece[] {
+  const groups: ChartPiece[] = [];
+  for (const p of pieces) {
+    const last = groups.at(-1);
+    if (!last || last.zone !== p.zone) {
+      groups.push({ zone: p.zone, pts: [...p.pts] });
+      continue;
+    }
+    for (const pt of p.pts) {
+      const prev = last.pts.at(-1);
+      if (!prev || r2(prev[0]) !== r2(pt[0]) || r2(prev[1]) !== r2(pt[1]))
+        last.pts.push(pt);
+    }
+  }
+  return groups;
+}
+
+function BlockChart({ blocks }: { blocks: readonly RideBlock[] }) {
+  const groups = mergeZones(blockPieces(blocks));
+  return (
+    <svg
+      viewBox="0 0 100 24"
+      preserveAspectRatio="none"
+      className="calendar-graph"
+      role="img"
+      aria-label="Power over the Ride, coloured by Zone"
+    >
+      {groups.map((g, i) => {
+        const first = g.pts[0];
+        const last = g.pts.at(-1);
+        if (!first || !last) return null;
+        const pts = [[first[0], 24], ...g.pts, [last[0], 24]];
+        return (
+          <polygon
+            key={i}
+            points={pts
+              .map((p) => `${r2(p[0] ?? 0)},${r2(p[1] ?? 0)}`)
+              .join(" ")}
+            fill={ZONES[g.zone]?.colour}
+          />
+        );
+      })}
+    </svg>
+  );
 }
 
 function PlanGraph({
