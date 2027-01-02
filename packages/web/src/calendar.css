@@ -664,6 +664,17 @@ html:has(.calendar-weeks) {
 .calendar-row .day-menu {
   align-self: center;
 }
+.calendar-row--plan-today {
+  align-items: start;
+}
+.calendar-row--plan-today > .day-menu {
+  align-self: start;
+}
+.calendar-row__ride {
+  width: 100%;
+  min-height: 44px;
+  margin-top: var(--space-2);
+}
 .calendar-week-line__figures {
   margin-inline-start: auto;
   color: var(--color-muted);

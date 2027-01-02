@@ -9,9 +9,16 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "d6a2a031e8584d72e706228f2ee91a4b2bbf077d4c57e5fc9aa2f519d3faf2f0";
+  "c6eb43cbc81999d5d608b9ce1ec33fb857bf1d07a98e777ef4855b14135fade0";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "today-in-its-row",
+    date: "2027-01-02",
+    kind: "feature",
+    title: "Today's Workout in today's row",
+    text: "On a phone, today's Workout sits in today's row, ready to ride.",
+  },
   {
     id: "no-suggestions-on-planned-days",
     date: "2027-01-02",

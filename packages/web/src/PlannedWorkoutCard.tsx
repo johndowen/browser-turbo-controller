@@ -10,7 +10,7 @@ import { movePlanTo, type PlanOutcome, planDuration } from "./planning.js";
 import { removeRestOfPlan, usePlanToken } from "./RemovePlan.js";
 import { Graph } from "./WorkoutsScreen.js";
 
-const planLoadText = (plan: PlannedWorkout) =>
+export const planLoadText = (plan: PlannedWorkout) =>
   plan.load === null ? "Load: set your FTP" : `Load ${Math.round(plan.load)}`;
 
 type PlanHandlers = {

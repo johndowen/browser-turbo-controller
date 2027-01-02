@@ -143,7 +143,8 @@ it("2406-S2 coming weeks draw latest first above this week, and today's card sit
     ...comingPlans,
     { date: "2030-01-12", name: "Today", text: "-30m 60%", load: 30 },
   ]);
-  const card = phone.indexOf('aria-label="Today&#x27;s workout"');
+  const card = phone.indexOf('data-date="2030-01-12"');
   expect(card).toBeGreaterThan(phone.indexOf('data-week-start="2030-01-14"'));
-  expect(card).toBeLessThan(phone.indexOf('data-week-start="2030-01-07"'));
+  expect(card).toBeGreaterThan(phone.indexOf('data-week-start="2030-01-07"'));
+  expect(phone).not.toContain("today-workout");
 });
