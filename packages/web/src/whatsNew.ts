@@ -9,9 +9,16 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "02b781f58dc26195c11c1b6c4c98b41e7c6b5dcda0b104fcab0d8fc5e1b277d7";
+  "0c493afa37a2e13f23ee2c576420704f39d1cb4a35ae65a647515372de9d63ae";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "iphone-text-size",
+    date: "2027-01-02",
+    kind: "feature",
+    title: "Same text size in every week",
+    text: "On an iPhone, the Calendar's text is the same size in every week.",
+  },
   {
     id: "calendar-zone-days",
     date: "2027-01-02",

@@ -256,6 +256,11 @@ th {
   font-variant-numeric: tabular-nums;
 }
 
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 :root[data-text-size="standard"] {
   font-size: 100%;
 }
