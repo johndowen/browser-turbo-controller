@@ -50,6 +50,26 @@ export interface IntervalsSend {
   later: (p: Promise<unknown>) => void;
 }
 
+const sendToIntervals = (
+  intervals: IntervalsSend,
+  settings: Pick<SettingsDb, "allSettings">,
+  userId: string,
+  at: number,
+  change: Parameters<typeof sendPlanChange>[1],
+) =>
+  intervals.later(
+    sendPlanChange(
+      {
+        settings: intervals.settings ?? settings,
+        crypto: intervals.crypto,
+        fetch: intervals.fetch,
+        now: at,
+        userId,
+      },
+      change,
+    ),
+  );
+
 const DAY = 86_400_000;
 const DAILY_CHANGES = 100;
 const OVER_LIMIT =
@@ -246,27 +266,16 @@ export const planAddTools = (
       added = added.sort();
       if (intervals && added.length > 0) {
         const addedSet = new Set(added);
-        intervals.later(
-          sendPlanChange(
-            {
-              settings: intervals.settings ?? settings,
-              crypto: intervals.crypto,
-              fetch: intervals.fetch,
-              now: at,
-              userId,
-            },
-            {
-              put: rows
-                .filter((r) => addedSet.has(r.row.date))
-                .map((r) => ({
-                  date: r.row.date,
-                  name: r.row.name,
-                  text: r.row.text,
-                })),
-              remove: [],
-            },
-          ),
-        );
+        sendToIntervals(intervals, settings, userId, at, {
+          put: rows
+            .filter((r) => addedSet.has(r.row.date))
+            .map((r) => ({
+              date: r.row.date,
+              name: r.row.name,
+              text: r.row.text,
+            })),
+          remove: [],
+        });
       }
       const refused = days.flatMap((day, index) => {
         const reason = reasons.get(index);
@@ -305,19 +314,9 @@ export const planEditTools = (
     userId: string,
     at: number,
     change: Parameters<typeof sendPlanChange>[1],
-  ) =>
-    intervals?.later(
-      sendPlanChange(
-        {
-          settings: intervals.settings ?? settings,
-          crypto: intervals.crypto,
-          fetch: intervals.fetch,
-          now: at,
-          userId,
-        },
-        change,
-      ),
-    );
+  ) => {
+    if (intervals) sendToIntervals(intervals, settings, userId, at, change);
+  };
   return [
     {
       name: "change_plan_day",
@@ -357,15 +356,7 @@ export const planEditTools = (
         const offset = newStart === null ? -1 : (newStart - todayStart) / DAY;
         if (newStart === null || offset < 0 || offset > MAX_DAYS - 1)
           return { ok: false, message: OUT_OF_RANGE };
-        if (
-          offset === 0 &&
-          (await rides.listRange(userId, todayStart, todayStart + DAY)).some(
-            (r) =>
-              !r.deleted &&
-              r.startedAt >= todayStart &&
-              r.startedAt < todayStart + DAY,
-          )
-        )
+        if (offset === 0 && (await riddenToday(userId, todayStart)))
           return { ok: false, message: RIDDEN };
         if (newDate !== date && list.some((p) => p.date === newDate))
           return { ok: false, message: PLANNED };
