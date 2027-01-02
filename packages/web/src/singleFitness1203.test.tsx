@@ -581,7 +581,9 @@ it("2417-S1 coming weeks drop the empty line and this week keeps its prediction"
     const a = html.indexOf('data-week-start="2026-12-07"');
     const b = html.indexOf('data-week-start="2026-11-30"');
     expect(text(html.slice(a, b))).toContain(
-      "Projected by Sun 13 Dec · Fitness 61.3 · Fatigue 22.4 · Form +38.9",
+      narrow
+        ? "Fitness 52"
+        : "Projected by Sun 13 Dec · Fitness 61.3 · Fatigue 22.4 · Form +38.9",
     );
   }
 });
@@ -616,6 +618,7 @@ it("2419-S3 a coming week's heading drops planned and predicted", () => {
     expect(text(html)).not.toContain("predicted");
     expect(text(html)).not.toContain("m planned");
     const mine = text(html.slice(html.indexOf('data-week-start="2026-12-07"')));
+    if (narrow) continue;
     expect(mine).toContain("Planned Load 80");
     expect(mine).toContain(
       "Projected by Sun 13 Dec · Fitness 61.3 · Fatigue 22.4 · Form +38.9",
@@ -804,4 +807,120 @@ it("2430-S3 the css sets the coming-week card and row rules", () => {
   };
   for (const [sel, decls] of Object.entries(want))
     for (const d of decls) expect(rule(sel)).toContain(d);
+});
+
+const soon2435 = {
+  date: "2026-12-10",
+  name: "Soon",
+  text: "-60m 60%",
+  load: 80,
+};
+const week2435 = {
+  weekStart: "2026-12-07",
+  rideCount: 1,
+  durationSeconds: 3600,
+  distanceMeters: 0,
+  load: 90,
+  plannedLoad: 80,
+  riddenLoad: 90,
+  projected: { fitness: 61.3, fatigue: 22.4, form: 38.9 },
+};
+const line2435 = (today: string, figures: string) =>
+  `<p class="calendar-week-line"><b>${comingWeekLabel("2026-12-07", "2026-12-13", today)}</b><span class="calendar-week-line__figures">${figures}</span></p>`;
+
+it("2435-S1 the phone's this-week heading is one short line", () => {
+  const html = calendarMarkup({
+    narrow: true,
+    accountRange: {
+      rides: [ride("a", 8)],
+      plans: [soon2435, later],
+      weeks: [week2435],
+    },
+  });
+  expect(html).toContain(
+    line2435("2026-12-08", "1h00m · Load 90 of 170 · Fitness 52"),
+  );
+  const a = html.indexOf('data-week-start="2026-12-07"');
+  const mine = text(
+    html.slice(a, html.indexOf('data-week-start="2026-11-30"')),
+  );
+  for (const w of [
+    "Planned Load",
+    "Ridden Load",
+    "Projected by",
+    "Fatigue",
+    "Form",
+    " km",
+  ])
+    expect(mine).not.toContain(w);
+  const wide = calendarMarkup({
+    narrow: false,
+    accountRange: {
+      rides: [ride("a", 8)],
+      plans: [soon2435, later],
+      weeks: [week2435],
+    },
+  });
+  expect(heading(wide, "2026-12-07")).toContain(
+    "Planned Load 80 Ridden Load 90",
+  );
+  expect(text(wide)).toContain(
+    "Projected by Sun 13 Dec · Fitness 61.3 · Fatigue 22.4 · Form +38.9",
+  );
+});
+
+it("2435-S2 the this-week line drops what is not known", () => {
+  const base = { rides: [ride("a", 8)] };
+  const a = calendarMarkup({
+    narrow: true,
+    accountRange: {
+      ...base,
+      plans: [{ ...soon2435, date: "2026-12-08" }],
+      weeks: [{ ...week2435, plannedLoad: 0 }],
+    },
+  });
+  expect(a).toContain(line2435("2026-12-08", "1h00m · Load 90 · Fitness 50"));
+  const b = calendarMarkup({
+    narrow: true,
+    accountRange: {
+      ...base,
+      plans: [{ ...soon2435, load: null }, later],
+      weeks: [week2435],
+    },
+  });
+  expect(b).toContain(line2435("2026-12-08", "1h00m · Load 90"));
+  const c = calendarMarkup({
+    narrow: true,
+    accountFitness: {},
+    accountRange: { ...base, plans: [soon2435, later], weeks: [week2435] },
+  });
+  expect(c).toContain(line2435("2026-12-08", "1h00m"));
+});
+
+it("2435-S3 on a Sunday the this-week Fitness is the week's projected one", () => {
+  const html = calendarMarkup({
+    narrow: true,
+    today: "2026-12-13",
+    accountFitness: {
+      days: [
+        ...answer,
+        { date: "2026-12-13", load: 0, fitness: 57.9, fatigue: 50, form: 7.9 },
+      ],
+    },
+    accountRange: {
+      rides: [ride("a", 8)],
+      plans: [{ ...soon2435, date: "2026-12-13" }],
+      weeks: [week2435],
+    },
+  });
+  expect(html).toContain(
+    line2435("2026-12-13", "1h00m · Load 90 of 170 · Fitness 61"),
+  );
+});
+
+it("2435-S4 the phone week heading lines up with the week card", () => {
+  const css = readFileSync(new URL("./calendar.css", import.meta.url), "utf8");
+  const rule = css.match(/\.calendar-week-line \{[^}]*\}/)?.[0] ?? "";
+  expect(rule).toContain("padding: var(--space-2) var(--space-2) 0");
+  expect(rule).not.toContain("var(--space-phone-card)");
 });

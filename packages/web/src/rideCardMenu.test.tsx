@@ -144,7 +144,7 @@ it("2182-S1 the phone Calendar has no account button, week box, loose dot or dat
   expect(out).toContain(planAhead);
   expect(out).toContain('class="calendar-week calendar-week--phone"');
   expect(out).toContain(
-    `<p class="calendar-week-line"><b>${weekRangeLabel("2030-01-07", "2030-01-13")}</b><span>2h30m</span><span>42.2 km</span><span>Load 130</span></p>`,
+    `<p class="calendar-week-line"><b>${comingWeekLabel("2030-01-07", "2030-01-13", "2030-01-12")}</b><span class="calendar-week-line__figures">2h30m · Load 130</span></p>`,
   );
   for (const bad of [
     "calendar-week-total",
@@ -687,7 +687,7 @@ it("2434-S3 a past week has a short heading line and this week's stays", () => {
     `<p class="calendar-week-line"><b>${comingWeekLabel("2029-12-24", "2029-12-30", "2030-01-12")}</b><span class="calendar-week-line__figures">1h00m · – · Load 50</span></p>`,
   );
   expect(out).toContain(
-    `<p class="calendar-week-line"><b>${weekRangeLabel("2030-01-07", "2030-01-13")}</b>`,
+    `<p class="calendar-week-line"><b>${comingWeekLabel("2030-01-07", "2030-01-13", "2030-01-12")}</b>`,
   );
   expect(phoneHtml([ride], { narrow: false })).toContain(
     `<header class="calendar-week-total"><b>${weekRangeLabel("2030-01-07", "2030-01-13")}</b>`,

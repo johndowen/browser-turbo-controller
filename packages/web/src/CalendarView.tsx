@@ -846,37 +846,56 @@ export function CalendarView({
                         </p>
                       ) : (
                         <p className="calendar-week-line">
-                          <b>
-                            {weekRangeLabel(
-                              w.weekStart,
-                              w.days[6]?.date ?? w.weekStart,
-                            )}
-                          </b>
-                          <span>{formatDuration(shownDuration)}</span>
-                          <span>
-                            {shownRideCount > 0 && shownDistance === 0
-                              ? "–"
-                              : km(shownDistance)}
+                          <b>{comingWeekLabel(w.weekStart, weekEnd, today)}</b>
+                          <span className="calendar-week-line__figures">
+                            {(() => {
+                              const left = w.days.reduce(
+                                (sum, d) =>
+                                  d.plan &&
+                                  d.status === "planned" &&
+                                  d.date >= today
+                                    ? sum + (d.plan.load ?? 0)
+                                    : sum,
+                                0,
+                              );
+                              const unknown = (p: {
+                                load: number | null;
+                                date: string;
+                              }) =>
+                                p.load === null &&
+                                p.date >= today &&
+                                p.date <= weekEnd;
+                              const forecast =
+                                accountFitness?.days &&
+                                accountFitness.days.length > 0
+                                  ? accountForecastDays(
+                                      accountFitness.days,
+                                      savedPlans,
+                                      today,
+                                      weekEnd,
+                                    ).find((d) => d.date === weekEnd)?.fitness
+                                  : undefined;
+                              const fit =
+                                sourcePlans.some(unknown) ||
+                                savedPlans.some(unknown)
+                                  ? undefined
+                                  : (forecast ?? shownProjected?.fitness);
+                              return [
+                                formatDuration(shownDuration),
+                                ...(pending
+                                  ? []
+                                  : [
+                                      left > 0
+                                        ? `Load ${Math.round(shownLoad)} of ${Math.round(shownLoad + left)}`
+                                        : `Load ${Math.round(shownLoad)}`,
+                                    ]),
+                                ...(fit !== undefined && !pending
+                                  ? [`Fitness ${Math.round(fit)}`]
+                                  : []),
+                              ].join(" · ");
+                            })()}
                           </span>
-                          {pending ? null : (
-                            <span>Load {Math.round(shownLoad)}</span>
-                          )}
-                          {!pending &&
-                          shownPlan &&
-                          shownPlan.plannedLoad > 0 ? (
-                            <WeekPlanLoads week={shownPlan} />
-                          ) : null}
                           <GoalWeekLabel weekStart={w.weekStart} />
-                          {shownProjected && !pending ? (
-                            <span>
-                              <i className="plan-projected">
-                                {`Projected by ${projectedDayLabel(w.days[6]?.date ?? w.weekStart)} · `}
-                              </i>
-                              Fitness {oneDecimal(shownProjected.fitness)} ·
-                              Fatigue {oneDecimal(shownProjected.fatigue)} ·
-                              Form {signed(shownProjected.form)}
-                            </span>
-                          ) : null}
                         </p>
                       )
                     ) : (

@@ -416,7 +416,7 @@
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-3);
   margin: 0 0 var(--space-3);
-  padding: var(--space-2) var(--space-phone-card) 0;
+  padding: var(--space-2) var(--space-2) 0;
   font-size: var(--text-xs);
   color: var(--color-muted);
   font-variant-numeric: tabular-nums;
