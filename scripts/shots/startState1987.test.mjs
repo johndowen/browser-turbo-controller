@@ -148,3 +148,39 @@ test("2434-S4 the calendar-days scenario seeds plans and more Rides", () => {
   assert.deepEqual(s.steps, [{ click: "Calendar" }, { shot: "calendar-days" }]);
   assert.equal(startState({}).api.calendar.rides.length, 1);
 });
+
+test("2485-S4 the calendar-ride-chart scenario rides a ramp, a short interval and an outdoor Ride", () => {
+  const file = "scripts/shots/scenarios/calendar-ride-chart.json";
+  assert.ok(existsSync(file));
+  const it = JSON.parse(readFileSync(file, "utf8"));
+  assert.deepEqual(it.steps, [
+    { click: "Calendar" },
+    { shot: "calendar-ride-chart" },
+  ]);
+  const got = startState(it)
+    .api.calendar.rides.slice(1)
+    .map((r) => [
+      r.id,
+      r.startedAt,
+      r.summary.outdoor,
+      r.summary.blocks ?? null,
+    ]);
+  assert.deepEqual(
+    got.map((g) => [g[0], g[1], g[2], g[3]?.length ?? null]),
+    [
+      ["shots-ride-ramp", 1781247600000, false, 14],
+      ["shots-ride-short", 1781334000000, false, 7],
+      ["shots-ride-outdoor", 1781424000000, true, null],
+    ],
+  );
+  assert.deepEqual(got[0][3][0], {
+    seconds: 1200,
+    fromPercent: 40.3,
+    toPercent: 69.6,
+  });
+  assert.deepEqual(got[1][3][6], {
+    seconds: 300,
+    fromPercent: 48.9,
+    toPercent: 48.9,
+  });
+});

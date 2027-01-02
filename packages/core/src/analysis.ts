@@ -19,6 +19,7 @@ import {
   type PauseReason,
   type RideState,
 } from "./ride.js";
+import type { RideBlock } from "./rideBlocks.js";
 import type { RideFileStore } from "./ridefile.js";
 import { isSameRide, startsSameRide } from "./rideMatch.js";
 import type { RouteShapePoint } from "./routeColouring.js";
@@ -323,6 +324,7 @@ export interface RideSummary {
   readonly laps?: readonly number[] | null;
   readonly possibleDuplicateOf?: readonly string[];
   readonly routeShape?: readonly RouteShapePoint[];
+  readonly blocks?: readonly RideBlock[];
 }
 
 export interface PowerSlice {

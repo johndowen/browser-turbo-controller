@@ -9,9 +9,16 @@ export interface WhatsNewItem {
 export const ACKNOWLEDGE = "Got it";
 
 export const RIDER_SOURCE =
-  "b4511f8120ac57bc499c24c397507be07a82e8e54abd8bb6fcc844a62beb6239";
+  "4fe4803f20ea39c8ec77435933c1902ddc83bbf174bff13dceb08ee452129dc4";
 
 export const WHATS_NEW: readonly WhatsNewItem[] = [
+  {
+    id: "ride-chart-steps",
+    date: "2027-01-02",
+    kind: "feature",
+    title: "Ride charts show each Step",
+    text: "Each Ride's chart on the Calendar shows its ramps and intervals as you rode them, with sharp edges and no noise.",
+  },
   {
     id: "today-in-its-row",
     date: "2027-01-02",

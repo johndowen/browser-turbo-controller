@@ -899,11 +899,70 @@ it("2473-S3 the css aligns today's plan row and sizes its Ride button", () => {
 
 it("2473-S4 What's new starts with the today in its row item", async () => {
   const { WHATS_NEW } = await import("./whatsNew.js");
-  expect(WHATS_NEW[0]).toEqual({
+  expect(WHATS_NEW[1]).toEqual({
     id: "today-in-its-row",
     date: "2027-01-02",
     kind: "feature",
     title: "Today's Workout in today's row",
     text: "On a phone, today's Workout sits in today's row, ready to ride.",
   });
+});
+
+const SVG_HEAD =
+  '<svg viewBox="0 0 100 24" preserveAspectRatio="none" class="calendar-graph" role="img" aria-label="Power over the Ride, coloured by Zone">';
+const four = [
+  { seconds: 10, fromPercent: 40, toPercent: 67 },
+  { seconds: 5, fromPercent: 95, toPercent: 95 },
+  { seconds: 5, fromPercent: 50, toPercent: 50 },
+  { seconds: 5, fromPercent: 62, toPercent: 62 },
+];
+
+it("2485-S2 a Ride with blocks is drawn as straight-edged Zone polygons", () => {
+  const it = {
+    ...ride,
+    powerGraph: [{ percentOfFtp: 50, zone: 0 }],
+    blocks: four,
+  };
+  const want = `${SVG_HEAD}<polygon points="0,24 0,14.4 23.7,10.56 23.7,24" fill="var(--color-zone-1)"></polygon><polygon points="23.7,24 23.7,10.56 40,7.92 40,24" fill="var(--color-zone-2)"></polygon><polygon points="40,24 40,1.2 60,1.2 60,24" fill="var(--color-zone-4)"></polygon><polygon points="60,24 60,12 80,12 80,24" fill="var(--color-zone-1)"></polygon><polygon points="80,24 80,9.12 100,9.12 100,24" fill="var(--color-zone-2)"></polygon></svg>`;
+  for (const out of [phoneHtml([it]), phoneHtml([it], { narrow: false })]) {
+    expect(out).toContain(want);
+    expect(out.split('class="calendar-graph"')).toHaveLength(2);
+    expect(out).not.toContain("<rect ");
+  }
+  const rich = {
+    ...it,
+    blocks: [
+      { seconds: 60, fromPercent: 60, toPercent: 60 },
+      { seconds: 60, fromPercent: 70, toPercent: 70 },
+      { seconds: 120, fromPercent: 70, toPercent: 100 },
+      { seconds: 60, fromPercent: 125, toPercent: 125 },
+      { seconds: 60, fromPercent: 80, toPercent: 50 },
+    ],
+  };
+  expect(phoneHtml([rich], { narrow: false })).toContain(
+    `${SVG_HEAD}<polygon points="0,24 0,12.48 16.67,12.48 16.67,10.56 33.33,10.56 40,9.41 40,24" fill="var(--color-zone-2)"></polygon><polygon points="40,24 40,9.41 56.67,6.53 56.67,24" fill="var(--color-zone-3)"></polygon><polygon points="56.67,24 56.67,6.53 66.67,4.8 66.67,24" fill="var(--color-zone-4)"></polygon><polygon points="66.67,24 66.67,0 83.33,0 83.33,24" fill="var(--color-zone-6)"></polygon><polygon points="83.33,24 83.33,8.64 85.56,9.41 85.56,24" fill="var(--color-zone-3)"></polygon><polygon points="85.56,24 85.56,9.41 96.67,13.25 96.67,24" fill="var(--color-zone-2)"></polygon><polygon points="96.67,24 96.67,13.25 100,14.4 100,24" fill="var(--color-zone-1)"></polygon></svg>`,
+  );
+  const empty = { ...it, blocks: [] };
+  for (const narrow of [true, false]) {
+    const out = phoneHtml([empty], { narrow });
+    expect(out).toContain(
+      `${SVG_HEAD}<rect x="0" y="12" width="100.05" height="12" fill="var(--color-zone-1)"></rect></svg>`,
+    );
+    expect(out).not.toContain("<polygon");
+  }
+  const out = phoneHtml(
+    [
+      {
+        ...it,
+        outdoor: true,
+        routeShape: [
+          [0, 0, 1],
+          [1, 1, 1],
+        ],
+      },
+    ],
+    { narrow: false },
+  );
+  expect(out).toContain('class="calendar-route"');
+  expect(out).not.toContain("calendar-graph");
 });

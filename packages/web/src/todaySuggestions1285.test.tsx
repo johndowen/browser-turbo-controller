@@ -245,7 +245,7 @@ describe("2471 no suggestions on a planned day", () => {
   });
 
   it("2471-S4 What's new starts with the no suggestions item", () => {
-    expect(WHATS_NEW[1]).toEqual({
+    expect(WHATS_NEW[2]).toEqual({
       id: "no-suggestions-on-planned-days",
       date: "2027-01-02",
       kind: "feature",
